@@ -178,6 +178,23 @@ def test_quotes_are_word_for_word() -> None:
     assert list(quotes('« un », “deux”, "trois [...] quatre"')) == ["un", "deux", "trois", "quatre"]
 
 
+def test_straight_and_curly_apostrophes_are_the_same() -> None:
+    facts = [
+        {"id": "f1", "kind": "history", "date": None, "text": "Aujourd\u2019hui, l\u2019Hospice."}
+    ]
+    for quote in ("Aujourd'hui, l'Hospice", "Aujourd\u2019hui, l\u2019Hospice"):
+        output = WriterOutput(
+            key="p--fr",
+            teaser="Une rue.",
+            sentences=(
+                Sentence(text=f'Une rue, l\'Hospice, "{quote}". {FILLER}', fact_ids=("f1",)),
+            ),
+            paragraph_breaks=(),
+            themes=(),
+        )
+        assert check_story(output, DATA | {"facts": facts}, Language.FRENCH) == CheckResult()
+
+
 def test_forbidden_phrase_needs_a_fact() -> None:
     assert check("La maison la plus haute.", "f5").failures == []
     assert check("La maison la plus haute.", "f2").failures == [
