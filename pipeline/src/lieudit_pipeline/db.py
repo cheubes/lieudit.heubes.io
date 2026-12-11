@@ -7,6 +7,7 @@ from pathlib import Path
 import duckdb
 
 from lieudit_pipeline.build.places import BuildResult
+from lieudit_pipeline.models import Fact, Place
 from lieudit_pipeline.sources.base import SourceRecord
 
 # Rebuilt from scratch by each build.
@@ -40,10 +41,78 @@ BUILD_TABLES = {
     "dropped": {"source_id": "VARCHAR", "record_id": "VARCHAR", "reason": "VARCHAR"},
 }
 
+# The work of the agents: kept by every build.
+STORY_SCHEMA = """
+CREATE TABLE IF NOT EXISTS runs (
+    id VARCHAR PRIMARY KEY,
+    district VARCHAR NOT NULL,
+    keys VARCHAR[] NOT NULL,
+    created_at VARCHAR NOT NULL,
+    closed_at VARCHAR
+);
+CREATE TABLE IF NOT EXISTS attempts (
+    run_id VARCHAR,
+    place_id VARCHAR,
+    lang VARCHAR,
+    attempt INTEGER,
+    input_hash VARCHAR NOT NULL,
+    output JSON NOT NULL,
+    failures VARCHAR[] NOT NULL,
+    judgments JSON,
+    status VARCHAR,
+    model VARCHAR NOT NULL,
+    prompt_version VARCHAR NOT NULL,
+    created_at VARCHAR NOT NULL,
+    PRIMARY KEY (run_id, place_id, lang, attempt)
+);
+CREATE TABLE IF NOT EXISTS stories (
+    place_id VARCHAR,
+    lang VARCHAR,
+    status VARCHAR NOT NULL,
+    input_hash VARCHAR NOT NULL,
+    run_id VARCHAR NOT NULL,
+    attempt INTEGER NOT NULL,
+    PRIMARY KEY (place_id, lang)
+);
+"""
+
 
 def open_database(path: Path) -> duckdb.DuckDBPyConnection:
     path.parent.mkdir(parents=True, exist_ok=True)
-    return duckdb.connect(path)
+    connection = duckdb.connect(path)
+    connection.execute(STORY_SCHEMA)
+    return connection
+
+
+def read_eligible_places(connection: duckdb.DuckDBPyConnection, district: str) -> list[Place]:
+    rows = _select(
+        connection, "SELECT * FROM places WHERE eligible AND district = ? ORDER BY id", [district]
+    )
+    return [Place.model_validate(row) for row in rows]
+
+
+def read_facts(
+    connection: duckdb.DuckDBPyConnection, place_ids: Iterable[str]
+) -> dict[str, list[Fact]]:
+    """The facts of each place, in the order of their sources."""
+    rows = _select(
+        connection,
+        "SELECT * FROM facts WHERE place_id IN (SELECT unnest(?::VARCHAR[])) ORDER BY rowid",
+        [list(place_ids)],
+    )
+    facts: dict[str, list[Fact]] = {}
+    for row in rows:
+        fact = Fact.model_validate(row)
+        facts.setdefault(fact.place_id, []).append(fact)
+    return facts
+
+
+def _select(
+    connection: duckdb.DuckDBPyConnection, query: str, parameters: Sequence[object]
+) -> list[dict[str, object]]:
+    cursor = connection.execute(query, list(parameters))
+    names = [column[0] for column in cursor.description or ()]
+    return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
 
 
 def save_build(

@@ -4,6 +4,7 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 RAW_DIRECTORY = REPOSITORY_ROOT / "data" / "raw"
 DATABASE_PATH = REPOSITORY_ROOT / "data" / "work" / "lieudit.duckdb"
+RUNS_DIRECTORY = REPOSITORY_ROOT / "data" / "work" / "runs"
 EXCLUSIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "exclusions.yml"
 
 REPOSITORY_URL = "https://github.com/cheubes/lieudit.heubes.io"
@@ -13,3 +14,11 @@ DOWNLOAD_TIMEOUT_SECONDS = 120.0
 # Eligibility (ADR-0029) and attachment of the Wikidata streets (ADR-0028).
 MINIMUM_NARRATIVE_CHARACTERS = 200
 MAXIMUM_STREET_DISTANCE_METERS = 100.0
+
+# Stories (specs/writing-and-verification.md). The agent definitions hold the same models.
+WRITER_MODEL = "claude-sonnet-5-5"
+VERIFIER_MODEL = "claude-sonnet-5-5"
+WRITER_PROMPT = "writer-1"
+STORIES_PER_BATCH = 10
+# Measured in the pilot, verification included.
+TOKENS_PER_STORY = 15_000

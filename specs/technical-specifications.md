@@ -134,8 +134,9 @@ pipeline/
             validated_persons.tsv  # persons of Mérimée accepted by the maintainer (ADR-0035)
             eligibility.py
         llm/
-            run.py            # steps of a run: batch files, collection, resume
-            writer.py         # writer inputs and parsing
+            run.py            # steps of a run: what to collect, what to prepare
+            files.py          # batch files exchanged with the agents
+            writer.py         # writer inputs, input hash and output schema
             checks.py         # deterministic checks
             verifier.py       # verifier inputs and parsing
             prompts.py        # prompt loading and versions
@@ -327,7 +328,7 @@ Constraints of the endpoint, met during the proof of concept:
 
 The pipeline calls no language model (ADR-0032). The steps and files of a run are in `writing-and-verification.md`, section 10; this section says how they are built.
 
-- **`llm/run.py`** holds the step logic: from the statuses in the work database and the files of `data/work/runs/<run id>/`, it decides what to collect and what to prepare. It is a pure function of that state, so it can run again at any time (AC-WRITE-17).
+- **`llm/run.py`** holds the step logic: from the statuses in the work database and the files of `data/work/runs/<run id>/`, it decides what to collect and what to prepare. It keeps nothing in memory between two steps, so it can run again at any time (AC-WRITE-17).
 - **Parsing**: output files are read with pydantic models, strictly. An unexpected key or a wrong type makes the story invalid; it never stops the run.
 - **Agent definitions**: `.claude/agents/story-writer.md` and `story-verifier.md` set `model` (full identifier, `claude-sonnet-5-5` for both, ADR-0032) and `tools: Read, Write` (AC-WRITE-18).
 - **Skill**: `.claude/skills/write-stories/SKILL.md` describes the loop to the conversation: run `lieudit write`, start one agent per batch printed, wait for them, run it again. It is started by the maintainer only, with a district.
