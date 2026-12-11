@@ -8,6 +8,9 @@ from pathlib import Path
 
 from lieudit_pipeline.models import Language
 
+WRITING = "w"
+VERIFICATION = "v"
+
 NAME = re.compile(r"(?P<stage>[wv])(?P<attempt>\d)-(?P<language>fr|en)-(?P<number>\d+)")
 
 

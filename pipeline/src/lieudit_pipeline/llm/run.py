@@ -7,6 +7,7 @@ point goes on with the same command.
 
 import json
 import logging
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -17,8 +18,16 @@ from pydantic import ValidationError
 
 from lieudit_pipeline import config
 from lieudit_pipeline.db import read_eligible_places, read_facts
-from lieudit_pipeline.llm.files import Batch, pending_batches, write_batches
-from lieudit_pipeline.llm.prompts import writer_instructions
+from lieudit_pipeline.llm.checks import check_story
+from lieudit_pipeline.llm.files import (
+    VERIFICATION,
+    WRITING,
+    Batch,
+    pending_batches,
+    write_batches,
+)
+from lieudit_pipeline.llm.prompts import verifier_instructions, writer_instructions
+from lieudit_pipeline.llm.verifier import read_judgments, rejection_reasons, verification_item
 from lieudit_pipeline.llm.writer import WriterOutput, data_block, input_hash
 from lieudit_pipeline.models import Language, StoryStatus
 
@@ -57,11 +66,26 @@ class Run:
 
 
 @dataclass(frozen=True)
+class Attempt:
+    """The last attempt of a story, made from its current facts."""
+
+    number: int
+    row: object
+    failures: tuple[str, ...]
+    status: StoryStatus | None
+
+    @property
+    def output(self) -> WriterOutput:
+        return WriterOutput.model_validate_json(json.dumps(self.row), strict=True)
+
+
+@dataclass(frozen=True)
 class Progress:
     """Where a run stands after a step."""
 
     stories: int
-    written: int
+    verified: int
+    unwritten: int
     waiting: tuple[Batch, ...]
 
 
@@ -131,17 +155,21 @@ def advance(connection: duckdb.DuckDBPyConnection, run: Run) -> Progress:
         if batch.output.exists():
             collect(connection, run, batch, inputs)
 
-    written = written_keys(connection, run, inputs)
-    waiting = pending_batches(run.directory)
-    assigned = {key for batch in waiting for key in batch.read_items()}
-    for language in Language:
-        missing = [
-            {"key": story.key, "data": story.data}
-            for story in inputs.values()
-            if story.language == language and story.key not in written | assigned
-        ]
-        write_batches(run.directory, "w", 1, language, missing, config.STORIES_PER_BATCH)
-    return Progress(len(inputs), len(written), tuple(pending_batches(run.directory)))
+    attempts = last_attempts(connection, run, inputs)
+    settled = settle_stories(connection, run, inputs, attempts)
+    prepare(run, {key: story for key, story in inputs.items() if key not in settled}, attempts)
+    waiting = tuple(pending_batches(run.directory))
+    if not waiting:
+        connection.execute(
+            "UPDATE runs SET closed_at = ? WHERE id = ?", [timestamp(datetime.now(UTC)), run.id]
+        )
+    counts = Counter(settled.values())
+    return Progress(
+        stories=len(inputs),
+        verified=counts[StoryStatus.VERIFIED],
+        unwritten=counts[StoryStatus.UNWRITTEN],
+        waiting=waiting,
+    )
 
 
 def run_inputs(connection: duckdb.DuckDBPyConnection, run: Run) -> dict[str, StoryInput]:
@@ -155,7 +183,10 @@ def run_inputs(connection: duckdb.DuckDBPyConnection, run: Run) -> dict[str, Sto
 
 def remaining_stories(connection: duckdb.DuckDBPyConnection, run: Run) -> int:
     inputs = run_inputs(connection, run)
-    return len(inputs) - len(written_keys(connection, run, inputs))
+    return len(inputs) - len(final_statuses(last_attempts(connection, run, inputs)))
+
+
+# Collecting
 
 
 def collect(
@@ -170,31 +201,38 @@ def collect(
         batch.set_aside_output()
         return
 
-    for key, item in batch.read_items().items():
+    items = batch.read_items()
+    attempts = last_attempts(connection, run, inputs)
+    for key, item in items.items():
         if key not in rows:
-            logger.warning("%s: no story for %s", batch.name, key)
-            continue
-        story = inputs.get(key)
-        if story is None or input_hash(item["data"], story.language) != story.hash:
-            logger.warning("%s: the facts of %s changed, its story is ignored", batch.name, key)
-            continue
-        record_attempt(connection, run, batch, story, rows[key])
-    for key in rows.keys() - batch.read_items().keys():
+            logger.warning("%s: nothing for %s", batch.name, key)
+        elif key not in inputs:
+            logger.warning("%s: %s left the run", batch.name, key)
+        elif batch.stage == WRITING:
+            collect_story(connection, run, batch, inputs[key], item["data"], rows[key])
+        else:
+            collect_judgments(connection, run, batch, inputs[key], attempts.get(key), rows[key])
+    for key in rows.keys() - items.keys():
         logger.warning("%s: %s was not asked for", batch.name, key)
     batch.archive()
 
 
-def record_attempt(
+def collect_story(
     connection: duckdb.DuckDBPyConnection,
     run: Run,
     batch: Batch,
     story: StoryInput,
+    written_from: object,
     row: object,
 ) -> None:
-    """Keep the attempt. Collecting the same file again replaces it: nothing counts twice."""
-    failures = schema_failures(row)
+    """Check a story and keep the attempt. Collecting the same file again replaces it."""
+    if input_hash(written_from, story.language) != story.hash:
+        logger.warning("%s: the facts of %s changed, its story is ignored", batch.name, story.key)
+        return
+    failures = find_failures(story, row)
     connection.execute(
-        "INSERT OR REPLACE INTO attempts VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO attempts "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, NULL, NULL, ?)",
         [
             run.id,
             story.place_id,
@@ -211,33 +249,145 @@ def record_attempt(
     )
 
 
-def schema_failures(row: object) -> list[str]:
+def find_failures(story: StoryInput, row: object) -> list[str]:
     try:
-        WriterOutput.model_validate_json(json.dumps(row), strict=True)
+        output = WriterOutput.model_validate_json(json.dumps(row), strict=True)
     except ValidationError as error:
         return [
             f"schema: {'.'.join(map(str, problem['loc']))}: {problem['msg']}"
             for problem in error.errors()
         ]
-    return []
+    return check_story(output, story.data, story.language).failures
 
 
-def written_keys(
+def collect_judgments(
+    connection: duckdb.DuckDBPyConnection,
+    run: Run,
+    batch: Batch,
+    story: StoryInput,
+    attempt: Attempt | None,
+    row: object,
+) -> None:
+    if attempt is None or attempt.number != batch.attempt or attempt.status is not None:
+        logger.warning("%s: %s is no longer to verify", batch.name, story.key)
+        return
+    judgments = read_judgments(json.dumps(row), attempt.output)
+    if judgments is None:
+        # The fault of the verifier, not of the writer: it costs no attempt.
+        logger.warning("%s: incomplete judgments for %s", batch.name, story.key)
+        return
+    reasons = rejection_reasons(judgments)
+    connection.execute(
+        "UPDATE attempts SET judgments = ?, failures = ?, status = ?, verifier_model = ?, "
+        "verifier_prompt = ? WHERE run_id = ? AND place_id = ? AND lang = ? AND attempt = ?",
+        [
+            json.dumps([judgment.model_dump() for judgment in judgments], ensure_ascii=False),
+            reasons,
+            StoryStatus.REJECTED if reasons else StoryStatus.VERIFIED,
+            config.VERIFIER_MODEL,
+            config.VERIFIER_PROMPT,
+            run.id,
+            story.place_id,
+            story.language,
+            attempt.number,
+        ],
+    )
+
+
+# Deciding
+
+
+def last_attempts(
     connection: duckdb.DuckDBPyConnection, run: Run, inputs: Mapping[str, StoryInput]
-) -> set[str]:
-    """The stories of the run that have an attempt made from their current facts."""
+) -> dict[str, Attempt]:
+    """The last attempt of each story, leaving out those made from facts that changed since."""
     rows = connection.execute(
-        "SELECT place_id, lang, input_hash FROM attempts WHERE run_id = ?", [run.id]
+        "SELECT place_id, lang, input_hash, attempt, output, failures, status FROM attempts "
+        "WHERE run_id = ? ORDER BY attempt",
+        [run.id],
     ).fetchall()
-    hashes = {(f"{place_id}--{language}", hash_) for place_id, language, hash_ in rows}
-    return {key for key, story in inputs.items() if (key, story.hash) in hashes}
+    attempts = {}
+    for place_id, language, hash_, number, output, failures, status in rows:
+        key = f"{place_id}--{language}"
+        if key in inputs and inputs[key].hash == hash_:
+            attempts[key] = Attempt(
+                number=number,
+                row=json.loads(output),
+                failures=tuple(failures),
+                status=StoryStatus(status) if status else None,
+            )
+    return attempts
+
+
+def final_statuses(attempts: Mapping[str, Attempt]) -> dict[str, StoryStatus]:
+    """The stories that need nothing more: verified, or rejected for the last time."""
+    statuses = {}
+    for key, attempt in attempts.items():
+        if attempt.status == StoryStatus.VERIFIED:
+            statuses[key] = StoryStatus.VERIFIED
+        elif attempt.status == StoryStatus.REJECTED and attempt.number >= config.MAXIMUM_ATTEMPTS:
+            statuses[key] = StoryStatus.UNWRITTEN
+    return statuses
+
+
+def settle_stories(
+    connection: duckdb.DuckDBPyConnection,
+    run: Run,
+    inputs: Mapping[str, StoryInput],
+    attempts: Mapping[str, Attempt],
+) -> dict[str, StoryStatus]:
+    statuses = final_statuses(attempts)
+    for key, status in statuses.items():
+        story = inputs[key]
+        connection.execute(
+            "INSERT OR REPLACE INTO stories VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                story.place_id,
+                story.language,
+                status,
+                story.hash,
+                run.id,
+                attempts[key].number,
+            ],
+        )
+    return statuses
+
+
+# Preparing
+
+
+def prepare(run: Run, inputs: Mapping[str, StoryInput], attempts: Mapping[str, Attempt]) -> None:
+    """Write the batches of the stories that no waiting batch holds."""
+    waiting = {
+        (batch.stage, key) for batch in pending_batches(run.directory) for key in batch.read_items()
+    }
+    batches: defaultdict[tuple[str, int, Language], list[dict[str, object]]] = defaultdict(list)
+    for key, story in inputs.items():
+        attempt = attempts.get(key)
+        if attempt is not None and attempt.status is None:
+            stage, number = VERIFICATION, attempt.number
+            names = check_story(attempt.output, story.data, story.language).names_to_check
+            item = verification_item(key, attempt.output, story.data, names)
+        else:
+            stage, number = WRITING, attempt.number + 1 if attempt else 1
+            item = {"key": key, "data": story.data}
+            if attempt:
+                item |= {"rejected": attempt.row, "reasons": list(attempt.failures)}
+        if (stage, key) not in waiting:
+            batches[stage, number, story.language].append(item)
+    for (stage, number, language), items in batches.items():
+        write_batches(run.directory, stage, number, language, items, config.STORIES_PER_BATCH)
 
 
 def describe_batch(batch: Batch) -> str:
+    if batch.stage == WRITING:
+        agent, instructions = "story-writer", writer_instructions(batch.language, batch.attempt)
+    else:
+        agent, instructions = "story-verifier", verifier_instructions()
     return "\n".join(
         [
-            f"story-writer {batch.name}",
-            f"  Instructions: {writer_instructions(batch.language)}",
+            f"{agent} {batch.name}",
+            *(f"  Instructions: {path}" for path in instructions),
             f"  Input: {batch.input}",
             f"  Output: {batch.output}",
         ]
