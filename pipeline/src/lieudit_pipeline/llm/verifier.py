@@ -36,9 +36,14 @@ def verification_item(
     data: Mapping[str, object],
     names_to_check: Mapping[int, Sequence[str]],
 ) -> dict[str, object]:
-    place = cast(Mapping[str, str], data["place"])
+    place = cast(Mapping[str, str | None], data["place"])
     facts = {
-        fact["id"]: {"kind": fact["kind"], "text": fact["text"]}
+        # A fact is named <place>/<source>/<number>.
+        fact["id"]: {
+            "source": fact["id"].split("/")[1],
+            "kind": fact["kind"],
+            "text": fact["text"],
+        }
         for fact in cast(Sequence[Mapping[str, str]], data["facts"])
     }
     texts = [(TEASER, output.teaser, list(facts))] + [
@@ -51,7 +56,7 @@ def verification_item(
         if names := names_to_check.get(index):
             item["names_to_check"] = list(names)
         items.append(item)
-    return {"key": key, "place": place["name"], "items": items}
+    return {"key": key, "place": place["name"], "address": place["address"], "items": items}
 
 
 def read_judgments(row_json: str, output: WriterOutput) -> tuple[Judgment, ...] | None:

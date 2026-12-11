@@ -93,6 +93,7 @@ def test_number_absent_from_the_cited_facts_is_rejected(text: str, fact: str, mi
         ("Longue de 1200 pas.", "f2"),
         ("Longue de 1\N{NO-BREAK SPACE}200 pas.", "f2"),
         ("Nommée le 24 juin 1907.", "f3"),
+        ("Au 3 rue Imaginaire, une maison.", "f2"),
         ("Le nom de la rue, ce jardin, et Ce mur.", "f2"),
     ],
 )

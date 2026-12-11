@@ -98,7 +98,7 @@ def _check_text(
     source = " . ".join(fact["text"] for fact in cited)
     dates = " ".join(fact["date"] for fact in cited if re.fullmatch(r"[\d-]+", fact["date"] or ""))
 
-    known_numbers = numbers(f"{source} {dates}")
+    known_numbers = numbers(f"{source} . {dates} . {place_name}")
     if missing := sorted(set(missing_numbers(text, known_numbers)), key=int):
         result.failures.append(f"{label}: numbers absent from its facts: {', '.join(missing)}")
 

@@ -39,12 +39,13 @@ def test_verifier_gets_each_text_with_its_facts_and_their_kind(
     start()
 
     [item] = inputs()["v1-fr-1"]
-    assert item.keys() == {"key", "place", "items"}
+    assert item.keys() == {"key", "place", "address", "items"}
+    assert item["place"] == "Zélie Martin"
     teaser, sentence = item["items"]  # type: ignore[misc]
     assert teaser["index"] == -1  # type: ignore[has-type]
     assert len(teaser["facts"]) == 2  # type: ignore[has-type]
     assert sentence["facts"] == [  # type: ignore[has-type]
-        {"kind": "inscription", "text": INSCRIPTION.strip()}
+        {"source": "paris-plaques", "kind": "inscription", "text": INSCRIPTION.strip()}
     ]
     output = capsys.readouterr().out
     prompts = Path(config.__file__).parent / "prompts"

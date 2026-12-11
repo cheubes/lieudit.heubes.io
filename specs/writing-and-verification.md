@@ -117,8 +117,8 @@ Run in code on every writer output, before any verification. Any failure rejects
 |---|---|
 | Schema | The output matches the schema. `themes` belong to the closed list, three at most. Paragraph breaks are ranks of sentences, in order |
 | Citations | Every sentence cites at least one fact. Every cited ID is a fact of this place (AC-WRITE-05) |
-| Numbers | Every number of the sentence (years, quantities, house numbers, Roman numerals of centuries) appears in the text or date of one of its cited facts, after normalization (`XVe` = `15`, `1er` = `1`) (AC-WRITE-06). A single Roman letter is a number only when it is `I`, `V` or `X` before a word such as `siècle`: "Le" is not 50 |
-| Names | Every capitalized word sequence of the sentence, other than its first word and a short allowlist (`Paris`, the district names, months, days), appears in the place name or in one of its cited facts, accents and case ignored. In English stories, code cannot match a translated name (`World War`, `Nobel Peace Prize`): an unknown name does not reject the story, it is passed to the verifier as a point to check |
+| Numbers | Every number of the sentence (years, quantities, house numbers, Roman numerals of centuries) appears in the text or date of one of its cited facts, or in the name or address of the place, after normalization (`XVe` = `15`, `1er` = `1`) (AC-WRITE-06). A single Roman letter is a number only when it is `I`, `V` or `X` before a word such as `siècle`: "Le" is not 50 |
+| Names | Every capitalized word sequence of the sentence, other than its first word and a short allowlist (`Paris`, the district names, months, days), appears in the name or address of the place or in one of its cited facts, accents and case ignored. In English stories, code cannot match a translated name (`World War`, `Nobel Peace Prize`): an unknown name does not reject the story, it is passed to the verifier as a point to check |
 | Quotes | Every text between quotation marks appears word for word in a cited fact, case and punctuation ignored. A quote cut by an ellipsis is checked part by part |
 | Lengths | Teaser of 140 characters at most, body of 40 to 160 words (AC-WRITE-07) |
 | Teaser | The teaser is not one of the sentences. Its numbers and names pass the same checks against all the place's facts |
@@ -128,7 +128,7 @@ The name check is a heuristic: it catches most invented names, and the verifier 
 
 ## 6. LLM verification
 
-A verifier agent works on a batch of 10 stories at most that passed section 5. Like a writer, it reads its own versioned instructions and an input file, and writes an output file. It is always a new agent: never the one that wrote the stories. For each sentence, and for the teaser, its input holds the sentence, the facts it cites with their kind and full text (for the teaser: all the facts of the place), and the names to check, if any. The kind matters: "Voie en pente" gives the origin of a name only because its kind says so. It writes one object per story:
+A verifier agent works on a batch of 10 stories at most that passed section 5. Like a writer, it reads its own versioned instructions and an input file, and writes an output file. It is always a new agent: never the one that wrote the stories. For each sentence, and for the teaser, its input holds the sentence, the facts it cites with their source, kind and full text (for the teaser: all the facts of the place), and the names to check, if any. It also gets the name and the address of the place, which a sentence can use without citing a fact. The kind matters: "Voie en pente" gives the origin of a name only because its kind says so. The source matters too: without it, the verifier rejected "another source gives 1667", which was true. It writes one object per story:
 
 ```json
 {"key": "string", "judgments": [{"index": 0, "verdict": "supported | partly-supported | not-supported", "reason": "string"}]}
