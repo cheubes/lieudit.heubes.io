@@ -1,6 +1,6 @@
 # Functional specifications
 
-Status: draft
+Status: approved
 
 ## 1. Purpose
 

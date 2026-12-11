@@ -1,6 +1,6 @@
 # Writing and verification
 
-Status: draft. Implements FS-CONTENT-3 and FS-PIPE-3 to FS-PIPE-4 of [functional-specifications.md](functional-specifications.md). Entities in [data-model.md](data-model.md).
+Status: approved. Implements FS-CONTENT-3 and FS-PIPE-3 to FS-PIPE-4 of [functional-specifications.md](functional-specifications.md). Entities in [data-model.md](data-model.md).
 
 This file is the contract of the LLM stages. Its rules exist for one reason: a guide that invents an anecdote loses all its value. Every rule below serves to make the stories say only what their facts say (ADR-0007).
 

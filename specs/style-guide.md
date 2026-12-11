@@ -1,6 +1,6 @@
 # Style guide
 
-Status: draft
+Status: approved
 
 ## Direction
 

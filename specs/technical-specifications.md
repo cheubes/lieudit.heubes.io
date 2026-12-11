@@ -1,6 +1,6 @@
 # Technical specifications
 
-Status: draft. Implements [functional-specifications.md](functional-specifications.md), with the entities of [data-model.md](data-model.md) and the LLM contract of [writing-and-verification.md](writing-and-verification.md).
+Status: approved. Implements [functional-specifications.md](functional-specifications.md), with the entities of [data-model.md](data-model.md) and the LLM contract of [writing-and-verification.md](writing-and-verification.md).
 
 ## 1. Stack
 

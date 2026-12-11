@@ -1,6 +1,6 @@
 # Data model
 
-Status: draft. Shared by the pipeline and the site. The LLM stages are in `writing-and-verification.md`.
+Status: approved. Shared by the pipeline and the site. The LLM stages are in `writing-and-verification.md`.
 
 ## 1. Entities
 

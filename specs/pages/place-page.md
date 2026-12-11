@@ -1,6 +1,6 @@
 # Place page
 
-Status: draft
+Status: approved
 
 ## Goal
 

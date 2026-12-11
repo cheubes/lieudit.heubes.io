@@ -1,6 +1,6 @@
 # Home page
 
-Status: draft
+Status: approved
 
 ## Goal
 

@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-Specified, not built yet. The design is in `specs/`, as drafts. The proof of concept is done, and the specifications await approval (step 2 of the [implementation plan](specs/implementation-plan.md)).
+Specified, not built yet. The design is in `specs/`. The proof of concept is done and the specifications are approved; the next step is the repository scaffold (step 3 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 

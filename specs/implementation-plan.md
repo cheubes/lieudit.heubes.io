@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: draft. Implements [technical-specifications.md](technical-specifications.md).
+Status: approved. Implements [technical-specifications.md](technical-specifications.md).
 
 Each step lists the acceptance criteria it delivers (`Delivers`, from [functional-specifications.md](functional-specifications.md)) and its exit condition (`Done when`). A step is checked only when its exit condition holds. `scripts/check_traceability.py` reads this file: every criterion is delivered by exactly one step, and the `[test]`, `[e2e]` and `[live]` criteria of checked steps must be cited by tests.
 
@@ -23,7 +23,7 @@ Delivers: none.
 
 Done when: Q2 to Q8 are resolved and removed, and the specifications are updated with the results.
 
-## [ ] 2. Specification approval
+## [x] 2. Specification approval
 
 The maintainer reviews every specification and ADR, and approves them. Q9 stays open until step 16.
 
