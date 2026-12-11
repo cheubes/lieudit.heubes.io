@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-In development, not usable yet. The specifications in `specs/` are approved, and the pipeline downloads its sources, builds the places and their facts, and prepares the batches of stories for the agents, and the site is an empty home page. The next step is checking and verifying the stories (step 8 of the [implementation plan](specs/implementation-plan.md)).
+In development, not usable yet. The specifications in `specs/` are approved, and the pipeline goes from the sources to stories written and verified by agents, and the site is an empty home page. The next step is the human review and the publication of the data (step 9 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 

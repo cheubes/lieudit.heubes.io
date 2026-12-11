@@ -40,6 +40,7 @@ def test_only_the_maintainer_starts_the_skill() -> None:
 
 @pytest.mark.parametrize("language", Language)
 def test_instructions_hold_the_closed_list_of_themes(language: Language) -> None:
-    text = writer_instructions(language).read_text(encoding="utf-8")
+    [path] = writer_instructions(language)
+    text = path.read_text(encoding="utf-8")
 
     assert ", ".join(Theme) in text

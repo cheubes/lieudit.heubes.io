@@ -87,7 +87,7 @@ A place is memorial when one of these holds (ADR-0030, AC-PIPE-14):
 
 - it is a plaque whose period (`periode_1`, `periode_2`) is `Seconde Guerre mondiale`, `Première Guerre mondiale` or `Libération de Paris`, or whose honored persons (`objet_1`, `objet_2`) are `les victimes civiles de guerre`, `les Morts pour la France`, `les victimes du terrorisme`, `les victimes d'accidents et catastrophes` or `les Justes parmi les Nations`;
 - one of its facts, whatever its kind, contains an expression of the list kept in `prompts/memorial-terms.txt`;
-- it has the theme `war-and-resistance`.
+- it has the theme `war-and-resistance`. This theme comes from the writer, so it is known only once the story is written: it calls for the full review and marks the published place, but the story is not written again in the memorial tone.
 
 The list holds one regular expression per line, applied to the text of each fact in lowercase, without accents, with punctuation replaced by spaces. It covers violent deaths, deportation, persecution, attacks and their victims: `fusillé`, `déporté`, `victime`, `assassiné`, `guillotiné`, `rafle`, `attentat`, `massacré`, `résistant`, `otage`, `morts`, `mort pour`, `mort en déportation`, the names of the camps, … Words that also have an ordinary meaning count only in an expression that removes the doubt: `mort` alone (a person who died at home), `exécuté` (works), `Martyrs` (the street), `déporté` (a staircase).
 
@@ -115,20 +115,20 @@ Run in code on every writer output, before any verification. Any failure rejects
 
 | Check | Rule |
 |---|---|
-| Schema | The output matches the schema. `themes` belong to the closed list |
+| Schema | The output matches the schema. `themes` belong to the closed list, three at most. Paragraph breaks are ranks of sentences, in order |
 | Citations | Every sentence cites at least one fact. Every cited ID is a fact of this place (AC-WRITE-05) |
-| Numbers | Every number of the sentence (years, quantities, house numbers, Roman numerals of centuries) appears in the text or date of one of its cited facts, after normalization (`XVe` = `15`, `1er` = `1`) (AC-WRITE-06). A single Roman letter is a number only when it is `I`, `V` or `X` before a word such as `siècle`: "Le" is not 50 |
-| Names | Every capitalized word sequence of the sentence, other than its first word and a short allowlist (`Paris`, the district names, months, days), appears in the place name or in one of its cited facts, accents and case ignored. In English stories, code cannot match a translated name (`World War`, `Nobel Peace Prize`): an unknown name does not reject the story, it is passed to the verifier as a point to check |
-| Quotes | Every text between quotation marks appears verbatim in a cited fact |
+| Numbers | Every number of the sentence (years, quantities, house numbers, Roman numerals of centuries) appears in the text or date of one of its cited facts, or in the name or address of the place, after normalization (`XVe` = `15`, `1er` = `1`) (AC-WRITE-06). A single Roman letter is a number only when it is `I`, `V` or `X` before a word such as `siècle`: "Le" is not 50 |
+| Names | Every capitalized word sequence of the sentence, other than its first word and a short allowlist (`Paris`, the district names, months, days), appears in the name or address of the place or in one of its cited facts, accents and case ignored. In English stories, code cannot match a translated name (`World War`, `Nobel Peace Prize`): an unknown name does not reject the story, it is passed to the verifier as a point to check |
+| Quotes | Every text between quotation marks appears word for word in a cited fact, case and punctuation ignored. A quote cut by an ellipsis is checked part by part |
 | Lengths | Teaser of 140 characters at most, body of 40 to 160 words (AC-WRITE-07) |
 | Teaser | The teaser is not one of the sentences. Its numbers and names pass the same checks against all the place's facts |
-| Forbidden phrases | None of the phrases of the language's list (`on raconte`, `la légende`, `le plus`, `it is said`, `legend has it`, `the most`, …), kept in `prompts/forbidden-<lang>.txt` |
+| Forbidden phrases | None of the phrases of the language's list, unless a cited fact holds it (`on raconte`, `la légende`, `le plus`, `it is said`, `legend has it`, `the most`, …), kept in `prompts/forbidden-<lang>.txt` |
 
 The name check is a heuristic: it catches most invented names, and the verifier covers the rest. In the pilot, the first version of these checks rejected 14 stories out of 60, all wrongly: the rules above come from those cases.
 
 ## 6. LLM verification
 
-A verifier agent works on a batch of 10 stories at most that passed section 5. Like a writer, it reads its own versioned instructions and an input file, and writes an output file. It is always a new agent: never the one that wrote the stories. For each sentence, and for the teaser, its input holds the sentence, the facts it cites with their kind and full text (for the teaser: all the facts of the place), and the names to check, if any. The kind matters: "Voie en pente" gives the origin of a name only because its kind says so. It writes one object per story:
+A verifier agent works on a batch of 10 stories at most that passed section 5. Like a writer, it reads its own versioned instructions and an input file, and writes an output file. It is always a new agent: never the one that wrote the stories. For each sentence, and for the teaser, its input holds the sentence, the facts it cites with their source, kind and full text (for the teaser: all the facts of the place), and the names to check, if any. It also gets the name and the address of the place, which a sentence can use without citing a fact. The kind matters: "Voie en pente" gives the origin of a name only because its kind says so. The source matters too: without it, the verifier rejected "another source gives 1667", which was true. It writes one object per story:
 
 ```json
 {"key": "string", "judgments": [{"index": 0, "verdict": "supported | partly-supported | not-supported", "reason": "string"}]}
@@ -140,7 +140,7 @@ A verifier agent works on a batch of 10 stories at most that passed section 5. L
 
 The story is `verified` only if every judgment is `supported`. Any other verdict rejects the attempt with the verifier's reasons (AC-WRITE-08).
 
-The teaser has the index -1. A missing judgment rejects the attempt.
+The teaser has the index -1. When the judgments of a story are incomplete or unreadable, the fault is the verifier's: the story goes to a new verifier, and it costs no attempt (AC-WRITE-17).
 
 The verifier never sees the writer's instructions, and the writer never sees the verifier's: the framing of one cannot bias the other. Both are Sonnet 5.5 (ADR-0032).
 

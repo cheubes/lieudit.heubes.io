@@ -71,7 +71,7 @@ Delivers: AC-WRITE-01, AC-WRITE-02, AC-WRITE-03, AC-WRITE-04, AC-WRITE-12, AC-WR
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 8. Verification and retries
+## [x] 8. Verification and retries
 
 Deterministic checks, verifier prompt `verifier-1`, retries with `retry-1`, statuses.
 

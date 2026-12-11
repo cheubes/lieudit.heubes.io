@@ -1,84 +1,24 @@
-import json
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from records import build, monument, plaque
+from agents_at_work import (
+    INSCRIPTION,
+    answer,
+    complete_run,
+    inputs,
+    keys,
+    plaques,
+    query,
+    run_directory,
+    set_places,
+    story,
+    write,
+    write_output,
+)
+from records import monument, plaque
 
-from lieudit_pipeline import cli, config
-from lieudit_pipeline.db import open_database, save_build
-from lieudit_pipeline.sources.base import SourceRecord
-
-INSCRIPTION = "ICI VÉCUT ZÉLIE MARTIN, HORLOGÈRE. " * 8
-DISTRICT = "paris-05"
-
-
-def set_places(*records: SourceRecord) -> None:
-    with open_database(config.DATABASE_PATH) as connection:
-        save_build(connection, records, build(*records))
-
-
-def plaques(count: int) -> list[SourceRecord]:
-    return [plaque(str(9000 + n), retranscription=INSCRIPTION) for n in range(count)]
-
-
-def write(*options: str) -> int:
-    return cli.main(["write", "--district", DISTRICT, *options])
-
-
-def query(sql: str) -> list[tuple[object, ...]]:
-    with open_database(config.DATABASE_PATH) as connection:
-        return connection.execute(sql).fetchall()
-
-
-def run_directory() -> Path:
-    [directory] = config.RUNS_DIRECTORY.iterdir()
-    return directory
-
-
-def inputs() -> dict[str, list[dict[str, object]]]:
-    """The items of each batch that waits for an agent."""
-    return {
-        path.name.removesuffix(".in.json"): json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted(config.RUNS_DIRECTORY.glob("*/*.in.json"))
-    }
-
-
-def keys(batch: str) -> list[object]:
-    return [item["key"] for item in inputs()[batch]]
-
-
-def story(key: object) -> dict[str, object]:
-    place_id = str(key).split("--")[0]
-    return {
-        "key": key,
-        "teaser": "Une horlogère a vécu ici.",
-        "sentences": [{"text": "Zélie Martin.", "fact_ids": [f"{place_id}/paris-plaques/2"]}],
-        "paragraph_breaks": [],
-        "themes": ["people"],
-    }
-
-
-def answer(batch: str, *, without: int = 0) -> None:
-    """Does the work of the agent of a batch, leaving out the last stories."""
-    stories = [story(key) for key in keys(batch)]
-    write_output(batch, stories[: len(stories) - without])
-
-
-def write_output(batch: str, content: object) -> None:
-    text = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
-    (run_directory() / f"{batch}.out.json").write_text(text, encoding="utf-8")
-
-
-def settle(status: str = "verified") -> None:
-    """Gives every story of the run a final status, and closes it."""
-    with open_database(config.DATABASE_PATH) as connection:
-        connection.execute(
-            "INSERT OR REPLACE INTO stories "
-            "SELECT place_id, lang, ?, input_hash, run_id, attempt FROM attempts",
-            [status],
-        )
-        connection.execute("UPDATE runs SET closed_at = created_at")
+from lieudit_pipeline import config
 
 
 def test_batch_holds_the_facts_of_each_place_only(capsys: pytest.CaptureFixture[str]) -> None:
@@ -158,21 +98,18 @@ def test_dry_run_counts_what_is_left_of_an_open_run(capsys: pytest.CaptureFixtur
 
     assert write("--dry-run") == 0
 
-    assert " 2 stories left, in at least 1 batches." in capsys.readouterr().out
+    assert " 12 stories left, in at least 2 batches." in capsys.readouterr().out
     assert sorted(config.RUNS_DIRECTORY.rglob("*")) == files
 
 
-@pytest.mark.parametrize("status", ["verified", "unwritten"])
 def test_settled_story_is_kept_while_its_facts_are_the_same(
-    status: str, capsys: pytest.CaptureFixture[str]
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """AC-WRITE-03"""
     set_places(*plaques(1))
-    write()
-    answer("w1-fr-1")
-    answer("w1-en-1")
-    write()
-    settle(status)
+    complete_run()
+    before = query("SELECT * FROM stories ORDER BY lang")
+    assert len(before) == 2
     set_places(*plaques(1))
     capsys.readouterr()
 
@@ -181,7 +118,7 @@ def test_settled_story_is_kept_while_its_facts_are_the_same(
     assert capsys.readouterr().out.startswith("paris-05: 0 stories left")
     assert inputs() == {}
     assert query("SELECT count(*) FROM runs") == [(1,)]
-    assert query("SELECT DISTINCT status FROM stories") == [(status,)]
+    assert query("SELECT * FROM stories ORDER BY lang") == before
 
 
 def change_facts(_: pytest.MonkeyPatch) -> None:
@@ -211,19 +148,14 @@ def test_story_is_written_again_when_its_input_changes(
 ) -> None:
     """AC-WRITE-04"""
     set_places(*plaques(2))
-    write("--lang", "fr")
-    answer("w1-fr-1")
-    write()
-    settle()
-    # Two runs of one test start within the same second.
+    complete_run()
+    # Two runs of one test can start within the same second.
     (first,) = config.RUNS_DIRECTORY.iterdir()
-    with open_database(config.DATABASE_PATH) as connection:
-        connection.execute("UPDATE runs SET id = 'first'")
+    query("UPDATE runs SET id = 'first'")
     first.rename(first.with_name("first"))
 
     change(monkeypatch)
-    real_path = Path(config.__file__).parent / "prompts" / "writer-1.fr.md"
-    monkeypatch.setattr("lieudit_pipeline.llm.run.writer_instructions", lambda _: real_path)
+    monkeypatch.setattr("lieudit_pipeline.llm.run.writer_instructions", lambda *_: [])
     write("--lang", "fr")
 
     assert keys("w1-fr-1") == rewritten
@@ -277,7 +209,12 @@ def test_valid_results_are_kept_and_only_the_rest_is_prepared() -> None:
     write()
 
     # The third batch still waits for its agent, the three missing stories get a new one.
-    assert {name: len(items) for name, items in inputs().items()} == {"w1-fr-3": 5, "w1-fr-4": 3}
+    assert {name: len(items) for name, items in inputs().items()} == {
+        "v1-fr-1": 10,
+        "v1-fr-2": 7,
+        "w1-fr-3": 5,
+        "w1-fr-4": 3,
+    }
     assert query("SELECT count(*), max(attempt) FROM attempts") == [(17, 1)]
     assert query("SELECT count(*) FROM runs") == [(1,)]
 
@@ -317,7 +254,7 @@ def test_results_survive_a_stop_before_the_files_are_put_away(
 
     write()
 
-    assert inputs() == {}
+    assert list(inputs()) == ["v1-fr-1"]
     assert query("SELECT count(*) FROM attempts") == [(2,)]
 
 
@@ -343,7 +280,8 @@ def test_place_no_longer_eligible_leaves_the_run(capsys: pytest.CaptureFixture[s
 
     write()
 
-    assert "1 of 1 stories written" in capsys.readouterr().out
+    assert "0 of 1 stories verified" in capsys.readouterr().out
+    assert keys("v1-fr-1") == ["plaque-9001--fr"]
 
 
 def test_unexpected_stories_are_ignored() -> None:

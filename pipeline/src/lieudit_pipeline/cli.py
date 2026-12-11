@@ -138,11 +138,14 @@ def run_write(district: str, lang: str, limit: int | None, dry_run: bool) -> int
         else:
             print(f"{run.id}: going on with its {len(run.keys)} stories")
         progress = advance(connection, run)
-    print(f"{run.id}: {progress.written} of {progress.stories} stories written")
+    print(
+        f"{run.id}: {progress.verified} of {progress.stories} stories verified, "
+        f"{progress.unwritten} unwritten"
+    )
     for batch in progress.waiting:
         print(describe_batch(batch))
     if not progress.waiting:
-        print("No batch is left to run. The verification is not implemented yet.")
+        print("The run is complete: nothing is left to run.")
     return 0
 
 

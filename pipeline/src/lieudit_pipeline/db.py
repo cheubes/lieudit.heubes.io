@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS attempts (
     status VARCHAR,
     model VARCHAR NOT NULL,
     prompt_version VARCHAR NOT NULL,
+    verifier_model VARCHAR,
+    verifier_prompt VARCHAR,
     created_at VARCHAR NOT NULL,
     PRIMARY KEY (run_id, place_id, lang, attempt)
 );
