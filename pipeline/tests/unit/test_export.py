@@ -67,6 +67,16 @@ def document(name: str) -> dict[str, object]:
     return content
 
 
+def move_to_another_district(place_id: str) -> None:
+    """Makes a published place one that another export has written."""
+    rows = [
+        row | ({"district": "paris-06"} if row["id"] == place_id else {})
+        for row in published("places.jsonl")
+    ]
+    lines = "".join(json.dumps(row) + "\n" for row in rows)
+    (config.PUBLISHED_DIRECTORY / "places.jsonl").write_text(lines, encoding="utf-8")
+
+
 def contents() -> dict[Path, bytes]:
     return {
         path: path.read_bytes() for path in config.PUBLISHED_DIRECTORY.rglob("*") if path.is_file()
@@ -169,6 +179,20 @@ def test_the_other_districts_stay_as_they_are() -> None:
     assert published("stories.jsonl")[:2] == other_stories
 
 
+# AC-PIPE-09
+def test_the_places_of_all_the_districts_are_sorted_together() -> None:
+    set_places(*plaques(2))
+    complete_run()
+    accept(*TWO)
+    export()
+    move_to_another_district("plaque-9001")
+    set_places(*plaques(1))
+
+    assert export() == 0
+
+    assert ids() == ["plaque-9000", "plaque-9001"]
+
+
 def test_a_place_that_is_no_longer_eligible_leaves() -> None:
     set_places(*plaques(2))
     complete_run()
@@ -201,6 +225,26 @@ def test_an_excluded_place_leaves_whatever_its_district() -> None:
 
     assert ids() == ["plaque-9000"]
     assert "asked by the family" in config.EXCLUSIONS_PATH.read_text(encoding="utf-8")
+
+
+# AC-PIPE-08
+def test_an_excluded_place_of_another_district_leaves() -> None:
+    set_places(*plaques(2))
+    complete_run()
+    accept(*TWO)
+    export()
+    move_to_another_district("plaque-9001")
+    set_places(*plaques(1))
+    config.EXCLUSIONS_PATH.write_text(
+        "- place_id: plaque-9001\n  reason: asked by the family\n  date: 2030-01-02\n",
+        encoding="utf-8",
+    )
+
+    assert export() == 0
+
+    assert ids() == ["plaque-9000"]
+    assert set(ids("facts.jsonl", "place_id")) == {"plaque-9000"}
+    assert set(ids("stories.jsonl", "place_id")) == {"plaque-9000"}
 
 
 # AC-WRITE-10
