@@ -76,6 +76,17 @@ class Theme(StrEnum):
     VANISHED = "vanished"
 
 
+class Language(StrEnum):
+    FRENCH = "fr"
+    ENGLISH = "en"
+
+
+class StoryStatus(StrEnum):
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+    UNWRITTEN = "unwritten"
+
+
 class Fact(Model):
     id: str
     place_id: str

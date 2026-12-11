@@ -63,7 +63,7 @@ Delivers: AC-PIPE-03, AC-PIPE-04, AC-PIPE-06, AC-PIPE-07, AC-PIPE-08, AC-PIPE-12
 
 Done when: the criteria are covered, all checks pass, and `build` on the real sources reports counts consistent with the proof of concept.
 
-## [ ] 7. `write`: runs and writer batches
+## [x] 7. `write`: runs and writer batches
 
 Prompts `writer-1`, batch files, steps of a run with resume, dry run, input hash, the agent definitions and the `write-stories` skill.
 

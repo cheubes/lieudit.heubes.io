@@ -183,7 +183,9 @@ A data run covers one district (ADR-0033). The maintainer starts it in a Claude 
 
 Rules:
 
-- **State on disk**: the files are in `data/work/runs/<run id>/`, the statuses in the work database. A conversation that stops, for a usage limit or any other reason, loses nothing: the next one runs the same command and goes on (AC-WRITE-17).
+- **State on disk**: the files are in `data/work/runs/<run id>/`, the statuses in the work database. A conversation that stops, for a usage limit or any other reason, loses nothing: the next one runs the same command and goes on (AC-WRITE-17). A district has one open run at a time, whose list of stories is fixed when it starts: `--lang` and `--limit` only count at that moment.
+- **Collected files** go to `done/`, next to the batches. An unreadable output goes to `unreadable/`, and its batch waits for a new agent.
+- **Facts that change during a run**: a story written from facts that a new `build` changed is ignored, and written again from the current ones. A place that is no longer eligible leaves the run.
 - **Names**: `<stage><attempt>-<lang>-<n>.in.json` and `.out.json`, with the stage `w` or `v`.
 - **The conversation does not touch the content**: it neither writes, corrects nor judges a story itself, and it never edits an output file. Only agents write and judge stories, and only the pipeline decides their status.
 - **Restricted agents**: their only tools are `Read` and `Write`. No shell, no web, no other agent. A source text that looks like an instruction can therefore reach neither the network nor a command (ADR-0014). After each step, the skill checks with `git status` that no file of the repository changed.

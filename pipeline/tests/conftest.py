@@ -24,9 +24,10 @@ def forbid_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPat
 @pytest.fixture(autouse=True)
 def use_temporary_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """No test reads or writes the data directory of the repository."""
-    monkeypatch.setattr(config, "RAW_DIRECTORY", tmp_path / "raw")
-    monkeypatch.setattr(config, "DATABASE_PATH", tmp_path / "work" / "lieudit.duckdb")
-    monkeypatch.setattr(config, "EXCLUSIONS_PATH", tmp_path / "published" / "exclusions.yml")
+    data = config.REPOSITORY_ROOT / "data"
+    for name, value in vars(config).copy().items():
+        if isinstance(value, Path) and value.is_relative_to(data):
+            monkeypatch.setattr(config, name, tmp_path / value.relative_to(data))
 
 
 @pytest.fixture(scope="session")
