@@ -21,6 +21,7 @@ from records import (
 from lieudit_pipeline import cli, config
 from lieudit_pipeline.build.memorial import is_memorial
 from lieudit_pipeline.build.normalize import read_validated_persons
+from lieudit_pipeline.build.text import fold
 from lieudit_pipeline.fetch import fetch_sources
 from lieudit_pipeline.models import FactKind, PlaceKind, Theme
 from lieudit_pipeline.sources import ADAPTERS
@@ -461,3 +462,16 @@ def test_street_identifier_used_twice_is_dropped() -> None:
 
     assert only_place(result).name == "Rue A"
     assert reasons(result) == {"1": "identifier already used"}
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("L'Hôtel d\u2019Œuvre", "l hotel d oeuvre"),
+        ("C\x92est ici", "c est ici"),
+        ("n°3, 1810\u20131839", "n 3 1810 1839"),
+        ("E\u0301cole", "ecole"),
+    ],
+)
+def test_punctuation_separates_words(text: str, words: str) -> None:
+    assert fold(text) == words

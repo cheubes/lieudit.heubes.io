@@ -9,9 +9,7 @@ def normalize_spaces(text: object) -> str:
 
 def fold(text: str) -> str:
     """Lowercase words without accents nor punctuation, to compare names and find terms."""
-    ascii_text = (
-        unicodedata.normalize("NFD", text.replace("œ", "oe").replace("Œ", "Oe"))
-        .encode("ascii", "ignore")
-        .decode()
-    )
+    # Before the conversion to ASCII, which would join the words around a curly apostrophe.
+    words = re.sub(r"[^\w\u0300-\u036f]+", " ", text.replace("œ", "oe").replace("Œ", "Oe"))
+    ascii_text = unicodedata.normalize("NFD", words).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", " ", ascii_text.lower()).strip()
