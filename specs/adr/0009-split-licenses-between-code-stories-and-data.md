@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-10
 ---
 
@@ -7,7 +7,7 @@ date: 2026-12-10
 
 ## Context and Problem Statement
 
-Facts come from datasets under ODbL (Ville de Paris), Licence Ouverte (Ministère de la Culture, IGN) and CC0 (Wikidata). A database derived from ODbL data must be shared under ODbL. The maintainer's projects use CC0 for code and content.
+Facts come from datasets under ODbL (Ville de Paris), Licence Ouverte (Ministère de la Culture, IGN) and CC0 (Wikidata). A database derived from ODbL data must be shared under ODbL. The code and the stories should be as free to reuse as possible.
 
 ## Considered Options
 
@@ -17,7 +17,7 @@ Facts come from datasets under ODbL (Ville de Paris), Licence Ouverte (Ministèr
 
 ## Decision Outcome
 
-Chosen option: "Code and stories under CC0, published data under ODbL", because ODbL binds the derived database, not the produced works: stories can stay CC0 like the maintainer's other content, while the facts honor ODbL.
+Chosen option: "Code and stories under CC0, published data under ODbL", because ODbL binds the derived database, not the produced works: stories can be CC0, while the facts honor ODbL.
 
 The other options were rejected for these reasons:
 

@@ -1,6 +1,6 @@
 # Legal notice page
 
-Status: draft
+Status: approved
 
 ## Goal
 

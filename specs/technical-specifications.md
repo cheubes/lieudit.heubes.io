@@ -1,6 +1,6 @@
 # Technical specifications
 
-Status: draft. Implements [functional-specifications.md](functional-specifications.md), with the entities of [data-model.md](data-model.md) and the LLM contract of [writing-and-verification.md](writing-and-verification.md).
+Status: approved. Implements [functional-specifications.md](functional-specifications.md), with the entities of [data-model.md](data-model.md) and the LLM contract of [writing-and-verification.md](writing-and-verification.md).
 
 ## 1. Stack
 
@@ -16,14 +16,14 @@ One repository, two parts (ADR-0005): a Python pipeline that runs on the maintai
 | HTTP client | `httpx2` (sync) |
 | Work database and spatial operations | `duckdb`, with its `spatial` extension |
 | Data models | `pydantic` v2 |
-| LLM | `anthropic` (official Python SDK), Message Batches API (ADR-0008) |
+| LLM | None in the pipeline: agents of a Claude Code conversation, through files (ADR-0032) |
 | Exclusions file | `pyyaml` |
 | CLI | `argparse` (standard library) |
-| Tests | `pytest`, `httpx2.MockTransport`, a fake Anthropic client (`tests/fakes.py`) |
+| Tests | `pytest`, `httpx2.MockTransport`, synthetic agent outputs (`tests/fixtures/`) |
 | Lint and format | `ruff` |
 | Type checking | `mypy`, strict mode, with the pydantic plugin |
 
-Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `anthropic`, `pyyaml`. Development dependencies (`dev` group, PEP 735): `pytest`, `coverage`, `ruff`, `mypy`, `types-pyyaml`.
+Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `pyyaml`. Development dependencies (`dev` group, PEP 735): `pytest`, `coverage`, `ruff`, `mypy`, `types-pyyaml`.
 
 ### Site
 
@@ -36,7 +36,7 @@ Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `anthropic`, `pyyaml`. Dev
 | Service worker | Hand-written in TypeScript, bundled with esbuild after `astro build` (ADR-0016) |
 | Fonts | Fraunces and Public Sans, `woff2` files hosted by the site with their license (SIL OFL), `font-display: swap` (`style-guide.md`) |
 | Icons | Lucide SVG files copied one by one into `src/icons/`, with their license (ISC), rendered by `Icon.astro`. No icon package |
-| Markdown | `@astrojs/markdown-satteri` with the external links plugin of play.heubes.io, for the "About" pages |
+| Markdown | `@astrojs/markdown-satteri` for the "About" pages, with a small plugin declared in `astro.config.mjs` that opens external links in a new tab (section 11, "External links") |
 | Tests | Vitest (unit), Playwright with Chromium (end to end) |
 
 npm dependencies, exact versions, `package-lock.json` committed:
@@ -65,6 +65,11 @@ Versions: the latest stable version of each package at the "Repository scaffold"
 ## 2. Repository layout
 
 ```
+.claude/
+    agents/
+        story-writer.md       # writer agent: model, tools Read and Write only
+        story-verifier.md     # verifier agent: same limits
+    skills/write-stories/SKILL.md  # loop of a data run (writing-and-verification.md, section 10)
 .github/
     dependabot.yml
     ISSUE_TEMPLATE/
@@ -92,7 +97,7 @@ specs/
     adr/
 data/
     raw/                      # downloads and manifest (not committed)
-    work/                     # lieudit.duckdb (not committed)
+    work/                     # lieudit.duckdb, runs/ (not committed)
     published/                # committed, input of the site (data-model.md, section 3)
     eval/                     # committed, evaluation set, annotations and reports
 pipeline/
@@ -103,7 +108,7 @@ pipeline/
         __init__.py
         __main__.py           # python -m lieudit_pipeline
         cli.py                # fetch, build, write, review, export, stats
-        config.py             # paths, thresholds, models, prices, prompt versions, user agent
+        config.py             # paths, thresholds, models, tokens per story, prompt versions, user agent
         models.py             # pydantic models: Source, Place, Fact, Story, District, PlaceSummary
         db.py                 # work database schema and access
         fetch.py              # downloads and manifest
@@ -119,15 +124,14 @@ pipeline/
             normalize.py      # source records to places and facts
             templates.py      # French templates of structured facts
             sentences.py      # sentence splitting of free text
-            geocode.py        # batch geocoding and its cache
             resolve.py        # merging of records describing the same place
             districts.py      # point in polygon
             eligibility.py
         llm/
-            client.py         # batches: submit, poll, results, resume
-            writer.py         # writer requests and parsing
+            run.py            # steps of a run: batch files, collection, resume
+            writer.py         # writer inputs and parsing
             checks.py         # deterministic checks
-            verifier.py       # verifier requests and parsing
+            verifier.py       # verifier inputs and parsing
             prompts.py        # prompt loading and versions
         prompts/              # writing-and-verification.md, section 9
         review.py
@@ -136,7 +140,7 @@ pipeline/
         stats.py
     tests/
         conftest.py
-        fakes.py              # fake HTTP transport, fake Anthropic client
+        fakes.py              # fake HTTP transport
         fixtures/             # synthetic source extracts and LLM outputs
         unit/
         live/
@@ -194,20 +198,18 @@ site/
             service-worker.ts
 ```
 
-The pages in `src/pages/` only pass the language to the views in `src/views/`, as in play.heubes.io.
+The pages in `src/pages/` only pass the language to the views in `src/views/`.
 
 ## 3. Project configuration
 
 ### Pipeline (`pipeline/pyproject.toml`)
-
-Same configuration as qobuz-mcp:
 
 - `[build-system]`: `uv_build`. `[project.scripts]`: `lieudit = "lieudit_pipeline.cli:main"`. `license = "CC0-1.0"`.
 - `[tool.uv]`: `required-version` set at scaffold time to the current uv minor version.
 - `[tool.ruff]`: `line-length = 100`, rule sets `E`, `W`, `F`, `I`, `N`, `UP`, `B`, `SIM`, `RUF`.
 - `[tool.mypy]`: `strict = true`, `plugins = ["pydantic.mypy"]`, `files` covering `src/`, `tests/` and `../scripts/`.
 - `[tool.coverage]`: `source = ["lieudit_pipeline"]`, `branch = true`, `fail_under = 90`.
-- `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `addopts = ["--strict-markers"]`, marker `live` declared ("calls real external services; the LLM ones need ANTHROPIC_API_KEY").
+- `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `addopts = ["--strict-markers"]`, marker `live` declared ("calls real external services").
 
 ### Site (`site/package.json`)
 
@@ -217,16 +219,25 @@ Scripts: `dev`, `check` (`astro check`), `test` (`vitest run`), `build` (`astro 
 
 ## 4. Sources
 
-Every source is downloaded as a full export (FS-PIPE-1). Endpoints and fields are confirmed by the proof of concept (Q2, Q3), which fills the last column.
+Every source is downloaded as a full export (FS-PIPE-1). Endpoints, fields and counts were measured by the proof of concept on 2026-12-11.
 
 | ID | Dataset | Publisher | Access | Format | Gives |
 |---|---|---|---|---|---|
-| `merimee` | Immeubles protégés au titre des Monuments historiques | Ministère de la Culture | Opendatasoft export of `data.culture.gouv.fr`, filtered on Paris (INSEE code 75056 and arrondissement codes 75101 to 75120) | CSV | `monument` places: reference, name, address, coordinates, century and dates, authors, protection, historical note, description |
-| `paris-plaques` | Plaques commémoratives | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV with geometry | `plaque` places: inscription, subject, address, coordinates, date |
-| `paris-streets` | Dénominations des emprises des voies actuelles | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `street` places: code, name, footprint, naming date, origin of the name, history |
-| `paris-streets-former` | Dénominations caduques des voies | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV or GeoJSON | `former-name` facts linked to current streets, and vanished streets if they have geometries (Q2) |
-| `paris-districts` | Arrondissements | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | District polygons and names |
-| `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org`, two queries (section 5, "Wikidata") | SPARQL JSON results | Enrichment of monuments (P380), `site` places |
+| `merimee` | Immeubles protégés au titre des Monuments historiques | Ministère de la Culture | National export, `https://www.data.gouv.fr/api/1/datasets/r/3a52af4a-f9da-4dcc-8110-b07774dfb3bc` (redirects to the current file), filtered on Paris by the adapter | CSV, `\|` separator, UTF-8, 100 MB | `monument` places: reference, name, address, coordinates, century and dates, authors, protection, historical note, description. 1,894 records in Paris |
+| `paris-plaques` | Plaques commémoratives (`plaques_commemoratives`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `plaque` places: inscription, subject, address, coordinates, period and persons honored. 2,619 records |
+| `paris-streets` | Dénominations des emprises des voies actuelles (`denominations-emprises-voies-actuelles`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `street` places: identifier, name, footprint, naming date, origin of the name, history. 6,626 records |
+| `paris-streets-former` | Dénominations caduques des voies (`denominations-des-voies-caduques`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV | `former-name` facts linked to current streets. 9,110 records, without geometry: vanished streets give no place |
+| `paris-districts` | Arrondissements (`arrondissements`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | District polygons and names. 20 records |
+| `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org` (section 5, "Wikidata") | SPARQL JSON results | Facts added to monuments and to current streets. No place (ADR-0028) |
+
+Opendatasoft exports are at `https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/<dataset id>/exports/<geojson|csv>`.
+
+Fields read, and what the adapters must handle:
+
+- **`merimee`**: Paris is `COG_Insee_lors_de_la_protection` from 75101 to 75120 (75056 is never used). Fields: `Reference`, `Titre_editorial_de_la_notice`, `Autre_appellation_de_l_edifice`, `Adresse_forme_editoriale`, `coordonnees_au_format_WGS84` (`lat,lon`), `Siecle_de_la_campagne_principale_de_construction`, `Siecle_de_campagne_secondaire_de_construction`, `Datation_de_l_edifice`, `Auteur_de_l_edifice`, `Personnes_liees_a_l_edifice`, `Historique`, `Description_de_l_edifice`, `Date_et_typologie_de_la_protection`, `Precision_de_la_protection`. Several values in one field are separated by `;`. Only 744 Paris records have an `Historique`.
+- **`paris-plaques`**: `index_plaque`, `titre`, `retranscription` (line breaks written `/`, `|` or `│`), `adresse`, `ardt`, `personnalite`, `periode_1`, `periode_2`, `objet_1`, `objet_2`, `geo_point_2d`. `index_plaque` is not unique: one value is shared by 193 plaques (see "Place IDs" in `data-model.md`). 22 plaques have neither `titre` nor `personnalite` and are dropped with the reason.
+- **`paris-streets`**: `id`, `typo_min` (name), `orig` (origin of the name), `historique`, `ouverture`, `observation`, `date_arret`, `longueur`, `largeur`. The street code fields (`cvoie`, `cdgi`) are empty: `id` is the only identifier.
+- **`paris-streets-former`**: `id`, `typo_min`, `historique`, `date_voie_ancienne`. No field links a former name to a current street: the link is read from `historique` ("Actuellement …", "Dénommée … par …") and matched on the current name, accents and case ignored. In the proof of concept, 4,209 former names were linked this way, to 2,275 streets. The 754 technical codes of unnamed streets ("voie AM/19") are ignored.
 
 Adapters (`sources/*.py`) share one protocol: `download(client, dest) -> ManifestEntry` and `records(path) -> Iterator[SourceRecord]`. A `SourceRecord` holds the source ID, the record ID, the raw fields the adapter reads, and nothing else.
 
@@ -240,24 +251,24 @@ Requests send a descriptive `User-Agent` (`lieudit.heubes.io/<version> (+<reposi
 |---|---|
 | `lieudit fetch [--source ID]` | Download (section 4) into `data/raw/<source>/<YYYY-MM-DD>/`, update `data/raw/manifest.json` (AC-PIPE-01, AC-PIPE-02) |
 | `lieudit build` | Rebuild places, facts and eligibility in the work database from the latest raw files |
-| `lieudit write --lang fr\|en\|both (--district ID \| --limit N \| --all) [--dry-run] [--resume]` | Writing and verification (`writing-and-verification.md`) |
-| `lieudit review --lang fr\|en [--sample 50] [--seed N]` | Human review in the terminal, verdicts to `data/published/reviews/` |
-| `lieudit export` | Write `data/published/` (section 7) |
+| `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10) |
+| `lieudit review (--lang fr\|en [--sample 50] [--seed N] \| --memorial)` | Write the stories to review to a Markdown file in `data/work/runs/<run id>/` |
+| `lieudit review --record KEY --verdict ok\|error --interest N [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/` |
+| `lieudit export --district ID` | Add or replace a district in `data/published/` (section 7) |
 | `lieudit stats` | Report of FS-PIPE-6 |
-| `lieudit eval --writer N --verifier N [--model ID]` | Evaluation report (`writing-and-verification.md`, section 11) |
+| `lieudit eval --writer N --verifier N` | One step of an evaluation, then its report (`writing-and-verification.md`, section 11) |
 
-Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs go to stderr through `logging`, level `INFO`. The API key, request headers and full prompts are never logged.
+Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs go to stderr through `logging`, level `INFO`. Full prompts are never logged.
 
 ### Work database
 
-`data/work/lieudit.duckdb`, rebuilt from scratch by `build` except for the tables that cost money or time:
+`data/work/lieudit.duckdb`, rebuilt from scratch by `build` except for the tables that hold the work of the agents:
 
 | Table | Rebuilt by `build` | Content |
 |---|---|---|
 | `records` | yes | Normalized source records |
-| `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-05, AC-PIPE-12) |
-| `geocoding` | no | Cache: address string, result, score, date |
-| `attempts`, `stories`, `batches` | no | LLM attempts, current stories with their status, submitted batches |
+| `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-12) |
+| `attempts`, `stories`, `runs` | no | Attempts of the agents, current stories with their status, data runs with their district and current step |
 
 ### Facts
 
@@ -268,25 +279,28 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 
 ### Places
 
-- **Coordinates**: from the source when present. Otherwise, the address is geocoded (below). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
+- **Coordinates**: from the source. A record without coordinates is dropped with the reason: no geocoding (ADR-0031). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
 - **Streets**: the point is `ST_PointOnSurface` of the street's footprint, so it lies on the street. Its address is the street name.
 - **Districts**: `ST_Contains` of the district polygons from `paris-districts`.
-- **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
-
-### Geocoding
-
-- Géoplateforme geocoding service, batch CSV endpoint of `data.geopf.fr/geocodage` (the former `api-adresse.data.gouv.fr` was decommissioned in January 2026). Exact endpoint and parameters confirmed by the proof of concept (Q2).
-- One batch request per `build` for all addresses missing from the cache, restricted to Paris (citycode filter).
-- Accepted when the score is at least 0.8 and the result type is `housenumber` or `street`. Otherwise the record is dropped with the reason (AC-PIPE-05).
+- **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04), and an item that is a street adds its facts to the `street` place it matches ("Wikidata" below, AC-PIPE-15). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
 
 ### Wikidata
 
-Two queries, kept in `sources/wikidata.sparql`:
+Wikidata only adds facts to places the other sources created (ADR-0028). Two sets of items, whose queries are kept in `sources/wikidata.sparql`:
 
 1. Items located in Paris (`wdt:P131*` Q90) carrying a Mérimée reference (P380), with the properties below.
-2. Items located in Paris, with coordinates (P625), instance of a class of the allowlist (Q3) and a French label, without P380.
+2. Items located in Paris, with coordinates (P625) and a French label, without P380, instance of a street class: rue (Q79007), place (Q174782), avenue (Q7543083), boulevard (Q54114), voie de communication (Q83620), passage (Q13634881, Q1320830), allée (Q207934), impasse (Q12731), villa (Q3558430), cité (Q15070223), quai (Q3840711, Q828909), route (Q34442), route privée (Q703941), cour (Q17383262, Q309250), cours (Q16544740), chemin (Q5004679), sentier (Q628179), ruelle (Q1251403), rue piétonne (Q62685721), promenade (Q787113), esplanade (Q88372), parvis (Q283977), square-jardin (Q2026833), carrefour (Q285783), rond-point (Q1529), galerie (Q164419), escalier (Q12511, Q16634966), pont (Q12280), passerelle (Q1068842, Q1361100).
 
-Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
+An item of the second set is attached to the current street that has its name (accents, case, punctuation and a final parenthesis such as "(Paris)" ignored) and whose footprint is within 100 m of its coordinates; when several have it, to the nearest. The distance sets apart the homonyms: the vanished rue de Reims of the 5th district is not the one of the 13th. Other items are dropped with the reason. The class keeps out the metro stations, which have street names too. In the proof of concept, 6,245 items were attached, and gave 482 residents to 346 streets.
+
+Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition; for streets only), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after; for a street, only when `paris-streets` gives no origin of the name), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. P576 is not read for monuments: it can be the end of an institution, not of its building (the Institut du Radium, whose building was listed in 2025, "ended" in 1978). Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
+
+Constraints of the endpoint, met during the proof of concept:
+
+- A query has 60 s to run, and one query reading every property exceeds it. Each property is read by its own query, one at a time.
+- A query that runs out of time can answer HTTP 200 with a truncated JSON document: a response that does not parse is a failed download (AC-PIPE-02).
+- Too many queries in a row get HTTP 429.
+- Some labels exist only in the `mul` language: it is read when the French label is missing.
 
 ### Eligibility and exclusions
 
@@ -298,17 +312,19 @@ Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demoli
   date: 2027-03-02
 ```
 
-## 6. LLM client
+## 6. Story agents
 
-- `anthropic` SDK, Message Batches API: `client.messages.batches.create`, then polling of `processing_status` every 60 s until `ended`, then results streamed and stored in `attempts` by `custom_id` (`writing-and-verification.md`, section 10).
-- Structured output with JSON outputs (`output_config.format`, `type: "json_schema"`), parsed and validated with pydantic.
-- Models and parameters in `config.py`: writer and verifier models (provisionally `claude-sonnet-5-5` for both, Q6), `max_tokens` 1,024, prices per million input and output tokens for the dry-run estimate.
-- The API key is read from `ANTHROPIC_API_KEY` by the SDK. Its absence makes `write` fail at once with a clear message, before anything is submitted. `--dry-run` does not need it.
-- Errors per request (`errored`, `expired`, refusals) are stored with the attempt and counted by `stats`. They do not count as rejections: the request is submitted again in the next round.
+The pipeline calls no language model (ADR-0032). The steps and files of a run are in `writing-and-verification.md`, section 10; this section says how they are built.
+
+- **`llm/run.py`** holds the step logic: from the statuses in the work database and the files of `data/work/runs/<run id>/`, it decides what to collect and what to prepare. It is a pure function of that state, so it can run again at any time (AC-WRITE-17).
+- **Parsing**: output files are read with pydantic models, strictly. An unexpected key or a wrong type makes the story invalid; it never stops the run.
+- **Agent definitions**: `.claude/agents/story-writer.md` and `story-verifier.md` set `model` (full identifier, `claude-sonnet-5-5` for both, ADR-0032) and `tools: Read, Write` (AC-WRITE-18).
+- **Skill**: `.claude/skills/write-stories/SKILL.md` describes the loop to the conversation: run `lieudit write`, start one agent per batch printed, wait for them, run it again. It is started by the maintainer only, with a district.
+- No key is needed, and none is stored.
 
 ## 7. Export
 
-`lieudit export` writes the files of `data-model.md`, section 3:
+`lieudit export --district <id>` adds one district to the files of `data-model.md`, section 3, or replaces it, and leaves the others as they are (AC-PIPE-16):
 
 - reads the published places of the previous export and `slugs.json`, to keep slugs frozen (ADR-0019, AC-PIPE-10);
 - keeps only places that are eligible, not excluded, with a `verified` story in both languages (AC-WRITE-10);
@@ -339,7 +355,7 @@ Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demoli
 | Tiles | `/data/tiles/<geohash6>.json` | |
 | Manifest | `/manifest.webmanifest` | `/en/manifest.webmanifest` |
 
-Path segments are in English in both languages, as in play.heubes.io. URLs end with a slash. The offline pages are `noindex` and absent from the sitemap.
+Path segments are in English in both languages. URLs end with a slash. The offline pages, and the pages of the districts without any published place, are `noindex` and absent from the sitemap.
 
 ### JavaScript per page
 
@@ -349,7 +365,7 @@ Path segments are in English in both languages, as in play.heubes.io. URLs end w
 
 ### Map
 
-- **Base map**: Plan IGN vector tiles of the Géoplateforme, with a style variant chosen at Q5 (a grey or light variant), its glyphs and sprites from the same host. The style is loaded as is, then a few paint properties are overridden from the tokens (`style-guide.md`, "Map").
+- **Base map**: Plan IGN vector tiles of the Géoplateforme, in the `gris` style (`https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/gris.json`, ADR-0025), its glyphs and sprites from the same host. The style is loaded as is, then a few paint properties are overridden from the tokens (`style-guide.md`, "Map").
 - **Markers**: MapLibre layers fed by GeoJSON sources, not DOM markers, so that thousands of points stay fluid. Below zoom 15, the `districts` source (one circle per district with its count). From zoom 15, the `places` source, filled from the tiles of the visible area.
 - **Tiles** (ADR-0015): `map/tiles.ts` computes the geohash cells of precision 6 covering the visible area (`lib/geohash.ts`), fetches the missing ones, keeps them in memory for the visit, and rebuilds the `places` source. Empty cells have no file: a 404 counts as an empty cell.
 - **Cards**: a click or a tap on a place marker opens a popup with `PlaceCard` content. Keyboard access to places goes through the "Around me" list, not the map (FS-SITE-8).
@@ -365,12 +381,19 @@ Path segments are in English in both languages, as in play.heubes.io. URLs end w
 
 ### Address search
 
-- `map/search.ts` queries the Géoplateforme autocompletion or geocoding endpoint (Q8) after 3 characters, with a 250 ms debounce, restricted to Paris, 5 suggestions, as an accessible combobox (ARIA 1.2 pattern).
+- `map/search.ts` queries the Géoplateforme geocoding endpoint (ADR-0026), `https://data.geopf.fr/geocodage/search?autocomplete=1&index=address,poi&citycode=75056&limit=5&q=<text>`, after 3 characters, with a 250 ms debounce, as an accessible combobox (ARIA 1.2 pattern). An address has its text in `properties.label`, a point of interest in `properties.toponym`. The service allows 50 requests per second and answers with `Access-Control-Allow-Origin: *`.
 - Picking a suggestion runs the "Around me" list from that point, without geolocation.
 
 ### Historical maps
 
-- `map/history.ts` adds, on the place page map, one raster source per layer, from the Géoplateforme WMTS in the `PM` tile matrix set: today (Plan IGN), aerial photographs 1950–1965 (`ORTHOIMAGERY.ORTHOPHOTOS.1950-1965`), État-major map 1820–1866 (identifier to confirm, Q5).
+- `map/history.ts` adds, on the place page map, one raster source per layer, from the Géoplateforme WMTS (`https://data.geopf.fr/wmts`) in the `PM` tile matrix set (ADR-0025). The source's `maxzoom` is the last zoom level the service has, so that MapLibre enlarges its tiles beyond it:
+
+| Layer | Identifier | Format | Last zoom |
+|---|---|---|---|
+| Today | `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2` | `image/png` | 19 |
+| Aerial photographs, 1950–1965 | `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965` | `image/png` | 18 |
+| État-major map, 1820–1866 | `GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40` | `image/jpeg` | 15 |
+
 - The control is a group of radio buttons (one per layer, with its name and dates), not a slider: it is operable with arrow keys and readable by screen readers (AC-SITE-14). The chosen layer is remembered in `lieudit:settings` (`data-model.md`, section 6).
 - The map of the place page is static-looking: zoom 17, centered on the place, one marker, zoom buttons, no rotation.
 
@@ -413,7 +436,7 @@ Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records
 - `<title>`: `<place name>, <district> | Lieu-dit` on place pages; `<page title> | Lieu-dit` elsewhere.
 - Meta description: the teaser on place pages, a dedicated text elsewhere (`src/i18n/`).
 - `<link rel="canonical">`, `<link rel="alternate" hreflang>` for `fr`, `en` and `x-default` (French) (AC-SITE-03).
-- Open Graph and Twitter Card tags as in play.heubes.io, with the generic share image on every page until place photos exist.
+- Open Graph tags: `og:type` (`website`), `og:site_name`, `og:locale` and `og:locale:alternate`, `og:title`, `og:description`, `og:url` (the canonical URL), `og:image` with its type, width, height and alternative text. Twitter Card tags: `twitter:card` (`summary_large_image`) and `twitter:image:alt`. The generic share image (`og-image.png`) is used on every page until place photos exist.
 - Structured data on place pages: JSON-LD `Place` (or `LandmarksOrHistoricalBuildings` for monuments) with name, address, geo coordinates, and `isBasedOn` pointing to the source records.
 - `sitemap.xml` generated by an endpoint, split into a sitemap index and files of 10,000 URLs at most, referenced by `robots.txt` (AC-SITE-04).
 - 404 and offline pages: `noindex`.
@@ -425,7 +448,7 @@ Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records
 | `data.geopf.fr` | Vector and raster map tiles, map style, glyphs, sprites, address suggestions | Tile coordinates of the visible area; the text typed in the search field |
 | `plausible.io` | Audience measurement, after step 17 (FS-SITE-9) | Page path, referrer, user agent and IP address, which the service uses to count visits without storing them; the events of FS-SITE-9 |
 
-No other host (AC-SITE-15). The exact paths are fixed by the proof of concept (Q5, Q8). The "About" page lists this host and what it receives (FS-SITE-7).
+No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Historical maps" (section 8). The "About" page lists this host and what it receives (FS-SITE-7).
 
 ## 11. Accessibility
 
@@ -433,27 +456,28 @@ No other host (AC-SITE-15). The exact paths are fixed by the proof of concept (Q
 - The map container has an accessible name and a description pointing to the "Around me" list and the district list, which carry the same content.
 - The "Around me" list is an ordered list in an `aria-live="polite"` region that announces only the first result and the count when they change, not every distance update.
 - Facts lists are description lists (`<dl>`): kind, then text and source.
+- **External links**: any link to another site opens in a new tab, in templates and in Markdown content, and says so to screen readers: `aria-describedby` points to a hidden text, present once per page in `BaseLayout` and translated in `src/i18n/`.
 
 ## 12. Performance
 
 - Place page: no JavaScript before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
 - Home page: MapLibre loaded with the page, but the district list and the "Around me" button are usable before the map is ready.
 - A tile file stays under 60 kB uncompressed. If a cell exceeds it, the proof of concept revisits the precision (ADR-0015).
-- Build: Q7 measures the time and size with about 25,000 pages. GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%.
+- Build: GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%. The proof of concept built 25,041 synthetic pages with Astro 7.5 in 10 s on the maintainer's machine, with a peak of 1.6 GB of memory: 220 MB of files, 29 MB once compressed.
 
 ## 13. Tests
 
 | Suite | Location | Scope | Runs in CI |
 |---|---|---|---|
-| Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, geocoding with a mocked transport, writer requests, deterministic checks, verifier parsing, retries with the fake Anthropic client, review recording, export | yes |
-| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, geocoding, LLM on two synthetic places | no (ADR-0013) |
+| Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
+| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
 | End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (tiles answered by a blank image, geocoding by fixtures) and Playwright's geolocation and offline emulation | yes |
 
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
 - **Traceability**: each test cites the acceptance criteria it covers: pytest in the docstring of the module, class or function; Vitest and Playwright at the start of the test title (`test('AC-SITE-08: lists the nearest places', ...)`).
-- `scripts/check_traceability.py` (standard library only), as in qobuz-mcp: it reads the criteria and their tags from `functional-specifications.md`, the steps of `implementation-plan.md` with their checkbox and `Delivers` list, and the citations of `pipeline/tests/`, `site/src/` and `site/e2e/`. It fails when a criterion is delivered by no step or by several, a step delivers an unknown ID, a `[test]`, `[e2e]` or `[live]` criterion of a checked step is not cited, a test cites an unknown ID, or a `[retired]` criterion is delivered or cited.
-- Live tests are skipped, with the reason, when the network is unavailable, and the LLM ones when `ANTHROPIC_API_KEY` is not set. The LLM live test sends 8 requests at most (2 places, 2 languages, writer and verifier), synchronously, not as a batch.
+- `scripts/check_traceability.py` (standard library only) reads the criteria and their tags from `functional-specifications.md`, the steps of `implementation-plan.md` with their checkbox and `Delivers` list, and the citations of `pipeline/tests/`, `site/src/` and `site/e2e/`. It fails when a criterion is delivered by no step or by several, a step delivers an unknown ID, a `[test]`, `[e2e]` or `[live]` criterion of a checked step is not cited, a test cites an unknown ID, or a `[retired]` criterion is delivered or cited.
+- Live tests are skipped, with the reason, when the network is unavailable. The agents have no automated test: the evaluation set measures them (`writing-and-verification.md`, section 11).
 
 ## 14. Continuous integration and deployment
 
@@ -471,7 +495,7 @@ GitHub Actions, `.github/workflows/ci.yml`. Triggers: push to `main`, pull reque
 | `workflows` | zizmor on `.github/` |
 | `deploy` | On push to `main` only, after every other job: upload the real build to GitHub Pages (`actions/upload-pages-artifact`, `actions/deploy-pages`), with `pages: write` and `id-token: write` on this job only |
 
-Supply chain, as in qobuz-mcp: third-party actions pinned by commit SHA, `persist-credentials: false`, Dependabot weekly for `github-actions`, `uv` (`/pipeline`) and `npm` (`/site`), grouped, with a 7-day cooldown.
+Supply chain: third-party actions pinned by commit SHA, `persist-credentials: false`, Dependabot weekly for `github-actions`, `uv` (`/pipeline`) and `npm` (`/site`), grouped, with a 7-day cooldown.
 
 Hosting: GitHub Pages, custom domain `lieudit.heubes.io` declared in the repository's Pages settings, HTTPS enforced.
 
@@ -483,7 +507,7 @@ Hosting: GitHub Pages, custom domain `lieudit.heubes.io` declared in the reposit
 | `cd pipeline && uv sync` | Install the pipeline |
 | `uv run lieudit <command>` | Run the pipeline (section 5) |
 | `uv run pytest -m "not live"` | Pipeline tests without network |
-| `uv run pytest -m live` | Live tests (network, and the API key for the LLM ones) |
+| `uv run pytest -m live` | Live tests (network) |
 | `uv run ruff check . && uv run ruff format --check . && uv run mypy` | Pipeline lint, format, types |
 | `cd site && npm ci` | Install the site |
 | `npm run dev` | Development server |

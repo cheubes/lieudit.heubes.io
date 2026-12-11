@@ -1,6 +1,6 @@
 # 404 page
 
-Status: draft
+Status: approved
 
 GitHub Pages serves one `404.html` for every unknown URL, whatever its language. The page is therefore in French only, with one English line.
 

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-10
 ---
 
@@ -7,7 +7,7 @@ date: 2026-12-10
 
 ## Context and Problem Statement
 
-The project has a data pipeline and a site. The maintainer's references are qobuz-mcp (Python, uv, FastMCP) and play.heubes.io (Astro, static, GitHub Pages).
+The project has a data pipeline, which does spatial work and data wrangling, and a static site hosted on GitHub Pages. Which languages and how many repositories should they use?
 
 ## Considered Options
 
@@ -17,7 +17,7 @@ The project has a data pipeline and a site. The maintainer's references are qobu
 
 ## Decision Outcome
 
-Chosen option: "One repository with both parts", because the specifications, the data contract and the acceptance criteria cross both parts, and one pull request can change a field in both. Each part reuses the stack and conventions of its reference project.
+Chosen option: "One repository with both parts", because the specifications, the data contract and the acceptance criteria cross both parts, and one pull request can change a field in both. Each part uses the tools suited to its work.
 
 The other options were rejected for these reasons:
 

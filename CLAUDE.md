@@ -10,8 +10,8 @@ The project is named Lieu-dit (ADR-0020): a "lieu-dit" is a named place, and als
 
 - **`functional-specifications.md`**: purpose, constraints, scope and out of scope, users and journeys, content rules, pipeline commands, site behaviors (multilingual, map, around me, historical maps, offline, privacy), acceptance criteria, open questions.
 - **`data-model.md`**: entities (Source, Place, Fact, Story, Theme, District), identifiers and slugs, published files and their licenses, site data derived at build time, browser storage, validation rules.
-- **`writing-and-verification.md`**: the contract of the LLM stages: writer input and output, story rules, deterministic checks, LLM verification, retries, statuses, human review, memorial places, prompt versioning, cost controls, evaluation set.
-- **`technical-specifications.md`**: stack, repository layout, project configuration, pipeline architecture and source adapters, LLM client, site architecture, routes, map, service worker, external services, tests and traceability, continuous integration, development commands, conventions.
+- **`writing-and-verification.md`**: the contract of the LLM stages: writer input and output, story rules, deterministic checks, LLM verification, retries, statuses, human review, memorial places, prompt versioning, data runs by agents, evaluation set.
+- **`technical-specifications.md`**: stack, repository layout, project configuration, pipeline architecture and source adapters, story agents, site architecture, routes, map, service worker, external services, tests and traceability, continuous integration, development commands, conventions.
 - **`style-guide.md`**: visual identity (colors, typography, spacing), components, map styling, iconography, focus and motion.
 - **`pages/`**: one file per page template: `home-page.md`, `place-page.md`, `district-page.md`, `about-page.md`, `legal-notice-page.md`, `not-found-page.md`.
 - **`adr/`**: architecture decision records, one file per decision (`NNNN-title-in-kebab-case.md`), in MADR 4 format. They explain why the specifications are what they are, and which alternatives were rejected.
@@ -45,20 +45,21 @@ scripts/check.sh                          # every check of CI, in order, plus li
 cd pipeline && uv sync                    # install the pipeline
 uv run lieudit fetch                       # download the sources
 uv run lieudit build                       # places and facts
-uv run lieudit write --dry-run             # estimate the LLM cost, send nothing
-uv run lieudit write                       # write and verify stories (Message Batches)
+uv run lieudit write --district paris-05 --dry-run  # stories left and estimated tokens
+uv run lieudit write --district paris-05   # one step of a data run (write-stories skill)
 uv run lieudit review --lang fr --sample 50
-uv run lieudit export                      # update data/published/
+uv run lieudit export --district paris-05  # update data/published/
 uv run lieudit eval --writer 2 --verifier 1  # compare a prompt change on the evaluation set
 cd site && npm run dev                    # site on http://localhost:4321
 npm run check && npm test && npm run build && npm run test:e2e
 ```
 
-## Working with paid and external services
+## Working with agents and external services
 
-- **The LLM is paid.** Never run `lieudit write` without `--dry-run` first, and never on more than the district or the limit the maintainer approved for that run. Live tests call the LLM on two synthetic places at most.
-- **The Anthropic API key** lives in the `ANTHROPIC_API_KEY` environment variable of the maintainer's machine. Never display, log or commit it. CI never calls the LLM (ADR-0013).
-- **Sources are public services.** Respect their rate limits: the pipeline downloads full exports, not record by record, except for geocoding, which uses the batch endpoint.
+- **Stories are written and verified by agents of a conversation, not through the API** (ADR-0032), with the `write-stories` skill. A run uses the maintainer's subscription: never start one without `--dry-run` first, and never on more than the district or the limit the maintainer approved for that run. CI never calls a language model (ADR-0013).
+- **Never write, correct or judge a story yourself**, and never edit an output file of an agent: only the agents write and judge, only the pipeline decides the statuses.
+- **Review verdicts and interest scores only come from the maintainer.** Record what they say, never propose or infer it.
+- **Sources are public services.** Respect their rate limits: the pipeline downloads full exports, not record by record.
 - **Test fixtures are synthetic** (ADR-0013). Never commit a raw download, a real API response or a full source export outside `data/published/`.
 - Exploration and proof-of-concept scripts live outside the repository.
 
@@ -84,7 +85,7 @@ Changes reach `main` through pull requests.
 
 - Everything in the repository is in English: code, specifications, `README.md`, this file. The only French texts are the French locale of the site (`site/src/i18n/fr.json`, `site/src/content/**/*.fr.md`), the French stories, the French prompts, and the French strings the specifications quote. They follow French typography: a non-breaking space before `?`, `!`, `:`, `;` and `...`, and `"..."` quotation marks.
 - Python code follows PEP 8 naming, enforced by ruff. TypeScript and file names follow "Naming conventions" in `technical-specifications.md`. Documentation files use kebab-case names.
-- Text coming from sources (inscriptions, historical notes, labels) is untrusted third-party content (ADR-0014). It reaches the LLM only inside the delimited data block of the prompt, never in the instructions.
+- Text coming from sources (inscriptions, historical notes, labels) is untrusted third-party content (ADR-0014). It reaches the agents only inside their JSON input file, never in their instructions.
 - Colors and components are defined only once, in `style-guide.md`. No new color value or component style elsewhere without adding it there first.
 - A new source is first added to the sources table in `technical-specifications.md` and to the attribution rules in `data-model.md`, with an ADR, before any code.
 - Any new dependency is discussed before being added, recorded in an ADR, then listed in the stack section of `technical-specifications.md`. Python dependencies are managed with uv only (`uv add`, `uv add --dev`, `uv remove`). npm dependencies use exact versions, `package-lock.json` committed.
