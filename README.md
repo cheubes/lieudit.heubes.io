@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-In development, not usable yet. The specifications in `specs/` are approved, and both parts have their skeleton: a command line without working commands, and a site with an empty home page. The next step is continuous integration (step 4 of the [implementation plan](specs/implementation-plan.md)).
+In development, not usable yet. The specifications in `specs/` are approved, and both parts have their skeleton: a command line without working commands, and a site with an empty home page. The next step is the download of the sources (step 5 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 
@@ -20,13 +20,13 @@ The site never calls an AI model: everything it shows was written and verified b
 - `specs/`: design specifications, the source of truth for every implementation decision, and the architecture decision records (`specs/adr/`).
 - `specs/implementation-plan.md`: build order and progress.
 - `pipeline/`, `site/`: the two parts.
-- `scripts/check.sh`: every local check.
+- `scripts/check.sh`: every check of the continuous integration, run locally.
 - `data/published/`: published places, facts and stories (not created yet).
 - `CLAUDE.md`: working rules for AI-assisted development.
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/) 0.13 and Node.js 24 or later. uv installs Python itself.
+Requires [uv](https://docs.astral.sh/uv/) 0.13 and Node.js 24 or later. uv installs Python itself. The checks also use `lychee` and `gitleaks` when they are installed.
 
 ```sh
 scripts/check.sh                              # every check
