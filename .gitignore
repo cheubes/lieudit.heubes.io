@@ -1,0 +1,23 @@
+# Pipeline
+/data/raw/
+/data/work/
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Site
+node_modules/
+/site/dist/
+/site/.astro/
+/site/playwright-report/
+/site/test-results/
+
+# Secrets
+.env
+.env.*
+
+# System
+.DS_Store

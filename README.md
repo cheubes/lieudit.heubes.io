@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-Specified, not built yet. The design is in `specs/`. The proof of concept is done and the specifications are approved; the next step is the repository scaffold (step 3 of the [implementation plan](specs/implementation-plan.md)).
+In development, not usable yet. The specifications in `specs/` are approved, and both parts have their skeleton: a command line without working commands, and a site with an empty home page. The next step is continuous integration (step 4 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 
@@ -19,12 +19,24 @@ The site never calls an AI model: everything it shows was written and verified b
 
 - `specs/`: design specifications, the source of truth for every implementation decision, and the architecture decision records (`specs/adr/`).
 - `specs/implementation-plan.md`: build order and progress.
-- `pipeline/`, `site/`: the two parts (not created yet).
-- `data/published/`: published places, facts and stories.
+- `pipeline/`, `site/`: the two parts.
+- `scripts/check.sh`: every local check.
+- `data/published/`: published places, facts and stories (not created yet).
 - `CLAUDE.md`: working rules for AI-assisted development.
+
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/) 0.13 and Node.js 24 or later. uv installs Python itself.
+
+```sh
+scripts/check.sh                              # every check
+cd pipeline && uv run lieudit --help          # command line of the pipeline
+cd site && npm ci && npm run dev              # site on http://localhost:4321
+```
 
 ## Licenses
 
 - Code and stories: [CC0 1.0 Universal](LICENSE).
 - Places, facts and districts in `data/published/`: ODbL 1.0, since they derive from datasets of the Ville de Paris under ODbL. See `data/published/LICENSE-DATA.md` and `data/published/ATTRIBUTION.md`.
 - Map layers: IGN, under their own license, credited on the map.
+- Fonts: Fraunces and Public Sans, SIL Open Font License 1.1 (`site/public/fonts/`). Icons: Lucide, ISC License (`site/src/icons/LICENSE`).

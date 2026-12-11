@@ -1,0 +1,21 @@
+{
+  "site": {
+    "name": "Lieu-dit",
+    "skip-to-content": "Skip to content"
+  },
+  "language-selector": {
+    "label": "Language",
+    "fr": "Français",
+    "en": "English"
+  },
+  "home": {
+    "title": "The hidden stories of Paris",
+    "introduction": "The hidden stories of the places of Paris, told from public sources."
+  },
+  "footer": {
+    "label": "About this site",
+    "about": "About",
+    "legal": "Legal notice",
+    "licenses": "Code and stories: CC0 1.0. Data: ODbL 1.0."
+  }
+}

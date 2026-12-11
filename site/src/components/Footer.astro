@@ -1,0 +1,47 @@
+---
+import { localizePath, translate, type Language } from '../i18n';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+---
+
+<footer>
+  <nav aria-label={translate(language, 'footer.label')}>
+    <ul>
+      <li><a href={localizePath(language, '/about/')}>{translate(language, 'footer.about')}</a></li>
+      <li><a href={localizePath(language, '/legal/')}>{translate(language, 'footer.legal')}</a></li>
+    </ul>
+  </nav>
+  <p>{translate(language, 'footer.licenses')}</p>
+</footer>
+
+<style>
+  footer {
+    padding: var(--space-5) max(var(--space-4), env(safe-area-inset-right))
+      max(var(--space-5), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+    background: var(--color-surface-sunken);
+    font-size: var(--font-size-sm);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch-target);
+  }
+
+  p {
+    color: var(--color-text-muted);
+  }
+</style>

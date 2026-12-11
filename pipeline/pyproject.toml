@@ -1,0 +1,55 @@
+[project]
+name = "lieudit-pipeline"
+version = "0.1.0"
+description = "Builds the places, the facts and the stories of Lieu-dit from open data"
+license = "CC0-1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "duckdb>=2.0.1",
+    "httpx2>=2.18.1",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+]
+
+[project.scripts]
+lieudit = "lieudit_pipeline.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13,<0.14"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+
+[tool.coverage.run]
+source = ["lieudit_pipeline"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+markers = ["live: calls real external services"]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "types-pyyaml>=6.0.12.20261206",
+]

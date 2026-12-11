@@ -31,7 +31,7 @@ Delivers: none.
 
 Done when: no open question remains except Q9, every specification is `approved` and every ADR `accepted`.
 
-## [ ] 3. Repository scaffold
+## [x] 3. Repository scaffold
 
 `pipeline/` (`pyproject.toml`, `.python-version`, CLI skeleton with its tests), `site/` (Astro project, tokens, fonts, icons, `BaseLayout` with header and footer, i18n, pages to views pattern), `scripts/check.sh`, `.gitignore`, `LICENSE`, `README.md`.
 
