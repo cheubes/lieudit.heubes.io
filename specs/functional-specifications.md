@@ -95,7 +95,7 @@ Every place page shows, under the story:
 
 ### FS-CONTENT-6: living persons
 
-No fact, story or page says where a living person lives or lived. A person linked to a place by residence, ownership or occupation appears only if their date of death is known (ADR-0022). Public figures honored by a plaque appear as the plaque names them, since the plaque itself is public; nothing is added about their home.
+No fact, story or page says where a living person lives or lived. A person linked to a place by residence, ownership or occupation appears only if their date of death is known (ADR-0022), or, for the persons Mérimée names without any date, if the maintainer has validated them one by one (ADR-0035). Public figures honored by a plaque appear as the plaque names them, since the plaque itself is public; nothing is added about their home.
 
 ### FS-CONTENT-7: memorial places
 
@@ -233,6 +233,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-14** [test] Given a plaque whose period or honored persons are in the memorial values, or a place of any kind with a fact that contains an expression of the memorial list, or with the theme `war-and-resistance`, then the place is flagged as memorial; given a place with none of them, such as a plaque that only says where a person died, then it is not.
 - **AC-PIPE-15** [test] Given a Wikidata item that is a street, with the name of a current street and coordinates within 100 m of its footprint, when `build` runs, then its facts join that `street` place; given the same name farther away, another class or no matching name, then the item is dropped with the reason and no place is created.
 - **AC-PIPE-16** [test] Given published districts, when `export` runs for another district, then the places, facts and stories of the others are unchanged, and no story of an unexported district is written.
+- **AC-PIPE-17** [test] Given a person that Mérimée links to a monument, when `build` runs, then a fact names them only if the list of validated persons holds that person for that record; otherwise no fact is created and the reason is recorded.
 
 ### Writing and verification
 

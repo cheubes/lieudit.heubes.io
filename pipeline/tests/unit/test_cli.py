@@ -35,7 +35,7 @@ def test_missing_or_unknown_command_is_a_usage_error(
     assert "usage: lieudit" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("command", [name for name in COMMANDS if name != "fetch"])
+@pytest.mark.parametrize("command", [name for name in COMMANDS if name not in ("fetch", "build")])
 def test_unimplemented_command_fails_with_one_line(
     command: str, capsys: pytest.CaptureFixture[str]
 ) -> None:

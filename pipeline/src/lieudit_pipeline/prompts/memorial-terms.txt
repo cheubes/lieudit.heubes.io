@@ -1,0 +1,38 @@
+morts
+mort(e|es)? (pour|de ses blessures|en mission|en vol|en deportation|en detention|en captivite|en combattant|au combat|au champ|aux armees|sous les|sous la torture|des suites de|dans les camps|au camp|a auschwitz|a ravensbruck|a buchenwald|a mauthausen|a dachau|a dora|a bergen)
+tombee?s? (pour|le \d|sous|au champ|au combat|en combattant|ici|glorieusement|heroiquement|victimes?)
+fusillee?s?
+(?<!escalier )(?<!palier )deportee?s?
+deportations?
+internee?s? (a|au) (drancy|fresnes|compiegne|camp)
+victimes?
+assassin(e|ee|es|ees|at|ats)
+guillotin(e|ee|es|ees)
+decapitee?s?
+martyrs? (de|du|des) (la|l|nazisme|juif|francais)
+rafles?
+attentats?
+tuee?s? (a|au|le|en|par|lors|dans|sur|pendant|devant|ici|rue|place|comme|d)
+massacr(e|ee|es|ees)
+resistante?s?
+anciens combattants
+insurrection de paris
+liberation de paris
+gestapo
+nazi(e|s|es|sme)?
+auschwitz
+ravensbruck
+buchenwald
+mauthausen
+dachau
+bergen belsen
+shoah
+camps? (de concentration|de la mort|d extermination|nazis?)
+execut(e|ee|es|ees) (par les (allemands|nazis|occupants|ss)|par la gestapo|sommairement|pour|comme otages?|a (la sante|fresnes|berlin|cologne|suresnes|vincennes))
+justes? parmi les nations
+otages?
+attaques? terroristes?
+suicid(e|ee|a)
+disparue?s? en (mission|vol|mer)
+pendue?s? par
+echafaud
