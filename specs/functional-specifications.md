@@ -134,7 +134,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-PIPE-6: stats
 
-`lieudit stats` reports, per district and language: places, eligible places, verified, rejected and unwritten stories, retries, and the state of the current run.
+`lieudit stats` reports, per district and language: places, eligible places, verified, reviewed, rejected and unwritten stories, rejection rate of each stage, average interest, retries, and the state of the current run.
 
 ## 7. Site behaviors
 

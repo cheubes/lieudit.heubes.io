@@ -1,23 +1,23 @@
 ---
 name: write-stories
-description: Runs the writing and the verification of the stories of one district, with agents.
-argument-hint: <district id> [--limit N] [--lang fr|en|both]
+description: Runs the writing and the verification of the stories of one district, or of the evaluation set, with agents.
+argument-hint: <district id> [--limit N] [--lang fr|en|both] | eval [--writer N] [--verifier N]
 disable-model-invocation: true
 ---
 
-Run a data run for the district given in the arguments: $ARGUMENTS
+Run a data run for the district given in the arguments, or an evaluation if they start with `eval`: $ARGUMENTS
 
 The contract is "A data run" in `specs/writing-and-verification.md`. The pipeline decides what to do next, the agents write and judge, and you only connect the two.
 
 ## Before the run
 
-1. Run `cd pipeline && uv run lieudit write --district <id> [options] --dry-run`.
+1. Run `cd pipeline && uv run lieudit write --district <id> [options] --dry-run`, or `uv run lieudit eval [options] --dry-run` for an evaluation.
 2. Show the maintainer the number of stories and the estimated tokens, and wait for their approval of this run. An approval given for another district or another limit does not count.
 3. Note the result of `git status --short`.
 
 ## The loop
 
-1. Run the same command without `--dry-run`. It collects what the agents wrote, then prints the batches to run, each with an agent name and the paths of its files. When it says that nothing is left to run, stop.
+1. Run the same command without `--dry-run`. It collects what the agents wrote, then prints the batches to run, each with an agent name and the paths of its files. When it says that nothing is left to run, stop. The last call of an evaluation writes files in `data/eval/`: this is expected.
 2. Start one agent per batch, six at a time at most, with the agent type printed: `story-writer` or `story-verifier`. Always start a new agent, never continue one. The message holds the paths printed for the batch, and nothing else.
 3. When they have all answered, check that `git status --short` has not changed. If it has, stop and tell the maintainer.
 4. Go back to 1.

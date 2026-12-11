@@ -4,17 +4,8 @@ import hashlib
 import json
 from collections.abc import Iterable
 
-from pydantic import ConfigDict
-
 from lieudit_pipeline import config
-from lieudit_pipeline.models import Fact, Language, Model, Place, Theme
-
-
-class Sentence(Model):
-    model_config = ConfigDict(strict=True)
-
-    text: str
-    fact_ids: tuple[str, ...]
+from lieudit_pipeline.models import Fact, Language, Model, Place, Sentence, Theme
 
 
 class WriterOutput(Model):

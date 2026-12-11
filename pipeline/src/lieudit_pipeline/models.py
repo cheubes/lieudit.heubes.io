@@ -87,6 +87,45 @@ class StoryStatus(StrEnum):
     UNWRITTEN = "unwritten"
 
 
+class Sentence(Model):
+    model_config = ConfigDict(strict=True)
+
+    text: str
+    fact_ids: tuple[str, ...]
+
+
+class Story(Model):
+    """The text of one place in one language, once verified."""
+
+    place_id: str
+    lang: Language
+    teaser: str
+    sentences: tuple[Sentence, ...]
+    paragraph_breaks: tuple[int, ...]
+    themes: tuple[Theme, ...]
+    model: str
+    verifier_model: str
+    prompt_version: str
+    verifier_prompt_version: str
+    input_hash: str
+    generated_at: str
+    status: StoryStatus
+    attempts: int
+    run_id: str
+
+    @property
+    def key(self) -> str:
+        return f"{self.place_id}--{self.lang}"
+
+    @property
+    def body(self) -> str:
+        """The sentences, with a blank line before each paragraph after the first."""
+        text = self.sentences[0].text
+        for index, sentence in enumerate(self.sentences[1:], start=1):
+            text += ("\n\n" if index in self.paragraph_breaks else " ") + sentence.text
+        return text
+
+
 class Fact(Model):
     id: str
     place_id: str

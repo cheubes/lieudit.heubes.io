@@ -1,8 +1,8 @@
 import pytest
 
 from lieudit_pipeline.llm.checks import CheckResult, check_story, numbers, quotes
-from lieudit_pipeline.llm.writer import Sentence, WriterOutput
-from lieudit_pipeline.models import Language, Theme
+from lieudit_pipeline.llm.writer import WriterOutput
+from lieudit_pipeline.models import Language, Sentence, Theme
 
 FACTS = [
     {"id": "f1", "kind": "inscription", "date": None, "text": "ICI VÉCUT / ZÉLIE MARTIN / EN 1901"},

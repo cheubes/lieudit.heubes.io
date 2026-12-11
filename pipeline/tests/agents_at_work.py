@@ -95,3 +95,13 @@ def complete_run() -> None:
         for batch in inputs():
             answer(batch)
         write()
+
+
+def age_runs() -> None:
+    """The runs so far become those of another century: two runs of the same second collide."""
+    with open_database(config.DATABASE_PATH) as connection:
+        for table, column in (("runs", "id"), ("attempts", "run_id"), ("stories", "run_id")):
+            connection.execute(f"UPDATE {table} SET {column} = replace({column}, '-20', '-19')")
+    for directory in (config.RUNS_DIRECTORY, config.VERDICTS_DIRECTORY):
+        for path in directory.glob("*-20*"):
+            path.rename(path.with_name(path.name.replace("-20", "-19")))
