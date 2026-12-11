@@ -113,7 +113,8 @@ pipeline/
         db.py                 # work database schema and access
         fetch.py              # downloads and manifest
         sources/
-            base.py           # adapter protocol
+            base.py           # adapter protocol, saving of a response
+            opendatasoft.py   # shared adapter of the Ville de Paris datasets
             merimee.py
             paris_plaques.py
             paris_streets.py  # current and former names
@@ -241,7 +242,9 @@ Fields read, and what the adapters must handle:
 
 Adapters (`sources/*.py`) share one protocol: `download(client, dest) -> ManifestEntry` and `records(path) -> Iterator[SourceRecord]`. A `SourceRecord` holds the source ID, the record ID, the raw fields the adapter reads, and nothing else.
 
-Requests send a descriptive `User-Agent` (`lieudit.heubes.io/<version> (+<repository URL>)`), as Wikimedia requires. Timeout: 120 s for exports. No retry inside a run: a failed download fails `fetch` for that source (AC-PIPE-02).
+Requests send a descriptive `User-Agent` (`lieudit.heubes.io/<version> (+<repository URL>)`), as Wikimedia requires. Timeout: 120 s for exports. No retry inside a run, except for Wikidata (section 5, ADR-0034): a failed download fails `fetch` for that source, and the others go on (AC-PIPE-02).
+
+A download is accepted only once its adapter has read it whole, and found at least one record and every field it needs: a truncated or changed file is a failed download. The files are written beside the previous ones and take their place at the end; a second download on the same day replaces the first.
 
 ## 5. Pipeline
 
@@ -286,7 +289,7 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 
 ### Wikidata
 
-Wikidata only adds facts to places the other sources created (ADR-0028). Two sets of items, whose queries are kept in `sources/wikidata.sparql`:
+Wikidata only adds facts to places the other sources created (ADR-0028). Two sets of items, whose queries are kept in `sources/wikidata.sparql` (the endpoint cannot select the streets by class in time: the adapter reads the classes of every item, and keeps the streets):
 
 1. Items located in Paris (`wdt:P131*` Q90) carrying a Mérimée reference (P380), with the properties below.
 2. Items located in Paris, with coordinates (P625) and a French label, without P380, instance of a street class: rue (Q79007), place (Q174782), avenue (Q7543083), boulevard (Q54114), voie de communication (Q83620), passage (Q13634881, Q1320830), allée (Q207934), impasse (Q12731), villa (Q3558430), cité (Q15070223), quai (Q3840711, Q828909), route (Q34442), route privée (Q703941), cour (Q17383262, Q309250), cours (Q16544740), chemin (Q5004679), sentier (Q628179), ruelle (Q1251403), rue piétonne (Q62685721), promenade (Q787113), esplanade (Q88372), parvis (Q283977), square-jardin (Q2026833), carrefour (Q285783), rond-point (Q1529), galerie (Q164419), escalier (Q12511, Q16634966), pont (Q12280), passerelle (Q1068842, Q1361100).
@@ -299,7 +302,9 @@ Constraints of the endpoint, met during the proof of concept:
 
 - A query has 60 s to run, and one query reading every property exceeds it. Each property is read by its own query, one at a time.
 - A query that runs out of time can answer HTTP 200 with a truncated JSON document: a response that does not parse is a failed download (AC-PIPE-02).
-- Too many queries in a row get HTTP 429.
+- Looking up the labels of the values inside a property query makes it too slow: they are read last, by batches of 1,000 values.
+- Too many queries in a row get HTTP 429: the adapter waits 2 s between two of them. A full download takes 3 to 5 minutes.
+- The endpoint refuses about one query in 35 for a moment, even a tiny one, with HTTP 502. A query that gets HTTP 429, 502, 503 or 504 is sent again after 15 s, twice at most (ADR-0034). Any other error, and a truncated answer, fail at once.
 - Some labels exist only in the `mul` language: it is read when the French label is missing.
 
 ### Eligibility and exclusions
@@ -470,7 +475,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 | Suite | Location | Scope | Runs in CI |
 |---|---|---|---|
 | Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
-| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search | no (ADR-0013) |
+| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search. Any other test that reaches the network fails | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
 | End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (tiles answered by a blank image, geocoding by fixtures) and Playwright's geolocation and offline emulation | yes |
 

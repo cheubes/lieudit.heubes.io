@@ -1,0 +1,59 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.35,
+          48.85
+        ]
+      },
+      "properties": {
+        "index_plaque": 9001,
+        "titre": "Zélie Martin",
+        "retranscription": "ICI VÉCUT / ZÉLIE MARTIN / HORLOGÈRE",
+        "adresse": "3 RUE IMAGINAIRE",
+        "ardt": 5,
+        "personnalite": "Zélie Martin",
+        "periode_1": null,
+        "periode_2": null,
+        "objet_1": "les artisans et commerçants",
+        "objet_2": null,
+        "geo_point_2d": {
+          "lon": 2.35,
+          "lat": 48.85
+        },
+        "materiau": "pierre"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.351,
+          48.851
+        ]
+      },
+      "properties": {
+        "index_plaque": 1,
+        "titre": null,
+        "retranscription": "PLAQUE SANS TITRE",
+        "adresse": "3 RUE IMAGINAIRE",
+        "ardt": 5,
+        "personnalite": null,
+        "periode_1": null,
+        "periode_2": null,
+        "objet_1": null,
+        "objet_2": null,
+        "geo_point_2d": {
+          "lon": 2.35,
+          "lat": 48.85
+        },
+        "materiau": "pierre"
+      }
+    }
+  ]
+}

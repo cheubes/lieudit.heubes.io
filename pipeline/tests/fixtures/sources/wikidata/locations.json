@@ -1,0 +1,37 @@
+{
+  "head": {
+    "vars": []
+  },
+  "results": {
+    "bindings": [
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990002"
+        },
+        "label": {
+          "type": "literal",
+          "value": "rue Imaginaire"
+        },
+        "coordinates": {
+          "type": "literal",
+          "value": "Point(2.3505 48.8505)"
+        }
+      },
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990003"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Station Imaginaire"
+        },
+        "coordinates": {
+          "type": "literal",
+          "value": "Point(2.35 48.85)"
+        }
+      }
+    ]
+  }
+}

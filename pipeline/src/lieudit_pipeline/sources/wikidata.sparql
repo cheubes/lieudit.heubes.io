@@ -1,0 +1,90 @@
+# Each query starts with a "## name" line and runs on its own: together, they exceed the 60 s
+# that the endpoint gives to a query. P380 is the Mérimée reference, Q90 is Paris.
+# "labels" runs last, on batches of the values that the other queries found: looking up the
+# labels inside them is what makes them too slow.
+
+## references
+SELECT DISTINCT ?item ?reference WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P380 ?reference .
+}
+
+## classes
+SELECT DISTINCT ?item ?class WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P625 [] ; wdt:P31 ?class .
+}
+
+## locations
+SELECT DISTINCT ?item ?label ?coordinates WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P625 ?coordinates ; rdfs:label ?label .
+  FILTER(LANG(?label) = "fr")
+}
+
+## P571
+SELECT DISTINCT ?item ?time ?precision WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; p:P571/psv:P571 ?node .
+  ?node wikibase:timeValue ?time ; wikibase:timePrecision ?precision .
+}
+
+## P576
+SELECT DISTINCT ?item ?time ?precision WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; p:P576/psv:P576 ?node .
+  ?node wikibase:timeValue ?time ; wikibase:timePrecision ?precision .
+}
+
+## P84
+SELECT DISTINCT ?item ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P84 ?value .
+}
+
+## P149
+SELECT DISTINCT ?item ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P149 ?value .
+}
+
+## P1435
+SELECT DISTINCT ?item ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P1435 ?value .
+}
+
+## P138
+SELECT DISTINCT ?item ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?value .
+}
+
+## P793
+SELECT DISTINCT ?item ?value ?time ?precision WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; p:P793 ?statement .
+  ?statement ps:P793 ?value .
+  OPTIONAL {
+    ?statement pqv:P585 ?node .
+    ?node wikibase:timeValue ?time ; wikibase:timePrecision ?precision .
+  }
+}
+
+## P127
+SELECT DISTINCT ?item ?value ?human ?death ?start ?end WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; p:P127 ?statement .
+  ?statement ps:P127 ?value .
+  OPTIONAL { ?statement pq:P580 ?start }
+  OPTIONAL { ?statement pq:P582 ?end }
+  BIND(EXISTS { ?value wdt:P31 wd:Q5 } AS ?human)
+  OPTIONAL { ?value wdt:P570 ?death }
+}
+
+## P551
+SELECT DISTINCT ?item ?value ?death ?start ?end WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 .
+  ?value p:P551 ?statement .
+  ?statement ps:P551 ?item .
+  OPTIONAL { ?statement pq:P580 ?start }
+  OPTIONAL { ?statement pq:P582 ?end }
+  OPTIONAL { ?value wdt:P570 ?death }
+}
+
+## labels
+SELECT ?value ?label ?language WHERE {
+  VALUES ?value { %VALUES% }
+  ?value rdfs:label ?label .
+  BIND(LANG(?label) AS ?language)
+  FILTER(?language IN ("fr", "mul"))
+}

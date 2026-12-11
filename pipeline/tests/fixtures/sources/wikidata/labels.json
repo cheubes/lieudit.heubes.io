@@ -1,0 +1,51 @@
+{
+  "head": {
+    "vars": []
+  },
+  "results": {
+    "bindings": [
+      {
+        "value": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990011"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Anselme Dupont"
+        },
+        "language": {
+          "type": "literal",
+          "value": "mul"
+        }
+      },
+      {
+        "value": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990011"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Anselme Dupont, architecte"
+        },
+        "language": {
+          "type": "literal",
+          "value": "fr"
+        }
+      },
+      {
+        "value": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990012"
+        },
+        "label": {
+          "type": "literal",
+          "value": "Zélie Martin"
+        },
+        "language": {
+          "type": "literal",
+          "value": "mul"
+        }
+      }
+    ]
+  }
+}

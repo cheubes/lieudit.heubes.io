@@ -31,7 +31,7 @@ select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "RUF"]
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests", "../scripts"]
-mypy_path = "../scripts"
+mypy_path = ["../scripts", "tests"]
 
 [tool.coverage.run]
 source = ["lieudit_pipeline"]
@@ -43,7 +43,7 @@ show_missing = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["../scripts"]
+pythonpath = ["../scripts", "tests"]
 addopts = ["--strict-markers"]
 markers = ["live: calls real external services"]
 

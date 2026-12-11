@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              2.35,
+              48.85
+            ],
+            [
+              2.351,
+              48.85
+            ],
+            [
+              2.351,
+              48.851
+            ],
+            [
+              2.35,
+              48.851
+            ],
+            [
+              2.35,
+              48.85
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "9101",
+        "cvoie": null,
+        "typo_min": "rue Imaginaire",
+        "orig": "Nom inventé pour les tests.",
+        "historique": "Précédemment rue des Essais.",
+        "ouverture": null,
+        "observation": null,
+        "date_arret": "1900-01-31",
+        "longueur": 100,
+        "largeur": 12.0
+      }
+    }
+  ]
+}
