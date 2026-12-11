@@ -5,6 +5,7 @@ prepares what is left. Nothing is kept in memory between two steps, so that a ru
 point goes on with the same command.
 """
 
+import hashlib
 import json
 import logging
 from collections import Counter, defaultdict
@@ -17,7 +18,7 @@ import duckdb
 from pydantic import ValidationError
 
 from lieudit_pipeline import config
-from lieudit_pipeline.db import read_eligible_places, read_facts
+from lieudit_pipeline.db import read_eligible_places, read_facts, read_stories
 from lieudit_pipeline.llm.checks import check_story
 from lieudit_pipeline.llm.files import (
     VERIFICATION,
@@ -29,7 +30,7 @@ from lieudit_pipeline.llm.files import (
 from lieudit_pipeline.llm.prompts import verifier_instructions, writer_instructions
 from lieudit_pipeline.llm.verifier import read_judgments, rejection_reasons, verification_item
 from lieudit_pipeline.llm.writer import WriterOutput, data_block, input_hash
-from lieudit_pipeline.models import Language, StoryStatus
+from lieudit_pipeline.models import Language, Story, StoryStatus
 
 logger = logging.getLogger(__name__)
 
@@ -55,9 +56,20 @@ class StoryInput:
 
 
 @dataclass(frozen=True)
+class Control:
+    """A story with a planted error, given to the verifier among the others."""
+
+    key: str
+    language: Language
+    data: Mapping[str, object]
+    output: WriterOutput
+
+
+@dataclass(frozen=True)
 class Run:
     id: str
-    district: str
+    # None for the evaluation set, which has its own database.
+    district: str | None
     keys: tuple[str, ...]
 
     @property
@@ -90,7 +102,7 @@ class Progress:
 
 
 def stale_inputs(
-    connection: duckdb.DuckDBPyConnection, district: str, languages: Sequence[Language]
+    connection: duckdb.DuckDBPyConnection, district: str | None, languages: Sequence[Language]
 ) -> list[StoryInput]:
     """The stories of the district to write: new ones, and those whose input changed."""
     settled = {
@@ -107,8 +119,25 @@ def stale_inputs(
     ]
 
 
+def current_stories(
+    connection: duckdb.DuckDBPyConnection,
+    district: str | None,
+    statuses: Sequence[StoryStatus] = (StoryStatus.VERIFIED,),
+) -> list[Story]:
+    """The verified stories of the district that were written from its current facts."""
+    inputs = {
+        story.key: story.hash for story in current_inputs(connection, district, list(Language))
+    }
+    place_ids = {key.split("--")[0] for key in inputs}
+    return [
+        story
+        for story in read_stories(connection, place_ids)
+        if inputs.get(story.key) == story.input_hash and story.status in statuses
+    ]
+
+
 def current_inputs(
-    connection: duckdb.DuckDBPyConnection, district: str, languages: Sequence[Language]
+    connection: duckdb.DuckDBPyConnection, district: str | None, languages: Sequence[Language]
 ) -> list[StoryInput]:
     places = read_eligible_places(connection, district)
     facts = read_facts(connection, [place.id for place in places])
@@ -125,19 +154,21 @@ def limit_places(stories: Iterable[StoryInput], limit: int | None) -> list[Story
     return [story for story in stories if story.place_id in kept]
 
 
-def open_run(connection: duckdb.DuckDBPyConnection, district: str) -> Run | None:
+def open_run(connection: duckdb.DuckDBPyConnection, district: str | None) -> Run | None:
     row = connection.execute(
-        "SELECT id, district, keys FROM runs WHERE district = ? AND closed_at IS NULL", [district]
+        "SELECT id, district, keys FROM runs "
+        "WHERE district IS NOT DISTINCT FROM ? AND closed_at IS NULL",
+        [district],
     ).fetchone()
     return Run(row[0], row[1], tuple(row[2])) if row else None
 
 
 def start_run(
-    connection: duckdb.DuckDBPyConnection, district: str, stories: Sequence[StoryInput]
+    connection: duckdb.DuckDBPyConnection, district: str | None, stories: Sequence[StoryInput]
 ) -> Run:
     now = datetime.now(UTC)
     run = Run(
-        id=f"{district}-{now:%Y%m%dT%H%M%S}",
+        id=f"{district or 'eval'}-{now:%Y%m%dT%H%M%S}",
         district=district,
         keys=tuple(story.key for story in stories),
     )
@@ -148,16 +179,25 @@ def start_run(
     return run
 
 
-def advance(connection: duckdb.DuckDBPyConnection, run: Run) -> Progress:
+def advance(
+    connection: duckdb.DuckDBPyConnection, run: Run, controls: Sequence[Control] = ()
+) -> Progress:
     """Collect what the agents wrote, then prepare the batches of what is left."""
+    controls_by_key = {control.key: control for control in controls}
     inputs = run_inputs(connection, run)
     for batch in pending_batches(run.directory):
         if batch.output.exists():
-            collect(connection, run, batch, inputs)
+            collect(connection, run, batch, inputs, controls_by_key)
 
     attempts = last_attempts(connection, run, inputs)
     settled = settle_stories(connection, run, inputs, attempts)
-    prepare(run, {key: story for key, story in inputs.items() if key not in settled}, attempts)
+    judged = judged_controls(connection, run)
+    prepare(
+        run,
+        {key: story for key, story in inputs.items() if key not in settled},
+        attempts,
+        [control for control in controls if control.key not in judged],
+    )
     waiting = tuple(pending_batches(run.directory))
     if not waiting:
         connection.execute(
@@ -194,6 +234,7 @@ def collect(
     run: Run,
     batch: Batch,
     inputs: Mapping[str, StoryInput],
+    controls: Mapping[str, Control],
 ) -> None:
     rows = batch.read_output()
     if rows is None:
@@ -206,6 +247,8 @@ def collect(
     for key, item in items.items():
         if key not in rows:
             logger.warning("%s: nothing for %s", batch.name, key)
+        elif key in controls:
+            collect_control(connection, run, batch, controls[key], rows[key])
         elif key not in inputs:
             logger.warning("%s: %s left the run", batch.name, key)
         elif batch.stage == WRITING:
@@ -294,6 +337,30 @@ def collect_judgments(
     )
 
 
+def collect_control(
+    connection: duckdb.DuckDBPyConnection, run: Run, batch: Batch, control: Control, row: object
+) -> None:
+    judgments = read_judgments(json.dumps(row), control.output)
+    if judgments is None:
+        logger.warning("%s: incomplete judgments for %s", batch.name, control.key)
+        return
+    connection.execute(
+        "INSERT OR REPLACE INTO control_judgments VALUES (?, ?, ?)",
+        [
+            run.id,
+            control.key,
+            json.dumps([judgment.model_dump() for judgment in judgments], ensure_ascii=False),
+        ],
+    )
+
+
+def judged_controls(connection: duckdb.DuckDBPyConnection, run: Run) -> set[str]:
+    rows = connection.execute(
+        "SELECT key FROM control_judgments WHERE run_id = ?", [run.id]
+    ).fetchall()
+    return {key for (key,) in rows}
+
+
 # Deciding
 
 
@@ -356,7 +423,12 @@ def settle_stories(
 # Preparing
 
 
-def prepare(run: Run, inputs: Mapping[str, StoryInput], attempts: Mapping[str, Attempt]) -> None:
+def prepare(
+    run: Run,
+    inputs: Mapping[str, StoryInput],
+    attempts: Mapping[str, Attempt],
+    controls: Sequence[Control],
+) -> None:
     """Write the batches of the stories that no waiting batch holds."""
     waiting = {
         (batch.stage, key) for batch in pending_batches(run.directory) for key in batch.read_items()
@@ -375,8 +447,37 @@ def prepare(run: Run, inputs: Mapping[str, StoryInput], attempts: Mapping[str, A
                 item |= {"rejected": attempt.row, "reasons": list(attempt.failures)}
         if (stage, key) not in waiting:
             batches[stage, number, story.language].append(item)
+    left = [control for control in controls if (VERIFICATION, control.key) not in waiting]
+    add_controls(batches, left, alone=not waiting and not batches)
     for (stage, number, language), items in batches.items():
         write_batches(run.directory, stage, number, language, items, config.STORIES_PER_BATCH)
+
+
+def add_controls(
+    batches: dict[tuple[str, int, Language], list[dict[str, object]]],
+    controls: Sequence[Control],
+    *,
+    alone: bool,
+) -> None:
+    """Mix the controls with the stories to verify, in an order that says nothing of them."""
+    for language in Language:
+        items = [
+            verification_item(
+                control.key,
+                control.output,
+                control.data,
+                check_story(control.output, control.data, language).names_to_check,
+            )
+            for control in controls
+            if control.language == language
+        ]
+        stories = batches.get((VERIFICATION, 1, language), [])
+        # Alone in a batch, they would be easy to recognize: they wait for stories to verify,
+        # unless none is left.
+        if items and (stories or alone):
+            batches[VERIFICATION, 1, language] = sorted(
+                stories + items, key=lambda item: hashlib.sha256(str(item["key"]).encode()).digest()
+            )
 
 
 def describe_batch(batch: Batch) -> str:

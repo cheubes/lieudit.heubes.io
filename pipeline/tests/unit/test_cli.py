@@ -36,16 +36,20 @@ def test_missing_or_unknown_command_is_a_usage_error(
 
 
 @pytest.mark.parametrize(
-    "command", [name for name in COMMANDS if name not in ("fetch", "build", "write")]
+    "arguments",
+    [
+        ["write", "--district", "paris-05"],
+        ["review", "--district", "paris-05", "--lang", "fr"],
+        ["export", "--district", "paris-05"],
+        ["stats"],
+    ],
 )
-def test_unimplemented_command_fails_with_one_line(
-    command: str, capsys: pytest.CaptureFixture[str]
+def test_a_command_that_reads_the_build_needs_one(
+    arguments: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main([command]) == 1
+    assert main(arguments) == 1
 
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert captured.err == f"lieudit {command}: not implemented yet\n"
+    assert capsys.readouterr().err == f"lieudit {arguments[0]}: run lieudit build first\n"
 
 
 def test_module_runs_the_command_line(
@@ -57,4 +61,4 @@ def test_module_runs_the_command_line(
         runpy.run_module("lieudit_pipeline", run_name="__main__")
 
     assert exit_info.value.code == 1
-    assert capsys.readouterr().err == "lieudit stats: not implemented yet\n"
+    assert capsys.readouterr().err == "lieudit stats: run lieudit build first\n"

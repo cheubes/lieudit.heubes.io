@@ -97,9 +97,9 @@ specs/
     adr/
 data/
     raw/                      # downloads and manifest (not committed)
-    work/                     # lieudit.duckdb, runs/ (not committed)
+    work/                     # lieudit.duckdb, runs/, reviews/, eval/ (not committed)
     published/                # committed, input of the site (data-model.md, section 3)
-    eval/                     # committed, evaluation set, annotations and reports
+    eval/                     # committed, evaluation set, annotations, reviews, results and reports
 pipeline/
     pyproject.toml
     uv.lock
@@ -107,7 +107,7 @@ pipeline/
     src/lieudit_pipeline/
         __init__.py
         __main__.py           # python -m lieudit_pipeline
-        cli.py                # fetch, build, write, review, export, stats
+        cli.py                # fetch, build, write, review, export, stats, eval
         config.py             # paths, thresholds, models, tokens per story, prompt versions, user agent
         models.py             # pydantic models: Source, Place, Fact, Story, District, PlaceSummary
         db.py                 # work database schema and access
@@ -141,8 +141,8 @@ pipeline/
             verifier.py       # verifier inputs and parsing
             prompts.py        # prompt loading and versions
         prompts/              # writing-and-verification.md, section 9
-        review.py
-        eval.py
+        review.py             # review files, verdicts, publication gate
+        evaluation.py         # versions of the prompts compared on data/eval/
         export.py
         stats.py
     tests/
@@ -261,11 +261,12 @@ A download is accepted only once its adapter has read it whole, and found at lea
 | `lieudit fetch [--source ID]` | Download (section 4) into `data/raw/<source>/<YYYY-MM-DD>/`, update `data/raw/manifest.json` (AC-PIPE-01, AC-PIPE-02) |
 | `lieudit build` | Rebuild places, facts and eligibility in the work database from the latest raw files |
 | `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10) |
-| `lieudit review (--lang fr\|en [--sample 50] [--seed N] \| --memorial)` | Write the stories to review to a Markdown file in `data/work/runs/<run id>/` |
-| `lieudit review --record KEY --verdict ok\|error --interest N [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/` |
-| `lieudit export --district ID` | Add or replace a district in `data/published/` (section 7) |
+| `lieudit review --district ID (--lang fr\|en [--sample 50] [--seed N] \| --memorial)` | Write the stories without a verdict to a Markdown file in `data/work/reviews/` |
+| `lieudit review --record KEY --verdict ok\|error --interest N [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/`. `LIST`: ranks of sentences, or `teaser`, separated by commas |
+| `lieudit review --eval [--writer N] [--verifier N] …` | The same for the stories of an evaluation, in `data/eval/reviews/` |
+| `lieudit export --district ID` | Add or replace a reviewed district in `data/published/` (section 7) |
 | `lieudit stats` | Report of FS-PIPE-6 |
-| `lieudit eval --writer N --verifier N` | One step of an evaluation, then its report (`writing-and-verification.md`, section 11) |
+| `lieudit eval [--writer N] [--verifier N] [--dry-run]` | One step of an evaluation, then its report (`writing-and-verification.md`, section 11) |
 
 Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs go to stderr through `logging`, level `INFO`. Full prompts are never logged.
 
@@ -277,7 +278,8 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 |---|---|---|
 | `records` | yes | Normalized source records |
 | `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-12) |
-| `attempts`, `stories`, `runs` | no | Attempts of the agents, current stories with their status, data runs with their district and current step |
+| `attempts`, `stories`, `runs` | no | Attempts of the agents, current stories with their status, data runs with their district |
+| `review_seeds`, `control_judgments` | no | Seed of the review sample of each district and language, judgments of the verifier on the control errors of the evaluation |
 
 ### Facts
 
@@ -331,7 +333,7 @@ The pipeline calls no language model (ADR-0032). The steps and files of a run ar
 - **`llm/run.py`** holds the step logic: from the statuses in the work database and the files of `data/work/runs/<run id>/`, it decides what to collect and what to prepare. It keeps nothing in memory between two steps, so it can run again at any time (AC-WRITE-17).
 - **Parsing**: output files are read with pydantic models, strictly. An unexpected key or a wrong type makes the story invalid; it never stops the run.
 - **Agent definitions**: `.claude/agents/story-writer.md` and `story-verifier.md` set `model` (full identifier, `claude-sonnet-5-5` for both, ADR-0032) and `tools: Read, Write` (AC-WRITE-18).
-- **Skill**: `.claude/skills/write-stories/SKILL.md` describes the loop to the conversation: run `lieudit write`, start one agent per batch printed, wait for them, run it again. It is started by the maintainer only, with a district.
+- **Skill**: `.claude/skills/write-stories/SKILL.md` describes the loop to the conversation: run `lieudit write` or `lieudit eval`, start one agent per batch printed, wait for them, run it again. It is started by the maintainer only, with a district or `eval`.
 - No key is needed, and none is stored.
 
 ## 7. Export
@@ -339,10 +341,13 @@ The pipeline calls no language model (ADR-0032). The steps and files of a run ar
 `lieudit export --district <id>` adds one district to the files of `data-model.md`, section 3, or replaces it, and leaves the others as they are (AC-PIPE-16):
 
 - reads the published places of the previous export and `slugs.json`, to keep slugs frozen (ADR-0019, AC-PIPE-10);
-- keeps only places that are eligible, not excluded, with a `verified` story in both languages (AC-WRITE-10);
+- refuses a district whose review does not meet the publication gate (`writing-and-verification.md`, section 8);
+- keeps only places that are eligible, not excluded, with a `verified` story in both languages, written from the current facts (AC-WRITE-10), and for a memorial place an `ok` verdict on both (AC-WRITE-15). It prints how many places are left out, by reason. An excluded place leaves at the next export, whatever its district;
 - writes each file sorted, with sorted keys and a final newline (AC-PIPE-09);
-- writes `ATTRIBUTION.md` from the manifest and the sources used by published facts, and `LICENSE-DATA.md` (AC-PIPE-11);
+- writes `ATTRIBUTION.md` from the sources and the retrieval dates of the published facts, and `LICENSE-DATA.md` (AC-PIPE-11);
 - writes `meta.json` with the update date: the date of the most recent `retrieved_at` among published facts, so that an export without new data gives the same file.
+
+Every file is computed before the first one is replaced. `exclusions.yml` is only created, empty, when it is missing.
 
 ## 8. Site
 

@@ -5,6 +5,11 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 RAW_DIRECTORY = REPOSITORY_ROOT / "data" / "raw"
 DATABASE_PATH = REPOSITORY_ROOT / "data" / "work" / "lieudit.duckdb"
 RUNS_DIRECTORY = REPOSITORY_ROOT / "data" / "work" / "runs"
+REVIEWS_DIRECTORY = REPOSITORY_ROOT / "data" / "work" / "reviews"
+PUBLISHED_DIRECTORY = REPOSITORY_ROOT / "data" / "published"
+VERDICTS_DIRECTORY = REPOSITORY_ROOT / "data" / "published" / "reviews"
+EVALUATION_DIRECTORY = REPOSITORY_ROOT / "data" / "eval"
+EVALUATION_WORK_DIRECTORY = REPOSITORY_ROOT / "data" / "work" / "eval"
 EXCLUSIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "exclusions.yml"
 
 REPOSITORY_URL = "https://github.com/cheubes/lieudit.heubes.io"
@@ -28,3 +33,7 @@ MAXIMUM_ATTEMPTS = 3
 MAXIMUM_TEASER_CHARACTERS = 140
 BODY_WORDS = range(40, 161)
 MAXIMUM_THEMES = 3
+
+# Human review and publication gate (specs/writing-and-verification.md, section 8).
+REVIEW_SAMPLE_SIZE = 50
+MAXIMUM_FAULTY_RATE = 0.02

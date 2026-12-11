@@ -29,10 +29,10 @@ A point of Paris with a story.
 | `lat`, `lon` | number | WGS 84, 6 decimals. Inside the Paris bounding box and the Paris boundary |
 | `district` | string | District ID (`paris-05`) |
 | `address` | string or null | As given by the source |
-| `themes` | list of Theme | Assigned by the writer, checked by the verifier (`writing-and-verification.md`). Stored for a later filter, displayed as badges |
+| `themes` | list of Theme | Those of the French story. Stored for a later filter, displayed as badges |
 | `sources` | list of source IDs | Sources contributing at least one fact |
 | `eligible` | boolean | Pipeline only. See "Eligibility" in `writing-and-verification.md` |
-| `memorial` | boolean | True for a memorial place (FS-CONTENT-7). Published, so that the site can adapt the presentation later |
+| `memorial` | boolean | True for a memorial place (FS-CONTENT-7), by its facts or by the theme of one of its stories. Published, so that the site can adapt the presentation later |
 
 #### Place kinds
 
@@ -95,7 +95,8 @@ The text of one place in one language.
 | `themes` | list of Theme | |
 | `model` | string | Writer model |
 | `verifier_model` | string | |
-| `prompt_version` | string | `writer-<n>`, `verifier-<n>` (`writing-and-verification.md`) |
+| `prompt_version` | string | `writer-<n>` (`writing-and-verification.md`) |
+| `verifier_prompt_version` | string | `verifier-<n>` |
 | `input_hash` | string | SHA-256 of the canonical writer input (facts, language, prompt version, model). Decides whether a story must be written again |
 | `generated_at` | string | UTC date-time |
 | `status` | StoryStatus | Only `verified` stories are exported |
@@ -106,7 +107,7 @@ The text of one place in one language.
 | Value | Meaning |
 |---|---|
 | `verified` | Passed the deterministic checks and the LLM verification |
-| `rejected` | Failed an attempt. Kept in the work database with the reasons |
+| `rejected` | Failed an attempt, or found faulty by the maintainer. Kept in the work database with the reasons |
 | `unwritten` | Rejected three times, or not written yet. The place is not published |
 
 ### Theme

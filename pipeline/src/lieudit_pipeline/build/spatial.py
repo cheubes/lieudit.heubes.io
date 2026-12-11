@@ -24,6 +24,15 @@ class Spatial:
         ).fetchall()
         return {identifier: (longitude, latitude) for identifier, longitude, latitude in rows}
 
+    def centroids(self, footprints: Mapping[str, object]) -> dict[str, tuple[float, float]]:
+        """The centroid (longitude, latitude) of each GeoJSON footprint."""
+        self._load_footprints("footprints", footprints)
+        rows = self._connection.execute(
+            "SELECT id, ST_X(point), ST_Y(point) FROM "
+            "(SELECT id, ST_Centroid(geometry) AS point FROM footprints)"
+        ).fetchall()
+        return {identifier: (longitude, latitude) for identifier, longitude, latitude in rows}
+
     def containing(
         self, areas: Mapping[str, object], points: Mapping[str, tuple[float, float]]
     ) -> dict[str, str]:

@@ -7,7 +7,7 @@ from pathlib import Path
 import duckdb
 
 from lieudit_pipeline.build.places import BuildResult
-from lieudit_pipeline.models import Fact, Place
+from lieudit_pipeline.models import Fact, Place, Story
 from lieudit_pipeline.sources.base import SourceRecord
 
 # Rebuilt from scratch by each build.
@@ -45,7 +45,8 @@ BUILD_TABLES = {
 STORY_SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     id VARCHAR PRIMARY KEY,
-    district VARCHAR NOT NULL,
+    -- Null for the evaluation set.
+    district VARCHAR,
     keys VARCHAR[] NOT NULL,
     created_at VARCHAR NOT NULL,
     closed_at VARCHAR
@@ -67,6 +68,18 @@ CREATE TABLE IF NOT EXISTS attempts (
     created_at VARCHAR NOT NULL,
     PRIMARY KEY (run_id, place_id, lang, attempt)
 );
+CREATE TABLE IF NOT EXISTS control_judgments (
+    run_id VARCHAR,
+    key VARCHAR,
+    judgments JSON NOT NULL,
+    PRIMARY KEY (run_id, key)
+);
+CREATE TABLE IF NOT EXISTS review_seeds (
+    district VARCHAR,
+    lang VARCHAR,
+    seed INTEGER NOT NULL,
+    PRIMARY KEY (district, lang)
+);
 CREATE TABLE IF NOT EXISTS stories (
     place_id VARCHAR,
     lang VARCHAR,
@@ -86,9 +99,14 @@ def open_database(path: Path) -> duckdb.DuckDBPyConnection:
     return connection
 
 
-def read_eligible_places(connection: duckdb.DuckDBPyConnection, district: str) -> list[Place]:
+def read_eligible_places(
+    connection: duckdb.DuckDBPyConnection, district: str | None = None
+) -> list[Place]:
+    """The eligible places of a district, or of the whole database."""
     rows = _select(
-        connection, "SELECT * FROM places WHERE eligible AND district = ? ORDER BY id", [district]
+        connection,
+        "SELECT * FROM places WHERE eligible AND (? IS NULL OR district = ?) ORDER BY id",
+        [district, district],
     )
     return [Place.model_validate(row) for row in rows]
 
@@ -107,6 +125,40 @@ def read_facts(
         fact = Fact.model_validate(row)
         facts.setdefault(fact.place_id, []).append(fact)
     return facts
+
+
+def read_stories(connection: duckdb.DuckDBPyConnection, place_ids: Iterable[str]) -> list[Story]:
+    """The stories that the agents accepted, those that the maintainer rejected since included."""
+    rows = connection.execute(
+        "SELECT place_id, lang, attempts.output, model, verifier_model, prompt_version, "
+        "verifier_prompt, attempts.input_hash, created_at, stories.status, stories.attempt, "
+        "stories.run_id FROM stories JOIN attempts USING (place_id, lang, run_id, attempt) "
+        "WHERE stories.status IN ('verified', 'rejected') "
+        "AND place_id IN (SELECT unnest(?::VARCHAR[])) "
+        "ORDER BY place_id, lang",
+        [list(place_ids)],
+    ).fetchall()
+    return [
+        Story.model_validate_json(
+            json.dumps(
+                {
+                    "place_id": row[0],
+                    "lang": row[1],
+                    **{name: value for name, value in json.loads(row[2]).items() if name != "key"},
+                    "model": row[3],
+                    "verifier_model": row[4],
+                    "prompt_version": row[5],
+                    "verifier_prompt_version": row[6],
+                    "input_hash": row[7],
+                    "generated_at": row[8],
+                    "status": row[9],
+                    "attempts": row[10],
+                    "run_id": row[11],
+                }
+            )
+        )
+        for row in rows
+    ]
 
 
 def _select(

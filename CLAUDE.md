@@ -47,7 +47,7 @@ uv run lieudit fetch                       # download the sources
 uv run lieudit build                       # places and facts
 uv run lieudit write --district paris-05 --dry-run  # stories left and estimated tokens
 uv run lieudit write --district paris-05   # one step of a data run (write-stories skill)
-uv run lieudit review --lang fr --sample 50
+uv run lieudit review --district paris-05 --lang fr  # stories to review
 uv run lieudit export --district paris-05  # update data/published/
 uv run lieudit eval --writer 2 --verifier 1  # compare a prompt change on the evaluation set
 cd site && npm run dev                    # site on http://localhost:4321

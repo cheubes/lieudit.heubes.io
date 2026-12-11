@@ -6,13 +6,25 @@ from collections import Counter
 from collections.abc import Sequence
 from importlib.metadata import version
 
+import duckdb
+
 from lieudit_pipeline import config
 from lieudit_pipeline.build.normalize import Origin
 from lieudit_pipeline.build.places import BuildResult, SourceData, build_places
 from lieudit_pipeline.db import open_database, save_build
+from lieudit_pipeline.evaluation import (
+    EvaluationError,
+    evaluated_version,
+    load_places,
+    measure,
+    read_controls,
+    write_report,
+)
 from lieudit_pipeline.exclusions import read_excluded_places
+from lieudit_pipeline.export import ExportError, export_district
 from lieudit_pipeline.fetch import create_client, fetch_sources, read_manifest
 from lieudit_pipeline.llm.run import (
+    Control,
     advance,
     describe_batch,
     limit_places,
@@ -22,7 +34,16 @@ from lieudit_pipeline.llm.run import (
     start_run,
 )
 from lieudit_pipeline.models import Language, PlaceKind
+from lieudit_pipeline.review import (
+    TEASER,
+    ReviewError,
+    VerdictKind,
+    prepare_memorial,
+    prepare_sample,
+    record_verdict,
+)
 from lieudit_pipeline.sources import ADAPTERS
+from lieudit_pipeline.stats import describe_stories
 
 COMMANDS = {
     "fetch": "download the sources",
@@ -54,18 +75,54 @@ def build_parser() -> argparse.ArgumentParser:
     commands["fetch"].add_argument(
         "--source", choices=ADAPTERS, metavar="ID", help=f"only this source: {', '.join(ADAPTERS)}"
     )
-    write = commands["write"]
-    write.add_argument(
-        "--district", required=True, choices=DISTRICTS, metavar="ID", help="paris-01 to paris-20"
-    )
+    write, review, evaluate = commands["write"], commands["review"], commands["eval"]
+    for command in (write, commands["export"]):
+        command.add_argument(
+            "--district",
+            required=True,
+            choices=DISTRICTS,
+            metavar="ID",
+            help="paris-01 to paris-20",
+        )
     write.add_argument("--lang", choices=[*Language, "both"], default="both")
     write.add_argument(
         "--limit", type=positive_integer, metavar="N", help="only N places, for a trial"
     )
-    write.add_argument(
-        "--dry-run", action="store_true", help="say what is left to do, and change nothing"
+    for command in (write, evaluate):
+        command.add_argument(
+            "--dry-run", action="store_true", help="say what is left to do, and change nothing"
+        )
+    for command in (review, evaluate):
+        command.add_argument("--writer", type=positive_integer, metavar="N", help="prompt version")
+        command.add_argument(
+            "--verifier", type=positive_integer, metavar="N", help="prompt version"
+        )
+
+    subject = review.add_mutually_exclusive_group()
+    subject.add_argument("--district", choices=DISTRICTS, metavar="ID", help="paris-01 to paris-20")
+    subject.add_argument("--eval", action="store_true", help="the stories of the evaluation set")
+    action = review.add_mutually_exclusive_group(required=True)
+    action.add_argument("--lang", choices=list(Language), help="draw a sample in this language")
+    action.add_argument(
+        "--memorial", action="store_true", help="every story of a memorial place not reviewed yet"
     )
+    action.add_argument("--record", metavar="KEY", help="record the verdict of the maintainer")
+    review.add_argument("--sample", type=positive_integer, default=config.REVIEW_SAMPLE_SIZE)
+    review.add_argument("--seed", type=positive_integer)
+    review.add_argument("--verdict", choices=list(VerdictKind))
+    review.add_argument("--interest", type=int, choices=(1, 2, 3))
+    review.add_argument(
+        "--sentences", type=sentence_indexes, default=(), metavar="LIST", help="teaser,0,3"
+    )
+    review.add_argument("--note", default="")
     return parser
+
+
+def sentence_indexes(text: str) -> tuple[int, ...]:
+    parts = [part.strip() for part in text.split(",")]
+    if not all(part == "teaser" or part.isdecimal() for part in parts):
+        raise argparse.ArgumentTypeError(f"not a list of sentences: {text}")
+    return tuple(TEASER if part == "teaser" else int(part) for part in parts)
 
 
 def positive_integer(text: str) -> int:
@@ -120,24 +177,34 @@ def describe_build(result: BuildResult) -> str:
 
 
 def run_write(district: str, lang: str, limit: int | None, dry_run: bool) -> int:
-    if not config.DATABASE_PATH.exists():
-        print("lieudit write: run lieudit build first", file=sys.stderr)
-        return 1
     languages = list(Language) if lang == "both" else [Language(lang)]
     with open_database(config.DATABASE_PATH) as connection:
-        run = open_run(connection, district)
-        if run is None:
-            stories = limit_places(stale_inputs(connection, district, languages), limit)
-            if dry_run or not stories:
-                print(describe_work(district, len(stories)))
-                return 0
-            run = start_run(connection, district, stories)
-        elif dry_run:
-            print(describe_work(run.id, remaining_stories(connection, run)))
-            return 0
-        else:
-            print(f"{run.id}: going on with its {len(run.keys)} stories")
-        progress = advance(connection, run)
+        take_step(connection, district, languages, limit, dry_run)
+    return 0
+
+
+def take_step(
+    connection: duckdb.DuckDBPyConnection,
+    district: str | None,
+    languages: Sequence[Language],
+    limit: int | None,
+    dry_run: bool,
+    controls: Sequence[Control] = (),
+) -> bool:
+    """Move the run of a district or of the evaluation set forward. Says if nothing is left."""
+    run = open_run(connection, district)
+    if run is None:
+        stories = limit_places(stale_inputs(connection, district, languages), limit)
+        if dry_run or not stories:
+            print(describe_work(district or "evaluation set", len(stories)))
+            return not stories
+        run = start_run(connection, district, stories)
+    elif dry_run:
+        print(describe_work(run.id, remaining_stories(connection, run)))
+        return False
+    else:
+        print(f"{run.id}: going on with its {len(run.keys)} stories")
+    progress = advance(connection, run, controls)
     print(
         f"{run.id}: {progress.verified} of {progress.stories} stories verified, "
         f"{progress.unwritten} unwritten"
@@ -146,6 +213,67 @@ def run_write(district: str, lang: str, limit: int | None, dry_run: bool) -> int
         print(describe_batch(batch))
     if not progress.waiting:
         print("The run is complete: nothing is left to run.")
+    return not progress.waiting
+
+
+def run_review(arguments: argparse.Namespace) -> int:
+    # The database of the version under evaluation is known only here.
+    if not config.DATABASE_PATH.exists():
+        raise ReviewError("no story to review")
+    with open_database(config.DATABASE_PATH) as connection:
+        if arguments.record:
+            if arguments.verdict is None or arguments.interest is None:
+                raise ReviewError("--record needs --verdict and --interest")
+            verdict = record_verdict(
+                connection,
+                arguments.record,
+                VerdictKind(arguments.verdict),
+                arguments.interest,
+                arguments.sentences,
+                arguments.note,
+            )
+            print(f"{verdict.key}: {verdict.verdict}, interest {verdict.interest}")
+            return 0
+        if not arguments.eval and arguments.district is None:
+            raise ReviewError("--district or --eval is missing")
+        if arguments.memorial:
+            if arguments.eval:
+                raise ReviewError("the evaluation set has no memorial review")
+            path, count = prepare_memorial(connection, arguments.district)
+        else:
+            path, count = prepare_sample(
+                connection,
+                arguments.district,
+                Language(arguments.lang),
+                arguments.sample,
+                arguments.seed,
+            )
+    print(f"{count} stories to review in {path}")
+    return 0
+
+
+def run_export(district: str) -> int:
+    with open_database(config.DATABASE_PATH) as connection:
+        result = export_district(connection, district)
+    print(f"{district}: {result.published} places published")
+    for reason, count in sorted(result.left_out.items()):
+        print(f"{count:>6}  left out: {reason}")
+    return 0
+
+
+def run_stats() -> int:
+    with open_database(config.DATABASE_PATH) as connection:
+        print(describe_stories(connection))
+    return 0
+
+
+def run_evaluation(version: str, dry_run: bool) -> int:
+    with open_database(config.DATABASE_PATH) as connection:
+        load_places(connection)
+        controls = [planted.control for planted in read_controls()]
+        complete = take_step(connection, None, list(Language), None, dry_run, controls)
+        if complete and not dry_run:
+            print(f"Report: {write_report(measure(connection, version))}")
     return 0
 
 
@@ -162,13 +290,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     logging.getLogger("httpx2").setLevel(logging.WARNING)
-    if arguments.command == "fetch":
+    try:
+        return run_command(arguments)
+    except (ReviewError, ExportError, EvaluationError) as error:
+        print(f"lieudit {arguments.command}: {error}", file=sys.stderr)
+        return 1
+
+
+def run_command(arguments: argparse.Namespace) -> int:
+    command = arguments.command
+    if command == "fetch":
         return run_fetch(arguments.source)
-    if arguments.command == "build":
+    if command == "build":
         return run_build()
-    if arguments.command == "write":
-        return run_write(
-            arguments.district, arguments.lang, arguments.limit, dry_run=arguments.dry_run
-        )
-    print(f"lieudit {arguments.command}: not implemented yet", file=sys.stderr)
-    return 1
+    if command == "eval":
+        with evaluated_version(arguments.writer, arguments.verifier) as version:
+            return run_evaluation(version, arguments.dry_run)
+    if command == "review" and arguments.eval:
+        with evaluated_version(arguments.writer, arguments.verifier):
+            return run_review(arguments)
+    if not config.DATABASE_PATH.exists():
+        print(f"lieudit {command}: run lieudit build first", file=sys.stderr)
+        return 1
+    if command == "write":
+        return run_write(arguments.district, arguments.lang, arguments.limit, arguments.dry_run)
+    if command == "review":
+        return run_review(arguments)
+    if command == "export":
+        return run_export(arguments.district)
+    return run_stats()
