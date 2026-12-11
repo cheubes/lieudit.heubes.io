@@ -9,9 +9,10 @@ A text guide to the invisible heritage of Paris. Wherever the reader stands, or 
 ## 2. Context and constraints
 
 - **Open data only.** Every fact comes from an open dataset listed in "Sources" (`technical-specifications.md`), with its license honored (see "Licenses and attribution" in `data-model.md`). No scraping, no copyrighted text.
-- **Build-time generation.** Stories are written and verified by the pipeline, on the maintainer's machine, then committed to `data/published/`. The site never calls an LLM (ADR-0004).
+- **Build-time generation.** Stories are written and verified on the maintainer's machine, by agents of a Claude Code conversation that the pipeline feeds and checks (ADR-0032), then committed to `data/published/`. The site never calls an LLM (ADR-0004).
 - **Facts first.** A story says nothing its facts do not support. Free invention, hearsay and the LLM's own knowledge are excluded by construction and checked twice (ADR-0007, `writing-and-verification.md`).
 - **Transparency.** Every story says it was written automatically from the sources listed under it, and every fact links to its source (ADR-0018).
+- **District by district.** The site is published with the 5th district, then completed one district at a time (ADR-0033). It always says which districts it covers (FS-SITE-10).
 - **First version: Paris, text only** (ADR-0003). Audio, other cities and guided walks come later, on the same data.
 - **No account, no tracking.** The site works without sign-in, sets no cookies and follows no one. After launch, audience is measured only in aggregate, without cookie and within the consent exemption of the CNIL (FS-SITE-9, ADR-0021). The reader's position never leaves their device (ADR-0017).
 
@@ -117,15 +118,15 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-PIPE-3: write
 
-`lieudit write` writes and verifies the stories of eligible places whose facts, prompt or model changed since their last story, for one language or both, optionally limited to one district or a number of places. `--dry-run` reports what would be sent and its estimated cost, and sends nothing.
+`lieudit write` runs the writing and the verification of one district, for the eligible places whose facts, prompt or model changed since their last story. Each call checks what the agents wrote and prepares the files of the next step; the `write-stories` skill of Claude Code repeats it until the run is complete (`writing-and-verification.md`, "A data run"). `--dry-run` reports the stories left and the estimated tokens, and writes nothing.
 
 ### FS-PIPE-4: review
 
-`lieudit review` shows a random sample of verified stories with their facts, and records the maintainer's verdict for each one (`writing-and-verification.md`, "Human review").
+`lieudit review` gives the maintainer a random sample of verified stories to read with their facts, and records the maintainer's verdict for each one (`writing-and-verification.md`, "Human review").
 
 ### FS-PIPE-5: export
 
-`lieudit export` writes `data/published/`: places, facts, verified stories, slugs, with their licenses and attribution. Two runs on the same inputs give identical files.
+`lieudit export` adds a reviewed district to `data/published/`, or replaces it: places, facts, verified stories, slugs, with their licenses and attribution. The other districts do not change. Two runs on the same inputs give identical files.
 
 ### FS-PIPE-7: evaluation
 
@@ -133,7 +134,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-PIPE-6: stats
 
-`lieudit stats` reports, per district and language: places, eligible places, verified, rejected and unwritten stories, retries, tokens and cost of the last run.
+`lieudit stats` reports, per district and language: places, eligible places, verified, rejected and unwritten stories, retries, and the state of the current run.
 
 ## 7. Site behaviors
 
@@ -194,13 +195,23 @@ Two levels (ADR-0021):
 
 The measurement serves two purposes only: knowing which places are read, to prioritize reviews and regenerations, and knowing how readers arrive (search, "Around me", address).
 
+### FS-SITE-10: coverage
+
+While some districts have no published place, the site says so (ADR-0033):
+
+- the home page names the districts covered, and the list of districts marks the others as coming soon;
+- "Around me" and the address search, when they find nothing nearby, recall the districts covered;
+- the page of a district without any place says it, and is neither indexed nor listed in the sitemap.
+
+These texts come from the published data: they change by themselves with each district, and disappear once the 20 districts are covered.
+
 ## 8. Acceptance criteria
 
 Each criterion has a stable ID and a tag stating how it is verified:
 
 - `[test]`: automated test without network (pytest for the pipeline, Vitest for the site).
 - `[e2e]`: Playwright test on the built site, network mocked except the site itself.
-- `[live]`: automated test against real external services (sources, IGN, Anthropic), run locally only.
+- `[live]`: automated test against real external services (sources, IGN), run locally only. No automated test calls a language model (ADR-0032).
 - `[manual]`: checked by hand.
 - `[retired]`: no longer applies. The ID is kept and never reused; the entry states which ADR retired it.
 
@@ -221,12 +232,13 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-13** [test] Given a Wikidata person linked to a place by residence, ownership or occupation, without a date of death, then no fact about that person is created, and the reason is recorded.
 - **AC-PIPE-14** [test] Given a plaque whose period or honored persons are in the memorial values, or a place of any kind with a fact that contains an expression of the memorial list, or with the theme `war-and-resistance`, then the place is flagged as memorial; given a place with none of them, such as a plaque that only says where a person died, then it is not.
 - **AC-PIPE-15** [test] Given a Wikidata item that is a street, with the name of a current street and coordinates within 100 m of its footprint, when `build` runs, then its facts join that `street` place; given the same name farther away, another class or no matching name, then the item is dropped with the reason and no place is created.
+- **AC-PIPE-16** [test] Given published districts, when `export` runs for another district, then the places, facts and stories of the others are unchanged, and no story of an unexported district is written.
 
 ### Writing and verification
 
-- **AC-WRITE-01** [test] Given an eligible place, when `write` builds its request, then the request holds the place's facts only, inside the data block, with the prompt version and the language.
-- **AC-WRITE-02** [test] Given `--dry-run`, when `write` runs, then it reports the number of requests, the estimated tokens and cost, and sends no request.
-- **AC-WRITE-03** [test] Given a place whose facts, prompt version and model are unchanged since its verified story, when `write` runs, then no request is sent for it and its story is kept.
+- **AC-WRITE-01** [test] Given an eligible place, when `write` prepares its batch, then its item holds the facts of that place only, with its key and language, and the instructions file is the one of the current prompt version.
+- **AC-WRITE-02** [test] Given `--dry-run`, when `write` runs, then it reports the number of stories and batches left and the estimated tokens, and writes no file.
+- **AC-WRITE-03** [test] Given a place whose facts, prompt version and model are unchanged since its verified story, when `write` runs, then no batch holds it and its story is kept.
 - **AC-WRITE-04** [test] Given a place whose facts changed, when `write` runs, then its story is written again.
 - **AC-WRITE-05** [test] Given a writer output with a sentence citing no fact or an unknown fact ID, then the deterministic checks reject it.
 - **AC-WRITE-06** [test] Given a sentence giving a number or a year absent from its cited facts, then the deterministic checks reject it.
@@ -235,18 +247,20 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-WRITE-09** [test] Given a rejected story, then `write` retries at most twice with the rejection reasons, then marks the place `unwritten` for that language.
 - **AC-WRITE-10** [test] Given a place with a verified story in one language only, when `export` runs, then the place is not published.
 - **AC-WRITE-11** [test] Every exported story records its model, prompt version, generation date and verification result.
-- **AC-WRITE-12** [test] Given a fact whose text looks like an instruction, when `write` builds the request, then the text stays inside the data block, escaped, and the instructions are unchanged.
-- **AC-WRITE-13** [manual] Given the first full run of Paris, when the maintainer reviews a random sample of 50 stories per language, then at most 2% of the reviewed sentences are not supported by their facts. Otherwise the run is not published.
+- **AC-WRITE-12** [test] Given a fact whose text looks like an instruction, when `write` prepares the batch, then the text is only a JSON string of the input file, and the instructions file is unchanged.
+- **AC-WRITE-13** [manual] Given the data run of a district, when the maintainer reviews a random sample of 50 stories per language, then at most 2% of the reviewed sentences are not supported by their facts. Otherwise the run is not published.
 - **AC-WRITE-14** [test] Given a review session, then each verdict is recorded with the place ID, the language, the verdict, the interest score and the note, in `data/published/reviews/`.
 - **AC-WRITE-15** [test] Given a memorial place whose stories lack an `ok` review verdict in either language, when `export` runs, then the place is not published.
-- **AC-WRITE-16** [test] Given the evaluation set and two prompt versions, when `eval` runs with the fake Anthropic client, then the report gives, for each version, the rejection rate, the agreement with the reference annotations, the cost, and the places whose result changed.
+- **AC-WRITE-16** [test] Given the evaluation set, two prompt versions and synthetic agent outputs, when `eval` runs, then the report gives, for each version, the rejection rate, the agreement with the reference annotations, the control errors missed, and the places whose result changed.
+- **AC-WRITE-17** [test] Given a run stopped at any step, with output files missing, unreadable or incomplete, when `write` runs again, then it keeps the valid results, counts no attempt for the missing ones, and prepares again only what is left.
+- **AC-WRITE-18** [test] The models of the agent definitions are those of `config.py`, and the only tools of these agents are `Read` and `Write`.
 
 ### Site
 
 - **AC-SITE-01** [test] Given published data where a place lacks a language, a slug is duplicated, a kind is unknown or a district is invalid, then the content validation fails the build.
 - **AC-SITE-02** [e2e] The home, place, district and About pages exist at their French URL and their English URL under `/en/`, and the language selector leads to the same page in the other language.
 - **AC-SITE-03** [e2e] Every page except the 404 has a canonical link, `hreflang` links for `fr`, `en` and `x-default`, and Open Graph tags as defined in "SEO" (`technical-specifications.md`).
-- **AC-SITE-04** [test] The sitemap lists every place and district page in both languages, the home and About pages, and not the 404 page.
+- **AC-SITE-04** [test] The sitemap lists every place page and the page of every district with a published place in both languages, the home and About pages, and not the 404 page.
 - **AC-SITE-05** [e2e] A place page shows the name, kind, district, teaser, story, the automatic writing note, every fact with its source link, the five nearest places and the "Report an error" link prefilled with the place ID and language.
 - **AC-SITE-06** [e2e] A district page lists every published place of the district, each linking to its page.
 - **AC-SITE-07** [e2e] On the home page, the map shows district markers with their counts when zoomed out, and place markers from the tiles of the visible area when zoomed in past the threshold of `pages/home-page.md`.
@@ -271,18 +285,18 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-26** [manual] The site is verified in Google Search Console and Bing Webmaster Tools, and its sitemap is submitted and read without error.
 - **AC-SITE-27** [manual] The measurement service is configured with a retention of 25 months at most, no cross-site sharing, and no other goal than those of FS-SITE-9, as written in the "About" page.
 - **AC-SITE-28** [e2e] The legal notice page exists in French and in English, and the footer of every page links to it.
+- **AC-SITE-29** [e2e] Given published places in one district only, then the home page names that district, marks the 19 others as coming soon, and "Around me" without any place within 500 m recalls the district covered; given places in the 20 districts, then none of these texts appears.
 
 ### Live
 
 - **AC-LIVE-01** [live] Each source export answers, and its header or first records hold the fields the source adapter reads.
 - **AC-LIVE-02** [live] Each map layer of the place page answers a tile request for central Paris.
 - **AC-LIVE-03** [retired] Geocoding batch endpoint. Retired by ADR-0031.
-- **AC-LIVE-04** [live] With the API key set, writing and verifying two synthetic places in both languages produces four verified stories.
+- **AC-LIVE-04** [retired] Writing and verifying two synthetic places through the API. Retired by ADR-0032.
 - **AC-LIVE-05** [live] The address search endpoint, called with the parameters of the site, answers the beginning of a known Paris address with that address first, its text and its coordinates in Paris, and allows requests from any origin.
 
 ## 9. Open questions
 
-The proof of concept (implementation plan, step 1) resolves Q2 to Q8. Only Q6 is still open.
+The proof of concept (implementation plan, step 1) resolved Q2 to Q8.
 
-- **Q6** Writer and verifier models: quality, rejection rate and cost per place on a sample of 30 places of the 5th district. Not run yet: it needs the API key and the maintainer's review. The models considered think before answering, and their thinking counts in `max_tokens`: 1,024 (`technical-specifications.md`, "LLM client") is likely too low.
 - **Q9** Contact for error reports and for the legal notice: GitHub issues only, or also an e-mail address for readers without a GitHub account. Settled before publication (implementation plan, step 16).

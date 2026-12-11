@@ -6,7 +6,7 @@ Each step lists the acceptance criteria it delivers (`Delivers`, from [functiona
 
 From step 3 on, every step ships its code with its tests, and all local checks pass before it is checked. Steps 5 to 9 build the pipeline, steps 10 to 14 the site, on synthetic data. Step 15 is the first real run.
 
-## [ ] 1. Proof of concept
+## [x] 1. Proof of concept
 
 Throwaway scripts, outside the repository. They resolve open questions Q2 to Q8:
 
@@ -14,11 +14,10 @@ Throwaway scripts, outside the repository. They resolve open questions Q2 to Q8:
 - run the Wikidata queries with a first class allowlist and measure the volume (Q3);
 - build the places and facts of the 5th district by hand-written code, and set the eligibility thresholds on them (Q4);
 - display the candidate historical layers at zoom 16 to 18 in three Paris locations, choose the Plan IGN style, check the APUR plans (Q5);
-- write and verify 30 places of the 5th district in both languages with two candidate model pairs, review them by hand, record cost, rejection rate and error rate (Q6);
+- write and verify 30 places of the 5th district in both languages with agents of a conversation (ADR-0032), review them by hand, record the tokens used, the rejection rate and the error rate (Q6);
 - build an Astro site of 25,000 synthetic pages, measure the time and the artifact size (Q7);
 - test the autocompletion and geocoding endpoints restricted to Paris (Q8);
-- measure the share of memorial plaques and of Wikidata persons without a date of death in Paris, to size the full memorial review and the living persons filter;
-- give an interest score to the 30 stories of the 5th district, and have 10 of them read on a phone, in the street, by five people, recording what they found worth reading.
+- measure the share of memorial plaques and of Wikidata persons without a date of death in Paris, to size the full memorial review and the living persons filter.
 
 Delivers: none.
 
@@ -64,11 +63,11 @@ Delivers: AC-PIPE-03, AC-PIPE-04, AC-PIPE-06, AC-PIPE-07, AC-PIPE-08, AC-PIPE-12
 
 Done when: the criteria are covered, all checks pass, and `build` on the real sources reports counts consistent with the proof of concept.
 
-## [ ] 7. `write`: writer and batches
+## [ ] 7. `write`: runs and writer batches
 
-Prompts `writer-1`, request building, dry run, input hash, batch client with resume, the fake Anthropic client.
+Prompts `writer-1`, batch files, steps of a run with resume, dry run, input hash, the agent definitions and the `write-stories` skill.
 
-Delivers: AC-WRITE-01, AC-WRITE-02, AC-WRITE-03, AC-WRITE-04, AC-WRITE-12, AC-LIVE-04.
+Delivers: AC-WRITE-01, AC-WRITE-02, AC-WRITE-03, AC-WRITE-04, AC-WRITE-12, AC-WRITE-17, AC-WRITE-18.
 
 Done when: the criteria are covered and all checks pass.
 
@@ -82,11 +81,11 @@ Done when: the criteria are covered and all checks pass.
 
 ## [ ] 9. `review`, `export`, `stats` and `eval`
 
-Review in the terminal with interest scores and the memorial review, published files, slugs, attribution, statistics, evaluation command, and the evaluation set built from the 5th district.
+Review files and recording of the verdicts, with interest scores and the memorial review, published files by district, slugs, attribution, statistics, evaluation command, and the evaluation set with its control errors.
 
-Delivers: AC-PIPE-09, AC-PIPE-10, AC-PIPE-11, AC-WRITE-10, AC-WRITE-11, AC-WRITE-14, AC-WRITE-15, AC-WRITE-16.
+Delivers: AC-PIPE-09, AC-PIPE-10, AC-PIPE-11, AC-PIPE-16, AC-WRITE-10, AC-WRITE-11, AC-WRITE-14, AC-WRITE-15, AC-WRITE-16.
 
-Done when: the criteria are covered, all checks pass, and the 5th district goes through `write`, `review` and `export` on the maintainer's machine, its data run merged.
+Done when: the criteria are covered, all checks pass, the evaluation set is annotated, and a trial of 10 places of the 5th district goes through `write`, `review` and `export` on the maintainer's machine.
 
 ## [ ] 10. Site content loading and validation
 
@@ -106,9 +105,9 @@ Done when: the criteria are covered and all checks pass.
 
 ## [ ] 12. Home page: map, "Around me", search
 
-MapLibre setup, districts and tiles endpoints, markers, cards, geolocation, list, address search, Playwright mocks of the Géoplateforme.
+MapLibre setup, districts and tiles endpoints, markers, cards, geolocation, list, address search, coverage texts, Playwright mocks of the Géoplateforme.
 
-Delivers: AC-SITE-07, AC-SITE-08, AC-SITE-09, AC-SITE-10, AC-SITE-11, AC-SITE-12, AC-SITE-13, AC-SITE-15, AC-SITE-16, AC-LIVE-05.
+Delivers: AC-SITE-07, AC-SITE-08, AC-SITE-09, AC-SITE-10, AC-SITE-11, AC-SITE-12, AC-SITE-13, AC-SITE-15, AC-SITE-16, AC-SITE-29, AC-LIVE-05.
 
 Done when: the criteria are covered and all checks pass.
 
@@ -128,13 +127,19 @@ Delivers: AC-SITE-17, AC-SITE-18.
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 15. First full run of Paris
+## [ ] 15. First data run: the 5th district
 
-`write --all` after a dry run approved by the maintainer, review of 50 stories per language, full review of the memorial places, fixes, export, data run pull request.
+Before the run, on stories written with the current prompts:
+
+- the maintainer gives an interest score to the stories of 30 places of the 5th district;
+- five people read 10 of them on a phone, in the street, and say what they found worth reading;
+- the prompts and the eligibility threshold are changed if these readings call for it, with an evaluation report.
+
+Then, the data run itself, after a dry run approved by the maintainer, review of 50 stories per language, full review of its memorial places, fixes, export, data run pull request. The time and tokens it took are written in the pull request: they set the pace of step 18.
 
 Delivers: AC-WRITE-13.
 
-Done when: the review meets the publication gate and the data run is merged.
+Done when: the scores and the readings in the street are recorded, the review meets the publication gate, and the data run is merged.
 
 ## [ ] 16. Publication
 
@@ -151,3 +156,11 @@ Some weeks after launch, once the maintainer confirms the need. Service account,
 Delivers: AC-SITE-23, AC-SITE-24, AC-SITE-25, AC-SITE-27.
 
 Done when: the criteria are covered, all checks pass, and AC-SITE-27 has been checked on the service's settings.
+
+## [ ] 18. The other districts
+
+One data run and one pull request per district, each with its dry run, its review and its export, as in step 15. The maintainer chooses the order. It can start as soon as step 16 is done, before step 17.
+
+Delivers: none.
+
+Done when: the 20 districts are published.

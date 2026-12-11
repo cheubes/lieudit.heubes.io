@@ -16,14 +16,14 @@ One repository, two parts (ADR-0005): a Python pipeline that runs on the maintai
 | HTTP client | `httpx2` (sync) |
 | Work database and spatial operations | `duckdb`, with its `spatial` extension |
 | Data models | `pydantic` v2 |
-| LLM | `anthropic` (official Python SDK), Message Batches API (ADR-0008) |
+| LLM | None in the pipeline: agents of a Claude Code conversation, through files (ADR-0032) |
 | Exclusions file | `pyyaml` |
 | CLI | `argparse` (standard library) |
-| Tests | `pytest`, `httpx2.MockTransport`, a fake Anthropic client (`tests/fakes.py`) |
+| Tests | `pytest`, `httpx2.MockTransport`, synthetic agent outputs (`tests/fixtures/`) |
 | Lint and format | `ruff` |
 | Type checking | `mypy`, strict mode, with the pydantic plugin |
 
-Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `anthropic`, `pyyaml`. Development dependencies (`dev` group, PEP 735): `pytest`, `coverage`, `ruff`, `mypy`, `types-pyyaml`.
+Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `pyyaml`. Development dependencies (`dev` group, PEP 735): `pytest`, `coverage`, `ruff`, `mypy`, `types-pyyaml`.
 
 ### Site
 
@@ -65,6 +65,11 @@ Versions: the latest stable version of each package at the "Repository scaffold"
 ## 2. Repository layout
 
 ```
+.claude/
+    agents/
+        story-writer.md       # writer agent: model, tools Read and Write only
+        story-verifier.md     # verifier agent: same limits
+    skills/write-stories/SKILL.md  # loop of a data run (writing-and-verification.md, section 10)
 .github/
     dependabot.yml
     ISSUE_TEMPLATE/
@@ -92,7 +97,7 @@ specs/
     adr/
 data/
     raw/                      # downloads and manifest (not committed)
-    work/                     # lieudit.duckdb (not committed)
+    work/                     # lieudit.duckdb, runs/ (not committed)
     published/                # committed, input of the site (data-model.md, section 3)
     eval/                     # committed, evaluation set, annotations and reports
 pipeline/
@@ -103,7 +108,7 @@ pipeline/
         __init__.py
         __main__.py           # python -m lieudit_pipeline
         cli.py                # fetch, build, write, review, export, stats
-        config.py             # paths, thresholds, models, prices, prompt versions, user agent
+        config.py             # paths, thresholds, models, tokens per story, prompt versions, user agent
         models.py             # pydantic models: Source, Place, Fact, Story, District, PlaceSummary
         db.py                 # work database schema and access
         fetch.py              # downloads and manifest
@@ -123,10 +128,10 @@ pipeline/
             districts.py      # point in polygon
             eligibility.py
         llm/
-            client.py         # batches: submit, poll, results, resume
-            writer.py         # writer requests and parsing
+            run.py            # steps of a run: batch files, collection, resume
+            writer.py         # writer inputs and parsing
             checks.py         # deterministic checks
-            verifier.py       # verifier requests and parsing
+            verifier.py       # verifier inputs and parsing
             prompts.py        # prompt loading and versions
         prompts/              # writing-and-verification.md, section 9
         review.py
@@ -135,7 +140,7 @@ pipeline/
         stats.py
     tests/
         conftest.py
-        fakes.py              # fake HTTP transport, fake Anthropic client
+        fakes.py              # fake HTTP transport
         fixtures/             # synthetic source extracts and LLM outputs
         unit/
         live/
@@ -204,7 +209,7 @@ The pages in `src/pages/` only pass the language to the views in `src/views/`.
 - `[tool.ruff]`: `line-length = 100`, rule sets `E`, `W`, `F`, `I`, `N`, `UP`, `B`, `SIM`, `RUF`.
 - `[tool.mypy]`: `strict = true`, `plugins = ["pydantic.mypy"]`, `files` covering `src/`, `tests/` and `../scripts/`.
 - `[tool.coverage]`: `source = ["lieudit_pipeline"]`, `branch = true`, `fail_under = 90`.
-- `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `addopts = ["--strict-markers"]`, marker `live` declared ("calls real external services; the LLM ones need ANTHROPIC_API_KEY").
+- `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `addopts = ["--strict-markers"]`, marker `live` declared ("calls real external services").
 
 ### Site (`site/package.json`)
 
@@ -246,23 +251,24 @@ Requests send a descriptive `User-Agent` (`lieudit.heubes.io/<version> (+<reposi
 |---|---|
 | `lieudit fetch [--source ID]` | Download (section 4) into `data/raw/<source>/<YYYY-MM-DD>/`, update `data/raw/manifest.json` (AC-PIPE-01, AC-PIPE-02) |
 | `lieudit build` | Rebuild places, facts and eligibility in the work database from the latest raw files |
-| `lieudit write --lang fr\|en\|both (--district ID \| --limit N \| --all) [--dry-run] [--resume]` | Writing and verification (`writing-and-verification.md`) |
-| `lieudit review --lang fr\|en [--sample 50] [--seed N]` | Human review in the terminal, verdicts to `data/published/reviews/` |
-| `lieudit export` | Write `data/published/` (section 7) |
+| `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10) |
+| `lieudit review (--lang fr\|en [--sample 50] [--seed N] \| --memorial)` | Write the stories to review to a Markdown file in `data/work/runs/<run id>/` |
+| `lieudit review --record KEY --verdict ok\|error --interest N [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/` |
+| `lieudit export --district ID` | Add or replace a district in `data/published/` (section 7) |
 | `lieudit stats` | Report of FS-PIPE-6 |
-| `lieudit eval --writer N --verifier N [--model ID]` | Evaluation report (`writing-and-verification.md`, section 11) |
+| `lieudit eval --writer N --verifier N` | One step of an evaluation, then its report (`writing-and-verification.md`, section 11) |
 
-Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs go to stderr through `logging`, level `INFO`. The API key, request headers and full prompts are never logged.
+Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs go to stderr through `logging`, level `INFO`. Full prompts are never logged.
 
 ### Work database
 
-`data/work/lieudit.duckdb`, rebuilt from scratch by `build` except for the tables that cost money or time:
+`data/work/lieudit.duckdb`, rebuilt from scratch by `build` except for the tables that hold the work of the agents:
 
 | Table | Rebuilt by `build` | Content |
 |---|---|---|
 | `records` | yes | Normalized source records |
 | `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-12) |
-| `attempts`, `stories`, `batches` | no | LLM attempts, current stories with their status, submitted batches |
+| `attempts`, `stories`, `runs` | no | Attempts of the agents, current stories with their status, data runs with their district and current step |
 
 ### Facts
 
@@ -287,7 +293,7 @@ Wikidata only adds facts to places the other sources created (ADR-0028). Two set
 
 An item of the second set is attached to the current street that has its name (accents, case, punctuation and a final parenthesis such as "(Paris)" ignored) and whose footprint is within 100 m of its coordinates; when several have it, to the nearest. The distance sets apart the homonyms: the vanished rue de Reims of the 5th district is not the one of the 13th. Other items are dropped with the reason. The class keeps out the metro stations, which have street names too. In the proof of concept, 6,245 items were attached, and gave 482 residents to 346 streets.
 
-Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after; for a street, only when `paris-streets` gives no origin of the name), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
+Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition; for streets only), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after; for a street, only when `paris-streets` gives no origin of the name), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. P576 is not read for monuments: it can be the end of an institution, not of its building (the Institut du Radium, whose building was listed in 2025, "ended" in 1978). Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
 
 Constraints of the endpoint, met during the proof of concept:
 
@@ -306,17 +312,19 @@ Constraints of the endpoint, met during the proof of concept:
   date: 2027-03-02
 ```
 
-## 6. LLM client
+## 6. Story agents
 
-- `anthropic` SDK, Message Batches API: `client.messages.batches.create`, then polling of `processing_status` every 60 s until `ended`, then results streamed and stored in `attempts` by `custom_id` (`writing-and-verification.md`, section 10).
-- Structured output with JSON outputs (`output_config.format`, `type: "json_schema"`), parsed and validated with pydantic.
-- Models and parameters in `config.py`: writer and verifier models (provisionally `claude-sonnet-5-5` for both, Q6), `max_tokens` 1,024, prices per million input and output tokens for the dry-run estimate.
-- The API key is read from `ANTHROPIC_API_KEY` by the SDK. Its absence makes `write` fail at once with a clear message, before anything is submitted. `--dry-run` does not need it.
-- Errors per request (`errored`, `expired`, refusals) are stored with the attempt and counted by `stats`. They do not count as rejections: the request is submitted again in the next round.
+The pipeline calls no language model (ADR-0032). The steps and files of a run are in `writing-and-verification.md`, section 10; this section says how they are built.
+
+- **`llm/run.py`** holds the step logic: from the statuses in the work database and the files of `data/work/runs/<run id>/`, it decides what to collect and what to prepare. It is a pure function of that state, so it can run again at any time (AC-WRITE-17).
+- **Parsing**: output files are read with pydantic models, strictly. An unexpected key or a wrong type makes the story invalid; it never stops the run.
+- **Agent definitions**: `.claude/agents/story-writer.md` and `story-verifier.md` set `model` (full identifier, `claude-sonnet-5-5` for both, ADR-0032) and `tools: Read, Write` (AC-WRITE-18).
+- **Skill**: `.claude/skills/write-stories/SKILL.md` describes the loop to the conversation: run `lieudit write`, start one agent per batch printed, wait for them, run it again. It is started by the maintainer only, with a district.
+- No key is needed, and none is stored.
 
 ## 7. Export
 
-`lieudit export` writes the files of `data-model.md`, section 3:
+`lieudit export --district <id>` adds one district to the files of `data-model.md`, section 3, or replaces it, and leaves the others as they are (AC-PIPE-16):
 
 - reads the published places of the previous export and `slugs.json`, to keep slugs frozen (ADR-0019, AC-PIPE-10);
 - keeps only places that are eligible, not excluded, with a `verified` story in both languages (AC-WRITE-10);
@@ -347,7 +355,7 @@ Constraints of the endpoint, met during the proof of concept:
 | Tiles | `/data/tiles/<geohash6>.json` | |
 | Manifest | `/manifest.webmanifest` | `/en/manifest.webmanifest` |
 
-Path segments are in English in both languages. URLs end with a slash. The offline pages are `noindex` and absent from the sitemap.
+Path segments are in English in both languages. URLs end with a slash. The offline pages, and the pages of the districts without any published place, are `noindex` and absent from the sitemap.
 
 ### JavaScript per page
 
@@ -461,15 +469,15 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 | Suite | Location | Scope | Runs in CI |
 |---|---|---|---|
-| Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, writer requests, deterministic checks, verifier parsing, retries with the fake Anthropic client, review recording, export | yes |
-| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search, LLM on two synthetic places | no (ADR-0013) |
+| Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
+| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
 | End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (tiles answered by a blank image, geocoding by fixtures) and Playwright's geolocation and offline emulation | yes |
 
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
 - **Traceability**: each test cites the acceptance criteria it covers: pytest in the docstring of the module, class or function; Vitest and Playwright at the start of the test title (`test('AC-SITE-08: lists the nearest places', ...)`).
 - `scripts/check_traceability.py` (standard library only) reads the criteria and their tags from `functional-specifications.md`, the steps of `implementation-plan.md` with their checkbox and `Delivers` list, and the citations of `pipeline/tests/`, `site/src/` and `site/e2e/`. It fails when a criterion is delivered by no step or by several, a step delivers an unknown ID, a `[test]`, `[e2e]` or `[live]` criterion of a checked step is not cited, a test cites an unknown ID, or a `[retired]` criterion is delivered or cited.
-- Live tests are skipped, with the reason, when the network is unavailable, and the LLM ones when `ANTHROPIC_API_KEY` is not set. The LLM live test sends 8 requests at most (2 places, 2 languages, writer and verifier), synchronously, not as a batch.
+- Live tests are skipped, with the reason, when the network is unavailable. The agents have no automated test: the evaluation set measures them (`writing-and-verification.md`, section 11).
 
 ## 14. Continuous integration and deployment
 
@@ -499,7 +507,7 @@ Hosting: GitHub Pages, custom domain `lieudit.heubes.io` declared in the reposit
 | `cd pipeline && uv sync` | Install the pipeline |
 | `uv run lieudit <command>` | Run the pipeline (section 5) |
 | `uv run pytest -m "not live"` | Pipeline tests without network |
-| `uv run pytest -m live` | Live tests (network, and the API key for the LLM ones) |
+| `uv run pytest -m live` | Live tests (network) |
 | `uv run ruff check . && uv run ruff format --check . && uv run mypy` | Pipeline lint, format, types |
 | `cd site && npm ci` | Install the site |
 | `npm run dev` | Development server |

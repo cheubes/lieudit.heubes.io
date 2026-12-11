@@ -8,11 +8,11 @@ Explain how the stories are made, what they rest on and what they do not do, cre
 
 ## Sections
 
-1. **What Lieu-dit is**: the stories of places of Paris, written from public data, and the meaning of the name: a "lieu-dit" is a named place, and "le lieu dit" is what the place says. One paragraph.
+1. **What Lieu-dit is**: the stories of places of Paris, written from public data, and the meaning of the name: a "lieu-dit" is a named place, and "le lieu dit" is what the place says. One paragraph. Then the districts covered, from the published data, while some are missing (FS-SITE-10).
 2. **How the stories are written** (anchor `#method`, target of the `AiNote` link):
    - each story is written by an AI model (named, with its version) from the facts listed under it, and only from them;
    - each sentence cites its facts; an automatic check, then a second model, verify every sentence against them; a story that fails three times is not published;
-   - a sample of every run is reviewed by a person before publication, with the error rate accepted;
+   - a sample of every district is reviewed by a person before publication, with the error rate accepted, and every story of a memorial place;
    - errors remain possible: the facts under each story are the reference, and "Report an error" is the way to fix them.
 3. **Sources**: the table of `ATTRIBUTION.md` (name, publisher, license, link, retrieval date), generated at build time from `data/published/ATTRIBUTION.md`, plus the IGN map layers.
 4. **Licenses**: code and stories under CC0 1.0, places and facts under ODbL 1.0 (with the reason), map layers under their IGN license. Link to the repository and to `data/published/`.

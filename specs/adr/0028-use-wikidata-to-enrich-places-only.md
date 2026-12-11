@@ -24,6 +24,8 @@ The other options were rejected for these reasons:
 * The `site` places would need an allowlist to maintain and a way to tell outdoor works from those inside museums, for 87 places.
 * Without the streets, most of the persons Wikidata links to a place would be lost.
 
+For monuments, the end date (P576) is not read: in the pilot, it made a story say that a standing building had disappeared, since an item can describe an institution and its building together.
+
 ### Consequences
 
 * Good, because every place comes from an official dataset, with one kind and one marker less.

@@ -6,11 +6,11 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-Specified, not built yet. The design is in `specs/`, as drafts awaiting the proof of concept and approval (step 1 and 2 of the [implementation plan](specs/implementation-plan.md)).
+Specified, not built yet. The design is in `specs/`, as drafts. The proof of concept is done, and the specifications await approval (step 2 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 
-- **Pipeline** (`pipeline/`, Python): downloads open datasets (historic monuments, commemorative plaques, current and former street names of Paris, Wikidata), builds places and facts, writes one story per place in French and English with Claude, checks every sentence against its facts, and publishes the result to `data/published/` after a human review of a sample.
+- **Pipeline** (`pipeline/`, Python): downloads open datasets (historic monuments, commemorative plaques, current and former street names of Paris, Wikidata), builds places and facts, has one story per place written in French and English by Claude agents, from a Claude Code conversation, has every sentence checked against its facts by code and by a second agent, and publishes the result to `data/published/`, one district at a time, after a human review of a sample.
 - **Site** (`site/`, Astro): a static, bilingual site built from `data/published/`, with a map of Paris, an "Around me" mode, one page per place with its sources and historical maps, installable as a PWA and readable offline.
 
 The site never calls an AI model: everything it shows was written and verified beforehand, and is versioned in this repository.
