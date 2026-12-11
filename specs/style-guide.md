@@ -1,0 +1,159 @@
+# Style guide
+
+Status: draft
+
+## Direction
+
+An archive reading room, in daylight. Warm paper background, ink-dark text, a serif with character for names and headings, a sober sans-serif for reading on the move, one sealing-wax red for links and actions. The map stays quiet and grey so that the markers, and the stories, carry the color. The interface must read well outdoors, in sunlight, on a phone held in one hand: generous sizes, strong contrasts, large touch targets.
+
+Light theme only (dark theme out of scope, `functional-specifications.md`).
+
+## Colors
+
+Tokens declared in `site/src/styles/tokens.css`. Contrasts computed according to WCAG 2.2, on `--color-bg` unless stated otherwise.
+
+### Surfaces
+
+| Token | Value | Usage |
+|---|---|---|
+| `--color-bg` | `#F7F3EA` | Page background |
+| `--color-surface` | `#FFFDF8` | Cards, popups, "Around me" panel |
+| `--color-surface-sunken` | `#EDE6D6` | Facts list, search field, footer |
+| `--color-border` | `#D9CFBD` | Borders and separators, decorative only |
+| `--color-scrim` | `rgb(31 36 48 / 0.4)` | Behind the mobile bottom sheet when expanded |
+
+### Text
+
+| Token | Value | Contrast | Usage |
+|---|---|---|---|
+| `--color-text` | `#1F2430` | 14.0:1 (12.5:1 on `surface-sunken`) | Main text, headings |
+| `--color-text-muted` | `#5A6070` | 5.7:1 (5.1:1 on `surface-sunken`) | Secondary text, fact kinds, sources, distances |
+
+### Accents and states
+
+| Token | Value | Contrast | Usage |
+|---|---|---|---|
+| `--color-accent` | `#9A3412` | 6.6:1 (5.9:1 on `surface-sunken`) | Links, primary action, selected layer |
+| `--color-accent-hover` | `#7C2D12` | 8.5:1 | Hover and pressed state of links and actions |
+| `--color-on-accent` | `#FFFDF8` | 7.2:1 on `accent` | Text on an accent background |
+| `--color-focus` | `#1F5FBF` | 5.5:1 | Focus outline, distinct from the accent |
+| `--color-warning` | `#7A5200` | 6.2:1 | Offline notice, position messages |
+| `--color-success` | `#2F6B3F` | 5.8:1 | Confirmation |
+
+### Place kinds
+
+Used for markers, kind badges and the left rule of place cards. Each kind also has its own marker shape and icon, so color never carries the information alone (FS-SITE-8). Contrasts above 3:1 on `bg` and `surface` for graphical objects, and above 4.5:1 for text.
+
+| Token | Value | Contrast | Kind | Marker shape | Icon |
+|---|---|---|---|---|---|
+| `--color-kind-monument` | `#2C4A6E` | 8.2:1 | `monument` | Square | `landmark` |
+| `--color-kind-plaque` | `#9A3412` | 6.6:1 | `plaque` | Circle | `message-square-quote` |
+| `--color-kind-street` | `#3D6B4F` | 5.6:1 | `street` | Diamond | `signpost` |
+| `--color-kind-site` | `#6A4C93` | 6.2:1 | `site` | Triangle | `map-pin` |
+
+## Typography
+
+| Role | Font | Weight | Specifics |
+|---|---|---|---|
+| Place names, headings, logo, teaser | Fraunces (variable, optical size axis) | 500 to 700 | `font-optical-sizing: auto`, slight negative letter spacing on large sizes (`-0.01em`) |
+| Body, story, interface, facts | Public Sans (variable) | 400 to 600 | |
+| Distances, dates in lists | Public Sans | 600 | `font-variant-numeric: tabular-nums` |
+| Inscriptions quoted in facts | Fraunces | 400 italic | |
+
+Files: latin and latin-ext subsets of each, `woff2`, in `public/fonts/<family>/` with `OFL.txt`. Preloaded: Public Sans regular and Fraunces 600.
+
+Scale (`--font-size-*`): `xs` 0.8125rem, `sm` 0.875rem, `base` 1.0625rem, `lg` 1.25rem, `xl` 1.5rem, `2xl` 2rem, `3xl` 2.5rem. The base is slightly larger than 1rem for outdoor reading.
+
+- Line height: 1.6 for text, 1.2 for headings.
+- Line length of the story: 62 characters at most.
+- Place name (`h1`): `2xl` on mobile, `3xl` from 640 px. Teaser: Fraunces, `lg`, `--color-text`.
+
+## Spacing, grid and responsive
+
+- Spacing (`--space-*`), base 4 px: `1` 4px, `2` 8px, `3` 12px, `4` 16px, `5` 24px, `6` 32px, `7` 48px, `8` 64px.
+- Radii: `--radius-sm` 4px (badges), `--radius-md` 8px (buttons, fields), `--radius-lg` 14px (cards, bottom sheet).
+- Breakpoints: 640 px and 1024 px. Mobile first.
+- Container of text pages: 720 px at most. Home page: map full width.
+- Touch targets: 44 × 44 CSS px at least, including list items and layer buttons.
+- Safe areas respected with `env(safe-area-inset-*)`, in particular for the bottom sheet and the footer.
+
+## Components
+
+### Header
+
+Logo "Lieu-dit" in Fraunces 700 on the left (link to the home page of the language), language selector on the right (`FR` / `EN`, the current one marked with `aria-current`). Offline notice under the header when offline: `--color-warning` text with the `wifi-off` icon, "Hors ligne : contenus déjà consultés uniquement" / "Offline: only content you already opened".
+
+### Footer
+
+On `--color-surface-sunken`: links to "About" and "Mentions légales" / "Legal notice", data update date ("Données mises à jour le …" / "Data updated on …"), licenses (code and stories CC0, data ODbL).
+
+### Place card
+
+Used in map popups and in lists. Left rule of 4 px in the kind color. Kind badge (icon and label in the kind color), name in Fraunces `lg`, teaser in `sm`, then the distance and direction in "Around me" lists. The whole card is a link to the place page.
+
+### Kind badge and theme badge
+
+Kind badge: icon and label, kind color text on `--color-surface`. Theme badge: `--color-text-muted` text on `--color-surface-sunken`, `--radius-sm`, not a link in V1.
+
+### Automatic writing note (`AiNote`)
+
+Under the story, before the facts: `sparkles` icon in `--color-text-muted`, `sm` text: "Texte rédigé automatiquement à partir des faits ci-dessous, puis vérifié phrase par phrase. Comment ?" / "Text written automatically from the facts below, then checked sentence by sentence. How?" The last word links to the method section of the "About" page.
+
+### Facts list (`FactList`)
+
+On `--color-surface-sunken`, `--radius-lg`. A `<dl>`: fact kind label in `xs` uppercase spaced `--color-text-muted`, then the fact text in `base`, then the source name as a link in `sm`, with the `external-link` icon. Inscriptions in Fraunces italic between quotation marks.
+
+### "Around me" button and panel
+
+- Button: primary action, `--color-accent` background, `--color-on-accent` text, `locate` icon, "Autour de moi" / "Around me". When active: `locate-fixed` icon, "Arrêter" / "Stop".
+- Panel: on mobile, a bottom sheet over the map with three heights (peek showing the count and first result, half, full), draggable and operable with a button; from 1024 px, a side panel on the left of the map.
+- List items: place card with the distance ("120 m") and an arrow icon (`navigation-2`) rotated by the bearing, plus the cardinal direction in text.
+
+### Search field
+
+Full width on mobile, `--color-surface-sunken`, `search` icon, placeholder "Une adresse à Paris" / "An address in Paris". Suggestions in a listbox under the field, on `--color-surface`.
+
+### Historical layer control
+
+Under the place page map: a row of radio buttons styled as a segmented control, each with the layer name and dates on two lines ("Aujourd'hui", "1950–1965", "1820–1866"). The selected one has `--color-accent` background and `--color-on-accent` text.
+
+### Measurement opt-out switch
+
+On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its label on the left, 44 px tall, track in `--color-border` when off and `--color-accent` when on, thumb in `--color-surface`. Its label states the current state in text ("Tes visites ne sont pas comptées sur ce navigateur." / "Your visits are not counted on this browser.").
+
+### Buttons and links
+
+- Primary: `--color-accent` background, `--color-on-accent` text, `--radius-md`, Public Sans 600.
+- Secondary: `--color-surface` background, `--color-text` text, 1 px `--color-border` border.
+- Links: `--color-accent`, underlined, `text-underline-offset: 0.2em`.
+
+## Map
+
+- Base map: grey or light variant of Plan IGN (Q5), with paint overrides: water `#D6DEE3`, parks `#E3E6D3`, buildings `#E8E2D4`, labels `#5A6070`. These are the only color values outside the token list, declared in `src/map/map.ts` and listed here.
+- District markers: circle with the count, `--color-surface` fill, `--color-text` count, 2 px `--color-text` stroke. Size grows with the count.
+- Place markers: shape and color of the kind, white 1.5 px stroke, 18 px, 22 px when selected.
+- Reader's position: `--color-focus` dot with a pale halo of the accuracy radius.
+- Popups: place card on `--color-surface`, `--radius-lg`, soft shadow.
+- Historical layers: displayed at full opacity, attribution in the language of the page.
+
+## Iconography
+
+Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `map-pin`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`. Default size 20 px, stroke 2, `currentColor`.
+
+## Focus
+
+`outline: 3px solid var(--color-focus)`, `outline-offset: 2px`, on every focusable element, `:focus-visible` only. Never removed.
+
+## Motion
+
+| Token | Value | Usage |
+|---|---|---|
+| `--duration-fast` | 120 ms | Hovers, state changes |
+| `--duration-base` | 220 ms | Bottom sheet, popups |
+| `--ease-out` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Appearances |
+
+With `prefers-reduced-motion: reduce`: no map fly animations (jumps instead), bottom sheet without transition, arrow rotation without transition.
+
+## Favicon and PWA icons
+
+A capital "L" in Fraunces 700, `--color-accent` on `--color-bg`, with a small red-wax dot. `favicon.svg`, then `favicon.ico`, `apple-touch-icon.png` and the PWA icons generated from it, as in play.heubes.io. The maskable icon keeps the letter inside the safe zone.

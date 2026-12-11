@@ -1,0 +1,37 @@
+# Place page
+
+Status: draft
+
+## Goal
+
+Tell the story of one place, show exactly what it rests on, and lead to the next place. It is the page most readers land on from a search engine: complete without JavaScript (AC-SITE-21), fast (AC-SITE-22), with one clear answer above the fold.
+
+## Content and structure
+
+1. Shared header and footer.
+2. Breadcrumb: "Paris" (home) › district (district page).
+3. Kind badge, then the place name (`h1`), then the address.
+4. Teaser, in Fraunces (`style-guide.md`).
+5. Story body.
+6. Theme badges, if any.
+7. Automatic writing note (`AiNote`, FS-CONTENT-4).
+8. "Sources" (`h2`): the facts list (`FactList`), ordered by fact kind in the order of `data-model.md`, then by source order. Each fact shows its kind, its text and its source link. A geocoded place adds a line: "Position calculée à partir de l'adresse" / "Position computed from the address".
+9. "Hier et aujourd'hui" / "Then and now" (`h2`): the map centered on the place with the historical layer control (FS-SITE-5). Loaded when it comes into view; without JavaScript, a text says the map needs JavaScript and links to the place on the home page map.
+10. "À proximité" / "Nearby" (`h2`): the five nearest places, as place cards with their distance.
+11. "Signaler une erreur" / "Report an error" link (`flag` icon), to the GitHub issue form `story-error.yml` prefilled with the place ID, the language and the page URL (FS-CONTENT-5).
+12. "Données mises à jour le {date}" / "Data updated on {date}", from `meta.json`.
+
+## Rules
+
+- The facts are displayed as published, in French on both language versions; on English pages, the fact kind labels are in English and a line under the "Sources" heading says "Sources are quoted in French, as published." 
+- The story is rendered as plain paragraphs: no Markdown, no HTML from the data.
+- Source links open in a new tab and say so to screen readers, as in play.heubes.io.
+
+## States
+
+- **Map unreachable**: the "Then and now" section shows "La carte ne peut pas s'afficher." / "The map cannot be displayed." The rest of the page is unaffected.
+- **Offline, page cached**: full page from the cache, offline notice in the header; the map shows the tiles already cached.
+
+## Responsive
+
+One column, 720 px at most. From 1024 px, the map of "Then and now" spans the column width at a 3:2 ratio; on mobile, 4:3.

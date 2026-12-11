@@ -1,0 +1,27 @@
+# "About" page
+
+Status: draft
+
+## Goal
+
+Explain how the stories are made, what they rest on and what they do not do, credit every source, and state what the site does with the reader's data. Content in `site/src/content/pages/about.fr.md` and `about.en.md`, Markdown.
+
+## Sections
+
+1. **What Lieu-dit is**: the stories of places of Paris, written from public data, and the meaning of the name: a "lieu-dit" is a named place, and "le lieu dit" is what the place says. One paragraph.
+2. **How the stories are written** (anchor `#method`, target of the `AiNote` link):
+   - each story is written by an AI model (named, with its version) from the facts listed under it, and only from them;
+   - each sentence cites its facts; an automatic check, then a second model, verify every sentence against them; a story that fails three times is not published;
+   - a sample of every run is reviewed by a person before publication, with the error rate accepted;
+   - errors remain possible: the facts under each story are the reference, and "Report an error" is the way to fix them.
+3. **Sources**: the table of `ATTRIBUTION.md` (name, publisher, license, link, retrieval date), generated at build time from `data/published/ATTRIBUTION.md`, plus the IGN map layers.
+4. **Licenses**: code and stories under CC0 1.0, places and facts under ODbL 1.0 (with the reason), map layers under their IGN license. Link to the repository and to `data/published/`.
+5. **Privacy**: no cookie, no advertising; the position stays on the device; the address search and the map tiles go to the IGN Géoplateforme (`data.geopf.fr`), which receives the text typed and the map area displayed (FS-SITE-7). Once audience measurement is enabled: what is measured and what is not, why, the service and its host, the retention, and the control "Ne pas compter mes visites sur ce navigateur" / "Don't count my visits on this browser", a switch showing its current state (FS-SITE-9).
+6. **Report an error or ask for a removal**: the issue form, and the removal policy of FS-CONTENT-5. Contact per Q9.
+7. **Legal notice**: a link to the legal notice page.
+8. **Credits**: fonts (Fraunces, Public Sans, SIL OFL), icons (Lucide, ISC), map library (MapLibre GL JS, BSD-3-Clause).
+
+## Rules
+
+- The Markdown files are written by hand, in both languages, with the same sections. The sources table is the only generated part.
+- External links open in a new tab, announced to screen readers.

@@ -1,0 +1,501 @@
+# Technical specifications
+
+Status: draft. Implements [functional-specifications.md](functional-specifications.md), with the entities of [data-model.md](data-model.md) and the LLM contract of [writing-and-verification.md](writing-and-verification.md).
+
+## 1. Stack
+
+One repository, two parts (ADR-0005): a Python pipeline that runs on the maintainer's machine, and a static site built in CI.
+
+### Pipeline
+
+| Concern | Choice |
+|---|---|
+| Language | Python 3.14 (`requires-python = ">=3.14"`, pinned by `pipeline/.python-version`) |
+| Project and environment management | uv, installed with Homebrew. uv installs Python itself |
+| Build backend | `uv_build` |
+| HTTP client | `httpx2` (sync) |
+| Work database and spatial operations | `duckdb`, with its `spatial` extension |
+| Data models | `pydantic` v2 |
+| LLM | `anthropic` (official Python SDK), Message Batches API (ADR-0008) |
+| Exclusions file | `pyyaml` |
+| CLI | `argparse` (standard library) |
+| Tests | `pytest`, `httpx2.MockTransport`, a fake Anthropic client (`tests/fakes.py`) |
+| Lint and format | `ruff` |
+| Type checking | `mypy`, strict mode, with the pydantic plugin |
+
+Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `anthropic`, `pyyaml`. Development dependencies (`dev` group, PEP 735): `pytest`, `coverage`, `ruff`, `mypy`, `types-pyyaml`.
+
+### Site
+
+| Concern | Choice |
+|---|---|
+| Site generation | Astro, pure static output (`output: 'static'`), no server adapter |
+| Language | TypeScript, strict mode, `noUncheckedIndexedAccess` |
+| CSS | Native CSS with custom properties, tokens declared once in `src/styles/tokens.css` (`style-guide.md`). Scoped styles of Astro components. No UI framework, no Tailwind |
+| Map | MapLibre GL JS (ADR-0012), loaded only on the home and place pages |
+| Service worker | Hand-written in TypeScript, bundled with esbuild after `astro build` (ADR-0016) |
+| Fonts | Fraunces and Public Sans, `woff2` files hosted by the site with their license (SIL OFL), `font-display: swap` (`style-guide.md`) |
+| Icons | Lucide SVG files copied one by one into `src/icons/`, with their license (ISC), rendered by `Icon.astro`. No icon package |
+| Markdown | `@astrojs/markdown-satteri` with the external links plugin of play.heubes.io, for the "About" pages |
+| Tests | Vitest (unit), Playwright with Chromium (end to end) |
+
+npm dependencies, exact versions, `package-lock.json` committed:
+
+| Package | Type | Role |
+|---|---|---|
+| `astro` | dependency | Site generation |
+| `@astrojs/markdown-satteri` | dependency | Markdown plugins (same version as the one `astro` requires) |
+| `maplibre-gl` | dependency | Map rendering |
+| `typescript` | dev | Typing |
+| `@astrojs/check` | dev | Type checking of `.astro` and `.ts` files |
+| `esbuild` | dev | Service worker bundle |
+| `vitest` | dev | Unit tests |
+| `@playwright/test` | dev | End-to-end tests |
+| `@types/node` | dev | Types of the build scripts, major version aligned with the minimum Node version |
+
+Versions: the latest stable version of each package at the "Repository scaffold" step, provided they are compatible with each other. Any other dependency is discussed first, recorded in an ADR and listed here.
+
+### Not used
+
+- No backend, no database at runtime, no serverless function.
+- No LLM call from the site (ADR-0004).
+- No cookie, no advertising, no tag manager. The only external hosts at runtime are the IGN Géoplateforme (ADR-0011) and, after step 17 of the plan, the audience measurement service (section 10, ADR-0021).
+- No UI framework.
+
+## 2. Repository layout
+
+```
+.github/
+    dependabot.yml
+    ISSUE_TEMPLATE/
+        story-error.yml       # "Report an error" form, prefilled from place pages
+        bug-report.yml
+        config.yml
+    pull_request_template.md
+    workflows/
+        ci.yml
+.gitignore                    # data/raw/, data/work/, site/dist/, node_modules/, .venv/
+CLAUDE.md
+LICENSE                       # CC0 1.0, code and stories (ADR-0009)
+README.md
+scripts/
+    check.sh                  # every local check, in the order of CI, plus live tests
+    check_traceability.py
+specs/
+    functional-specifications.md
+    data-model.md
+    writing-and-verification.md
+    technical-specifications.md
+    style-guide.md
+    implementation-plan.md
+    pages/
+    adr/
+data/
+    raw/                      # downloads and manifest (not committed)
+    work/                     # lieudit.duckdb (not committed)
+    published/                # committed, input of the site (data-model.md, section 3)
+    eval/                     # committed, evaluation set, annotations and reports
+pipeline/
+    pyproject.toml
+    uv.lock
+    .python-version
+    src/lieudit_pipeline/
+        __init__.py
+        __main__.py           # python -m lieudit_pipeline
+        cli.py                # fetch, build, write, review, export, stats
+        config.py             # paths, thresholds, models, prices, prompt versions, user agent
+        models.py             # pydantic models: Source, Place, Fact, Story, District, PlaceSummary
+        db.py                 # work database schema and access
+        fetch.py              # downloads and manifest
+        sources/
+            base.py           # adapter protocol
+            merimee.py
+            paris_plaques.py
+            paris_streets.py  # current and former names
+            paris_districts.py
+            wikidata.py
+            wikidata.sparql
+        build/
+            normalize.py      # source records to places and facts
+            templates.py      # French templates of structured facts
+            sentences.py      # sentence splitting of free text
+            geocode.py        # batch geocoding and its cache
+            resolve.py        # merging of records describing the same place
+            districts.py      # point in polygon
+            eligibility.py
+        llm/
+            client.py         # batches: submit, poll, results, resume
+            writer.py         # writer requests and parsing
+            checks.py         # deterministic checks
+            verifier.py       # verifier requests and parsing
+            prompts.py        # prompt loading and versions
+        prompts/              # writing-and-verification.md, section 9
+        review.py
+        eval.py
+        export.py
+        stats.py
+    tests/
+        conftest.py
+        fakes.py              # fake HTTP transport, fake Anthropic client
+        fixtures/             # synthetic source extracts and LLM outputs
+        unit/
+        live/
+site/
+    package.json
+    package-lock.json
+    astro.config.mjs
+    tsconfig.json
+    playwright.config.ts
+    e2e/                      # *.e2e.ts
+    public/
+        robots.txt
+        og-image.png
+        favicon.svg, favicon.ico, apple-touch-icon.png
+        icons/                # PWA icons 192, 512, maskable 512
+        fonts/<family>/*.woff2, OFL.txt
+    scripts/
+        build-sw.ts           # bundles the service worker and its precache list
+    src/
+        content.config.ts     # loader of data/published/
+        content/
+            content.test.ts   # cross-file validation (AC-SITE-01)
+            pages/about.fr.md, about.en.md
+        i18n/fr.json, en.json, index.ts
+        icons/*.svg, LICENSE
+        styles/tokens.css, global.css
+        layouts/BaseLayout.astro
+        components/           # Header, Footer, LanguageSelector, Icon, PlaceCard, FactList, KindBadge, ThemeBadge, AiNote, NearbyList
+        views/                # HomePage, PlacePage, DistrictPage, AboutPage, OfflinePage
+        pages/
+            index.astro, about.astro, offline.astro
+            places/[slug].astro
+            districts/[id].astro
+            en/index.astro, en/about.astro, en/offline.astro
+            en/places/[slug].astro
+            en/districts/[id].astro
+            404.astro
+            data/districts.json.ts
+            data/tiles/[cell].json.ts
+            sitemap.xml.ts
+            manifest.webmanifest.ts, en/manifest.webmanifest.ts
+        lib/
+            geo.ts            # distance, bearing, nearest (pure)
+            geohash.ts        # encode, neighbors (pure)
+            nearby.ts         # nearest places at build time (pure)
+            slugs.ts
+        map/
+            map.ts            # MapLibre setup, style, attribution
+            markers.ts        # district and place markers
+            tiles.ts          # tile loading for the visible area
+            around-me.ts      # geolocation, list, follow mode
+            search.ts         # address suggestions
+            history.ts        # historical layers control
+        sw/
+            service-worker.ts
+```
+
+The pages in `src/pages/` only pass the language to the views in `src/views/`, as in play.heubes.io.
+
+## 3. Project configuration
+
+### Pipeline (`pipeline/pyproject.toml`)
+
+Same configuration as qobuz-mcp:
+
+- `[build-system]`: `uv_build`. `[project.scripts]`: `lieudit = "lieudit_pipeline.cli:main"`. `license = "CC0-1.0"`.
+- `[tool.uv]`: `required-version` set at scaffold time to the current uv minor version.
+- `[tool.ruff]`: `line-length = 100`, rule sets `E`, `W`, `F`, `I`, `N`, `UP`, `B`, `SIM`, `RUF`.
+- `[tool.mypy]`: `strict = true`, `plugins = ["pydantic.mypy"]`, `files` covering `src/`, `tests/` and `../scripts/`.
+- `[tool.coverage]`: `source = ["lieudit_pipeline"]`, `branch = true`, `fail_under = 90`.
+- `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `addopts = ["--strict-markers"]`, marker `live` declared ("calls real external services; the LLM ones need ANTHROPIC_API_KEY").
+
+### Site (`site/package.json`)
+
+Scripts: `dev`, `check` (`astro check`), `test` (`vitest run`), `build` (`astro build && node scripts/build-sw.ts`), `preview`, `test:e2e` (`playwright test`).
+
+`astro.config.mjs`: `site` set to the production URL, `output: 'static'`, `trailingSlash: 'always'`, `i18n` with `defaultLocale: 'fr'`, `locales: ['fr', 'en']`, `routing.prefixDefaultLocale: false` (ADR-0010), Markdown plugins.
+
+## 4. Sources
+
+Every source is downloaded as a full export (FS-PIPE-1). Endpoints and fields are confirmed by the proof of concept (Q2, Q3), which fills the last column.
+
+| ID | Dataset | Publisher | Access | Format | Gives |
+|---|---|---|---|---|---|
+| `merimee` | Immeubles protégés au titre des Monuments historiques | Ministère de la Culture | Opendatasoft export of `data.culture.gouv.fr`, filtered on Paris (INSEE code 75056 and arrondissement codes 75101 to 75120) | CSV | `monument` places: reference, name, address, coordinates, century and dates, authors, protection, historical note, description |
+| `paris-plaques` | Plaques commémoratives | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV with geometry | `plaque` places: inscription, subject, address, coordinates, date |
+| `paris-streets` | Dénominations des emprises des voies actuelles | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `street` places: code, name, footprint, naming date, origin of the name, history |
+| `paris-streets-former` | Dénominations caduques des voies | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV or GeoJSON | `former-name` facts linked to current streets, and vanished streets if they have geometries (Q2) |
+| `paris-districts` | Arrondissements | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | District polygons and names |
+| `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org`, two queries (section 5, "Wikidata") | SPARQL JSON results | Enrichment of monuments (P380), `site` places |
+
+Adapters (`sources/*.py`) share one protocol: `download(client, dest) -> ManifestEntry` and `records(path) -> Iterator[SourceRecord]`. A `SourceRecord` holds the source ID, the record ID, the raw fields the adapter reads, and nothing else.
+
+Requests send a descriptive `User-Agent` (`lieudit.heubes.io/<version> (+<repository URL>)`), as Wikimedia requires. Timeout: 120 s for exports. No retry inside a run: a failed download fails `fetch` for that source (AC-PIPE-02).
+
+## 5. Pipeline
+
+### Commands
+
+| Command | Behavior |
+|---|---|
+| `lieudit fetch [--source ID]` | Download (section 4) into `data/raw/<source>/<YYYY-MM-DD>/`, update `data/raw/manifest.json` (AC-PIPE-01, AC-PIPE-02) |
+| `lieudit build` | Rebuild places, facts and eligibility in the work database from the latest raw files |
+| `lieudit write --lang fr\|en\|both (--district ID \| --limit N \| --all) [--dry-run] [--resume]` | Writing and verification (`writing-and-verification.md`) |
+| `lieudit review --lang fr\|en [--sample 50] [--seed N]` | Human review in the terminal, verdicts to `data/published/reviews/` |
+| `lieudit export` | Write `data/published/` (section 7) |
+| `lieudit stats` | Report of FS-PIPE-6 |
+| `lieudit eval --writer N --verifier N [--model ID]` | Evaluation report (`writing-and-verification.md`, section 11) |
+
+Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs go to stderr through `logging`, level `INFO`. The API key, request headers and full prompts are never logged.
+
+### Work database
+
+`data/work/lieudit.duckdb`, rebuilt from scratch by `build` except for the tables that cost money or time:
+
+| Table | Rebuilt by `build` | Content |
+|---|---|---|
+| `records` | yes | Normalized source records |
+| `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-05, AC-PIPE-12) |
+| `geocoding` | no | Cache: address string, result, score, date |
+| `attempts`, `stories`, `batches` | no | LLM attempts, current stories with their status, submitted batches |
+
+### Facts
+
+- Free-text fields (historical notes, descriptions, origins of names) are split into sentences (`build/sentences.py`): a split happens after `.`, `!`, `?` or `…` followed by a space and an uppercase letter, a digit or an opening quotation mark, except after a known abbreviation (`J.-C.`, `av.`, `apr.`, `St.`, `Ste.`, `M.`, `Mme`, `Mgr`, `cf.`, `n°`, `env.`, `vol.`, `p.`) or a single capital initial (AC-PIPE-06).
+- Structured values become text through one French template per field or property (`build/templates.py`): `"Architecte : {label}"`, `"Classé monument historique le {date}"`, `"Démoli en {year}"`. Templates are code, reviewed like code, and never produced by the LLM.
+- Mérimée fields holding several values (authors, centuries) give one fact per value.
+- Dates are parsed into ISO 8601 or EDTF when the field is a date, a year or a century (`XVe siècle` gives `14XX`).
+
+### Places
+
+- **Coordinates**: from the source when present. Otherwise, the address is geocoded (below). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
+- **Streets**: the point is `ST_PointOnSurface` of the street's footprint, so it lies on the street. Its address is the street name.
+- **Districts**: `ST_Contains` of the district polygons from `paris-districts`.
+- **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
+
+### Geocoding
+
+- Géoplateforme geocoding service, batch CSV endpoint of `data.geopf.fr/geocodage` (the former `api-adresse.data.gouv.fr` was decommissioned in January 2026). Exact endpoint and parameters confirmed by the proof of concept (Q2).
+- One batch request per `build` for all addresses missing from the cache, restricted to Paris (citycode filter).
+- Accepted when the score is at least 0.8 and the result type is `housenumber` or `street`. Otherwise the record is dropped with the reason (AC-PIPE-05).
+
+### Wikidata
+
+Two queries, kept in `sources/wikidata.sparql`:
+
+1. Items located in Paris (`wdt:P131*` Q90) carrying a Mérimée reference (P380), with the properties below.
+2. Items located in Paris, with coordinates (P625), instance of a class of the allowlist (Q3) and a French label, without P380.
+
+Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
+
+### Eligibility and exclusions
+
+`build/eligibility.py` applies "Eligibility" in `writing-and-verification.md`. `data/published/exclusions.yml` is read by `build`, `write` and `export` (AC-PIPE-08):
+
+```yaml
+- place_id: plaque-1234
+  reason: "Request from a person concerned"
+  date: 2027-03-02
+```
+
+## 6. LLM client
+
+- `anthropic` SDK, Message Batches API: `client.messages.batches.create`, then polling of `processing_status` every 60 s until `ended`, then results streamed and stored in `attempts` by `custom_id` (`writing-and-verification.md`, section 10).
+- Structured output with JSON outputs (`output_config.format`, `type: "json_schema"`), parsed and validated with pydantic.
+- Models and parameters in `config.py`: writer and verifier models (provisionally `claude-sonnet-5-5` for both, Q6), `max_tokens` 1,024, prices per million input and output tokens for the dry-run estimate.
+- The API key is read from `ANTHROPIC_API_KEY` by the SDK. Its absence makes `write` fail at once with a clear message, before anything is submitted. `--dry-run` does not need it.
+- Errors per request (`errored`, `expired`, refusals) are stored with the attempt and counted by `stats`. They do not count as rejections: the request is submitted again in the next round.
+
+## 7. Export
+
+`lieudit export` writes the files of `data-model.md`, section 3:
+
+- reads the published places of the previous export and `slugs.json`, to keep slugs frozen (ADR-0019, AC-PIPE-10);
+- keeps only places that are eligible, not excluded, with a `verified` story in both languages (AC-WRITE-10);
+- writes each file sorted, with sorted keys and a final newline (AC-PIPE-09);
+- writes `ATTRIBUTION.md` from the manifest and the sources used by published facts, and `LICENSE-DATA.md` (AC-PIPE-11);
+- writes `meta.json` with the update date: the date of the most recent `retrieved_at` among published facts, so that an export without new data gives the same file.
+
+## 8. Site
+
+### Content loading
+
+- `src/content.config.ts` defines a `places` collection with a custom loader that reads `../data/published/places.jsonl`, `facts.jsonl` and `stories.jsonl`, joins them by place ID, and validates each entry with a Zod schema mirroring `data-model.md` (AC-SITE-01). A `districts` collection reads `districts.json`.
+- `src/content/content.test.ts` checks the cross-file rules of `data-model.md`, section 7, that a schema cannot express (unique slugs, slugs matching `slugs.json`, translation keys).
+- The five nearest places of each place are computed once per build (`lib/nearby.ts`), with places bucketed by geohash cell so that only the cell and its neighbors are compared.
+
+### Routes
+
+| Page | French | English |
+|---|---|---|
+| Home | `/` | `/en/` |
+| Place | `/places/<slug>/` | `/en/places/<slug>/` |
+| District | `/districts/<district id>/` | `/en/districts/<district id>/` |
+| About | `/about/` | `/en/about/` |
+| Legal notice | `/legal/` | `/en/legal/` |
+| Offline fallback | `/offline/` | `/en/offline/` |
+| 404 | Any unknown URL (`404.html`), in French | |
+| Districts data | `/data/districts.json` | |
+| Tiles | `/data/tiles/<geohash6>.json` | |
+| Manifest | `/manifest.webmanifest` | `/en/manifest.webmanifest` |
+
+Path segments are in English in both languages, as in play.heubes.io. URLs end with a slash. The offline pages are `noindex` and absent from the sitemap.
+
+### JavaScript per page
+
+- Place, district, About and 404 pages are complete without JavaScript (AC-SITE-21). The place page loads the map script only when its historical map comes into view (`IntersectionObserver`).
+- The home page loads MapLibre and `src/map/` modules. The list of districts is plain HTML under the map.
+- Every page registers the service worker.
+
+### Map
+
+- **Base map**: Plan IGN vector tiles of the Géoplateforme, with a style variant chosen at Q5 (a grey or light variant), its glyphs and sprites from the same host. The style is loaded as is, then a few paint properties are overridden from the tokens (`style-guide.md`, "Map").
+- **Markers**: MapLibre layers fed by GeoJSON sources, not DOM markers, so that thousands of points stay fluid. Below zoom 15, the `districts` source (one circle per district with its count). From zoom 15, the `places` source, filled from the tiles of the visible area.
+- **Tiles** (ADR-0015): `map/tiles.ts` computes the geohash cells of precision 6 covering the visible area (`lib/geohash.ts`), fetches the missing ones, keeps them in memory for the visit, and rebuilds the `places` source. Empty cells have no file: a 404 counts as an empty cell.
+- **Cards**: a click or a tap on a place marker opens a popup with `PlaceCard` content. Keyboard access to places goes through the "Around me" list, not the map (FS-SITE-8).
+- **Attribution**: IGN attribution always visible, in the language of the page.
+
+### Around me
+
+- `navigator.geolocation.watchPosition` with `enableHighAccuracy: true`, started only by the button (ADR-0017). `clearWatch` on stop, on `visibilitychange` to hidden and on `pagehide`.
+- On each position: load the cell of the position and its 8 neighbors, compute distances and initial bearings (`lib/geo.ts`, haversine), keep places within 500 m, sort, keep 20. The list re-renders only when its content or a distance changes by 10 m or more.
+- Direction: an arrow rotated by the bearing, with the cardinal direction in text ("nord-est", "north-east"). When the device gives a heading (`DeviceOrientationEvent`, after permission on iOS), the arrow is relative to it; otherwise it is relative to north, and says so.
+- Outside the Paris bounding box: message and Paris view (FS-SITE-3).
+- The position lives in a module variable only. It is never written to storage, to the URL, or to a request (AC-SITE-16).
+
+### Address search
+
+- `map/search.ts` queries the Géoplateforme autocompletion or geocoding endpoint (Q8) after 3 characters, with a 250 ms debounce, restricted to Paris, 5 suggestions, as an accessible combobox (ARIA 1.2 pattern).
+- Picking a suggestion runs the "Around me" list from that point, without geolocation.
+
+### Historical maps
+
+- `map/history.ts` adds, on the place page map, one raster source per layer, from the Géoplateforme WMTS in the `PM` tile matrix set: today (Plan IGN), aerial photographs 1950–1965 (`ORTHOIMAGERY.ORTHOPHOTOS.1950-1965`), État-major map 1820–1866 (identifier to confirm, Q5).
+- The control is a group of radio buttons (one per layer, with its name and dates), not a slider: it is operable with arrow keys and readable by screen readers (AC-SITE-14). The chosen layer is remembered in `lieudit:settings` (`data-model.md`, section 6).
+- The map of the place page is static-looking: zoom 17, centered on the place, one marker, zoom buttons, no rotation.
+
+### Service worker
+
+`src/sw/service-worker.ts`, bundled by `scripts/build-sw.ts` into `dist/sw.js` with the precache list of the build (ADR-0016). Cache names carry the build ID; `activate` deletes the caches of other builds.
+
+| Requests | Strategy |
+|---|---|
+| Precache: `/`, `/en/`, `/offline/`, `/en/offline/`, hashed CSS and JS of the shell, fonts, icons, `/data/districts.json`, manifests | Cache at install |
+| Hashed assets (`/_astro/*`) | Cache first |
+| HTML pages | Network first with a 3 s timeout, then cache, then the offline page of the language |
+| `/data/tiles/*` | Stale while revalidate |
+| Géoplateforme map tiles, styles, glyphs, sprites | Cache first, in a separate cache trimmed to its 2,000 oldest entries on each write |
+| Géoplateforme geocoding and autocompletion | Never cached, never handled: network only |
+
+An offline notice appears in the header when `navigator.onLine` is false or a page comes from the cache fallback (AC-SITE-17).
+
+### Web app manifest
+
+One per language: `name`, `short_name`, `description`, `lang`, `start_url` (`/` or `/en/`), `scope`, `display: "standalone"`, `background_color` and `theme_color` from the tokens, icons 192 and 512 px, and a maskable 512 px icon (AC-SITE-18).
+
+### Audience measurement
+
+After step 17 of the implementation plan (FS-SITE-9, ADR-0021):
+
+- **Service**: Plausible Analytics, cloud offer, hosted in the EU, without cookie. Its script is loaded with `defer` from its host by `BaseLayout`, only when the build variable `PUBLIC_ANALYTICS_DOMAIN` is set (AC-SITE-25). CI builds for e2e tests leave it unset, except in the dedicated scenarios, which mock the host.
+- **Page views**: the path only. The script's options strip the query string and the fragment.
+- **Events**: sent by a small module, `src/lib/analytics.ts`, which exposes one function per event of FS-SITE-9, with fixed names (`around-me`, `address-search`, `layer-change` with the property `layer`, `report-error`, `offline-page`) and no other property. No function accepts a free value (AC-SITE-23).
+- **Opt-out**: the control of the "About" page sets the service's own exclusion flag in `localStorage` (`plausible_ignore`), read by the script before sending anything (AC-SITE-24).
+- **Service worker**: requests to the measurement host are never cached and never retried; offline events are lost.
+- **Configuration of the service** (AC-SITE-27): retention set to 25 months at most, no public dashboard, no shared links, no import of other data. The settings are recorded in `README.md`.
+
+### Search monitoring
+
+Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records on the domain, not by a tag in the pages. The sitemap index is submitted to both (AC-SITE-26).
+
+## 9. SEO
+
+- `<title>`: `<place name>, <district> | Lieu-dit` on place pages; `<page title> | Lieu-dit` elsewhere.
+- Meta description: the teaser on place pages, a dedicated text elsewhere (`src/i18n/`).
+- `<link rel="canonical">`, `<link rel="alternate" hreflang>` for `fr`, `en` and `x-default` (French) (AC-SITE-03).
+- Open Graph and Twitter Card tags as in play.heubes.io, with the generic share image on every page until place photos exist.
+- Structured data on place pages: JSON-LD `Place` (or `LandmarksOrHistoricalBuildings` for monuments) with name, address, geo coordinates, and `isBasedOn` pointing to the source records.
+- `sitemap.xml` generated by an endpoint, split into a sitemap index and files of 10,000 URLs at most, referenced by `robots.txt` (AC-SITE-04).
+- 404 and offline pages: `noindex`.
+
+## 10. External services at runtime
+
+| Host | Used for | Data sent |
+|---|---|---|
+| `data.geopf.fr` | Vector and raster map tiles, map style, glyphs, sprites, address suggestions | Tile coordinates of the visible area; the text typed in the search field |
+| `plausible.io` | Audience measurement, after step 17 (FS-SITE-9) | Page path, referrer, user agent and IP address, which the service uses to count visits without storing them; the events of FS-SITE-9 |
+
+No other host (AC-SITE-15). The exact paths are fixed by the proof of concept (Q5, Q8). The "About" page lists this host and what it receives (FS-SITE-7).
+
+## 11. Accessibility
+
+- WCAG 2.2 AA (FS-SITE-8). Keyboard navigation everywhere, visible focus (`style-guide.md`), skip link, correct `lang`.
+- The map container has an accessible name and a description pointing to the "Around me" list and the district list, which carry the same content.
+- The "Around me" list is an ordered list in an `aria-live="polite"` region that announces only the first result and the count when they change, not every distance update.
+- Facts lists are description lists (`<dl>`): kind, then text and source.
+
+## 12. Performance
+
+- Place page: no JavaScript before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
+- Home page: MapLibre loaded with the page, but the district list and the "Around me" button are usable before the map is ready.
+- A tile file stays under 60 kB uncompressed. If a cell exceeds it, the proof of concept revisits the precision (ADR-0015).
+- Build: Q7 measures the time and size with about 25,000 pages. GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%.
+
+## 13. Tests
+
+| Suite | Location | Scope | Runs in CI |
+|---|---|---|---|
+| Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, geocoding with a mocked transport, writer requests, deterministic checks, verifier parsing, retries with the fake Anthropic client, review recording, export | yes |
+| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, geocoding, LLM on two synthetic places | no (ADR-0013) |
+| Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
+| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (tiles answered by a blank image, geocoding by fixtures) and Playwright's geolocation and offline emulation | yes |
+
+- **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
+- **Traceability**: each test cites the acceptance criteria it covers: pytest in the docstring of the module, class or function; Vitest and Playwright at the start of the test title (`test('AC-SITE-08: lists the nearest places', ...)`).
+- `scripts/check_traceability.py` (standard library only), as in qobuz-mcp: it reads the criteria and their tags from `functional-specifications.md`, the steps of `implementation-plan.md` with their checkbox and `Delivers` list, and the citations of `pipeline/tests/`, `site/src/` and `site/e2e/`. It fails when a criterion is delivered by no step or by several, a step delivers an unknown ID, a `[test]`, `[e2e]` or `[live]` criterion of a checked step is not cited, a test cites an unknown ID, or a `[retired]` criterion is delivered or cited.
+- Live tests are skipped, with the reason, when the network is unavailable, and the LLM ones when `ANTHROPIC_API_KEY` is not set. The LLM live test sends 8 requests at most (2 places, 2 languages, writer and verifier), synchronously, not as a batch.
+
+## 14. Continuous integration and deployment
+
+GitHub Actions, `.github/workflows/ci.yml`. Triggers: push to `main`, pull requests, manual dispatch. Permissions `contents: read` by default. A concurrency group cancels superseded runs of the same branch.
+
+| Job | Steps |
+|---|---|
+| `pipeline-lint` | `uv lock --check`, `ruff check`, `ruff format --check` |
+| `pipeline-types` | `mypy` |
+| `pipeline-test` | `coverage run -m pytest -m "not live"`, `coverage report` |
+| `site` | `npm ci`, `npm run check`, `npm test`, `npm run build` on the real `data/published/`, then `npm run build` on the e2e fixtures and `npm run test:e2e` |
+| `traceability` | `python scripts/check_traceability.py` |
+| `links` | lychee offline on Markdown files |
+| `secrets` | gitleaks on the full history |
+| `workflows` | zizmor on `.github/` |
+| `deploy` | On push to `main` only, after every other job: upload the real build to GitHub Pages (`actions/upload-pages-artifact`, `actions/deploy-pages`), with `pages: write` and `id-token: write` on this job only |
+
+Supply chain, as in qobuz-mcp: third-party actions pinned by commit SHA, `persist-credentials: false`, Dependabot weekly for `github-actions`, `uv` (`/pipeline`) and `npm` (`/site`), grouped, with a 7-day cooldown.
+
+Hosting: GitHub Pages, custom domain `lieudit.heubes.io` declared in the repository's Pages settings, HTTPS enforced.
+
+## 15. Development commands
+
+| Command | Purpose |
+|---|---|
+| `scripts/check.sh` | Every CI check in the same order, plus the live tests. Stops at the first failure |
+| `cd pipeline && uv sync` | Install the pipeline |
+| `uv run lieudit <command>` | Run the pipeline (section 5) |
+| `uv run pytest -m "not live"` | Pipeline tests without network |
+| `uv run pytest -m live` | Live tests (network, and the API key for the LLM ones) |
+| `uv run ruff check . && uv run ruff format --check . && uv run mypy` | Pipeline lint, format, types |
+| `cd site && npm ci` | Install the site |
+| `npm run dev` | Development server |
+| `npm run check`, `npm test` | Types, unit tests |
+| `npm run build && npm run test:e2e` | Build and end-to-end tests (`LIEUDIT_DATA_DIR=e2e/fixtures/published` for the fixtures) |
+| `python3 scripts/check_traceability.py` | Traceability |
+
+## 16. Conventions
+
+- Python: PEP 8 naming, enforced by ruff. No `print` outside the CLI's user-facing output; diagnostics through `logging` to stderr.
+- TypeScript: strict, no `any`, `unknown` then narrowing for external data (tiles, geocoding answers, storage). ES modules, named exports. Files in kebab-case, Astro components in PascalCase, types in PascalCase, functions and variables in camelCase, constants in SCREAMING_SNAKE_CASE.
+- `lib/` holds pure functions only: no DOM, no network, no time. They are the unit-tested core of the client code.
+- CSS: colors, sizes and durations from tokens only, mobile first, `prefers-reduced-motion` handled in every stylesheet that animates.
+- Translation keys in kebab-case, hierarchical (`around-me.empty`), identical in `fr.json` and `en.json`. A missing key is a validation error, never a silent fallback.
+- Slugs, data files, CSS classes: kebab-case. Place, district and fact IDs follow `data-model.md`.
