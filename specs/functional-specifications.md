@@ -65,7 +65,7 @@ A text guide to the invisible heritage of Paris. Wherever the reader stands, or 
 
 ### FS-CONTENT-1: places
 
-A place is a point of Paris with a story: a protected building, a commemorative plaque, a street (with its current and former names), or another site known to Wikidata (`data-model.md`, "Place"). Each place belongs to one district (arrondissement).
+A place is a point of Paris with a story: a protected building, a commemorative plaque, or a street, with its current and former names (`data-model.md`, "Place"). Wikidata adds facts to monuments and streets, and creates no place of its own (ADR-0028). Each place belongs to one district (arrondissement).
 
 ### FS-CONTENT-2: facts
 
@@ -73,7 +73,7 @@ A fact is one atomic statement from one source record: a date, an architect, a f
 
 ### FS-CONTENT-3: stories
 
-- Each published place has one story per language, made of a teaser (one sentence, 140 characters at most) and a story (60 to 160 words).
+- Each published place has one story per language, made of a teaser (one sentence, 140 characters at most) and a story (40 to 160 words).
 - The story uses only the facts of its place. Every sentence is backed by at least one fact, and every date, number and name it gives appears in those facts (`writing-and-verification.md`).
 - Tone: precise, vivid, sober. No superlative, no "it is said that", no moral judgment, no address to the reader in the imperative. In French, the reader is addressed informally ("tu") when addressed at all.
 - A place whose facts are too thin for a story (eligibility threshold, `writing-and-verification.md`) is not published.
@@ -113,7 +113,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-PIPE-2: build
 
-`lieudit build` turns the raw files into places and facts: normalization, geocoding of records without coordinates, merging of records that describe the same place, assignment of districts, splitting of free text into sentence facts, eligibility.
+`lieudit build` turns the raw files into places and facts: normalization, merging of records that describe the same place, assignment of districts, splitting of free text into sentence facts, eligibility.
 
 ### FS-PIPE-3: write
 
@@ -164,7 +164,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-SITE-5: historical maps
 
-On each place page, a small map centered on the place, with a control to switch between today's map, the aerial photographs of 1950–1965 and the État-major map (1820–1866), each labeled with its name and dates. The control works with the keyboard. The final list of layers depends on open question Q5.
+On each place page, a small map centered on the place, with a control to switch between today's map, the aerial photographs of 1950–1965 and the État-major map (1820–1866), each labeled with its name and dates. The control works with the keyboard.
 
 ### FS-SITE-6: offline and installation
 
@@ -210,16 +210,17 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-02** [test] Given a download that fails, when `fetch` runs, then it exits with a non-zero status and the previous files and manifest entry of that source are kept.
 - **AC-PIPE-03** [test] Given synthetic raw files of every source, when `build` runs, then every place has an ID, a kind, a name, coordinates and a district, and every fact has a source record, as defined in `data-model.md`.
 - **AC-PIPE-04** [test] Given a Mérimée record and a Wikidata item carrying the same Mérimée reference, when `build` runs, then they form one place holding the facts of both.
-- **AC-PIPE-05** [test] Given a record without coordinates, when its geocoding score is below the threshold, then the place is dropped and the reason recorded; when it is above, then the place gets the geocoded coordinates and is flagged as geocoded.
+- **AC-PIPE-05** [retired] Geocoding of the records without coordinates. Retired by ADR-0031.
 - **AC-PIPE-06** [test] Given a free-text field of several sentences, when `build` runs, then each sentence becomes one fact keeping the source record ID, and abbreviations such as "J.-C." or "St." do not split a sentence.
-- **AC-PIPE-07** [test] Given a place below the eligibility threshold, then it is marked ineligible and `write` sends nothing for it.
+- **AC-PIPE-07** [test] Given a place whose narrative facts are under the eligibility threshold, even with other facts that bring its total above it, then it is marked ineligible and `write` sends nothing for it.
 - **AC-PIPE-08** [test] Given a place listed in `exclusions.yml`, then it is neither written nor exported.
 - **AC-PIPE-09** [test] Given the same inputs, when `export` runs twice, then the files of `data/published/` are byte-identical, sorted by ID.
 - **AC-PIPE-10** [test] Given a published place whose name changes, when `export` runs, then its slug does not change.
 - **AC-PIPE-11** [test] `export` writes the license and attribution files of `data/published/`, and the attribution lists every source used by a published fact.
-- **AC-PIPE-12** [test] Given a record whose coordinates fall outside Paris, then it is dropped and the reason recorded.
+- **AC-PIPE-12** [test] Given a record without coordinates, or whose coordinates fall outside Paris, then it is dropped and the reason recorded.
 - **AC-PIPE-13** [test] Given a Wikidata person linked to a place by residence, ownership or occupation, without a date of death, then no fact about that person is created, and the reason is recorded.
-- **AC-PIPE-14** [test] Given a plaque whose inscription contains a term of the memorial list, or a place with the theme `war-and-resistance`, then the place is flagged as memorial; given a plaque without such a term, then it is not.
+- **AC-PIPE-14** [test] Given a plaque whose period or honored persons are in the memorial values, or a place of any kind with a fact that contains an expression of the memorial list, or with the theme `war-and-resistance`, then the place is flagged as memorial; given a place with none of them, such as a plaque that only says where a person died, then it is not.
+- **AC-PIPE-15** [test] Given a Wikidata item that is a street, with the name of a current street and coordinates within 100 m of its footprint, when `build` runs, then its facts join that `street` place; given the same name farther away, another class or no matching name, then the item is dropped with the reason and no place is created.
 
 ### Writing and verification
 
@@ -229,7 +230,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-WRITE-04** [test] Given a place whose facts changed, when `write` runs, then its story is written again.
 - **AC-WRITE-05** [test] Given a writer output with a sentence citing no fact or an unknown fact ID, then the deterministic checks reject it.
 - **AC-WRITE-06** [test] Given a sentence giving a number or a year absent from its cited facts, then the deterministic checks reject it.
-- **AC-WRITE-07** [test] Given a teaser over 140 characters or a story outside 60 to 160 words, then the deterministic checks reject it.
+- **AC-WRITE-07** [test] Given a teaser over 140 characters or a story outside 40 to 160 words, then the deterministic checks reject it.
 - **AC-WRITE-08** [test] Given a verifier answer marking any sentence as not supported, then the story is rejected with the verifier's reasons.
 - **AC-WRITE-09** [test] Given a rejected story, then `write` retries at most twice with the rejection reasons, then marks the place `unwritten` for that language.
 - **AC-WRITE-10** [test] Given a place with a verified story in one language only, when `export` runs, then the place is not published.
@@ -275,18 +276,13 @@ Each criterion has a stable ID and a tag stating how it is verified:
 
 - **AC-LIVE-01** [live] Each source export answers, and its header or first records hold the fields the source adapter reads.
 - **AC-LIVE-02** [live] Each map layer of the place page answers a tile request for central Paris.
-- **AC-LIVE-03** [live] The geocoding batch endpoint geocodes a known Paris address with a score above the threshold.
+- **AC-LIVE-03** [retired] Geocoding batch endpoint. Retired by ADR-0031.
 - **AC-LIVE-04** [live] With the API key set, writing and verifying two synthetic places in both languages produces four verified stories.
+- **AC-LIVE-05** [live] The address search endpoint, called with the parameters of the site, answers the beginning of a known Paris address with that address first, its text and its coordinates in Paris, and allows requests from any origin.
 
 ## 9. Open questions
 
-The proof of concept (implementation plan, step 1) resolves Q2 to Q8.
+The proof of concept (implementation plan, step 1) resolves Q2 to Q8. Only Q6 is still open.
 
-- **Q2** Exact export URLs, field names, licenses and Paris counts of the sources (`technical-specifications.md`, "Sources"), in particular whether the obsolete street names have geometries.
-- **Q3** Wikidata: the class allowlist and properties that give useful places without flooding the map (shops, stations), and the resulting volume.
-- **Q4** Eligibility threshold: minimum number of facts and characters for a story worth reading.
-- **Q5** Historical layers: identifiers of the État-major and Cassini layers on the Géoplateforme, their usefulness at street zoom in Paris, the Plan IGN style variant, and whether the APUR historical plans of Paris can be used (license, service).
-- **Q6** Writer and verifier models: quality, rejection rate and cost per place on a sample of 30 places of the 5th district.
-- **Q7** Astro build time and Pages artifact size with about 25,000 pages.
-- **Q8** Address suggestions: Géoplateforme autocompletion endpoint and the parameters that restrict it to Paris.
+- **Q6** Writer and verifier models: quality, rejection rate and cost per place on a sample of 30 places of the 5th district. Not run yet: it needs the API key and the maintainer's review. The models considered think before answering, and their thinking counts in `max_tokens`: 1,024 (`technical-specifications.md`, "LLM client") is likely too low.
 - **Q9** Contact for error reports and for the legal notice: GitHub issues only, or also an e-mail address for readers without a GitHub account. Settled before publication (implementation plan, step 16).

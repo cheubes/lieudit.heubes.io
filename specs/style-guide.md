@@ -49,7 +49,6 @@ Used for markers, kind badges and the left rule of place cards. Each kind also h
 | `--color-kind-monument` | `#2C4A6E` | 8.2:1 | `monument` | Square | `landmark` |
 | `--color-kind-plaque` | `#9A3412` | 6.6:1 | `plaque` | Circle | `message-square-quote` |
 | `--color-kind-street` | `#3D6B4F` | 5.6:1 | `street` | Diamond | `signpost` |
-| `--color-kind-site` | `#6A4C93` | 6.2:1 | `site` | Triangle | `map-pin` |
 
 ## Typography
 
@@ -129,7 +128,7 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 
 ## Map
 
-- Base map: grey or light variant of Plan IGN (Q5), with paint overrides: water `#D6DEE3`, parks `#E3E6D3`, buildings `#E8E2D4`, labels `#5A6070`. These are the only color values outside the token list, declared in `src/map/map.ts` and listed here.
+- Base map: `gris` style of Plan IGN (ADR-0025), with paint overrides: water `#D6DEE3`, parks `#E3E6D3`, buildings `#E8E2D4`, labels `#5A6070`. These are the only color values outside the token list, declared in `src/map/map.ts` and listed here.
 - District markers: circle with the count, `--color-surface` fill, `--color-text` count, 2 px `--color-text` stroke. Size grows with the count.
 - Place markers: shape and color of the kind, white 1.5 px stroke, 18 px, 22 px when selected.
 - Reader's position: `--color-focus` dot with a pale halo of the accuracy radius.
@@ -138,7 +137,7 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 
 ## Iconography
 
-Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `map-pin`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`. Default size 20 px, stroke 2, `currentColor`.
+Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`. Default size 20 px, stroke 2, `currentColor`.
 
 ## Focus
 

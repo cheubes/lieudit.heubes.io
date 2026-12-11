@@ -15,7 +15,7 @@ Tell the story of one place, show exactly what it rests on, and lead to the next
 5. Story body.
 6. Theme badges, if any.
 7. Automatic writing note (`AiNote`, FS-CONTENT-4).
-8. "Sources" (`h2`): the facts list (`FactList`), ordered by fact kind in the order of `data-model.md`, then by source order. Each fact shows its kind, its text and its source link. A geocoded place adds a line: "Position calculée à partir de l'adresse" / "Position computed from the address".
+8. "Sources" (`h2`): the facts list (`FactList`), ordered by fact kind in the order of `data-model.md`, then by source order. Each fact shows its kind, its text and its source link.
 9. "Hier et aujourd'hui" / "Then and now" (`h2`): the map centered on the place with the historical layer control (FS-SITE-5). Loaded when it comes into view; without JavaScript, a text says the map needs JavaScript and links to the place on the home page map.
 10. "À proximité" / "Nearby" (`h2`): the five nearest places, as place cards with their distance.
 11. "Signaler une erreur" / "Report an error" link (`flag` icon), to the GitHub issue form `story-error.yml` prefilled with the place ID, the language and the page URL (FS-CONTENT-5).

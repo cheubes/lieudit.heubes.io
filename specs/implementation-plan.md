@@ -58,9 +58,9 @@ Done when: the criteria are covered and all checks pass.
 
 ## [ ] 6. `build`: places and facts
 
-Normalization, templates, sentence splitting, geocoding with its cache, merging, districts, eligibility, exclusions.
+Normalization, templates, sentence splitting, merging, districts, eligibility, exclusions.
 
-Delivers: AC-PIPE-03, AC-PIPE-04, AC-PIPE-05, AC-PIPE-06, AC-PIPE-07, AC-PIPE-08, AC-PIPE-12, AC-PIPE-13, AC-PIPE-14, AC-LIVE-03.
+Delivers: AC-PIPE-03, AC-PIPE-04, AC-PIPE-06, AC-PIPE-07, AC-PIPE-08, AC-PIPE-12, AC-PIPE-13, AC-PIPE-14, AC-PIPE-15.
 
 Done when: the criteria are covered, all checks pass, and `build` on the real sources reports counts consistent with the proof of concept.
 
@@ -108,7 +108,7 @@ Done when: the criteria are covered and all checks pass.
 
 MapLibre setup, districts and tiles endpoints, markers, cards, geolocation, list, address search, Playwright mocks of the Géoplateforme.
 
-Delivers: AC-SITE-07, AC-SITE-08, AC-SITE-09, AC-SITE-10, AC-SITE-11, AC-SITE-12, AC-SITE-13, AC-SITE-15, AC-SITE-16.
+Delivers: AC-SITE-07, AC-SITE-08, AC-SITE-09, AC-SITE-10, AC-SITE-11, AC-SITE-12, AC-SITE-13, AC-SITE-15, AC-SITE-16, AC-LIVE-05.
 
 Done when: the criteria are covered and all checks pass.
 

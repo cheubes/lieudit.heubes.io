@@ -58,7 +58,7 @@ npm run check && npm test && npm run build && npm run test:e2e
 
 - **The LLM is paid.** Never run `lieudit write` without `--dry-run` first, and never on more than the district or the limit the maintainer approved for that run. Live tests call the LLM on two synthetic places at most.
 - **The Anthropic API key** lives in the `ANTHROPIC_API_KEY` environment variable of the maintainer's machine. Never display, log or commit it. CI never calls the LLM (ADR-0013).
-- **Sources are public services.** Respect their rate limits: the pipeline downloads full exports, not record by record, except for geocoding, which uses the batch endpoint.
+- **Sources are public services.** Respect their rate limits: the pipeline downloads full exports, not record by record.
 - **Test fixtures are synthetic** (ADR-0013). Never commit a raw download, a real API response or a full source export outside `data/published/`.
 - Exploration and proof-of-concept scripts live outside the repository.
 

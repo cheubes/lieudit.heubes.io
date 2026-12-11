@@ -21,9 +21,17 @@ Both languages are written from the same French facts, independently: the Englis
 A place is eligible when:
 
 - it is not excluded (`data/published/exclusions.yml`);
-- it has at least **3 facts** of at least two different kinds, `name` not counted, and at least **200 characters** of fact text in total.
+- its narrative facts add up to at least **200 characters** of text (ADR-0029). One long inscription is enough: there is no minimum number of facts.
 
-These thresholds are provisional: the proof of concept sets them (Q4). An ineligible place is kept in the work database, never written, never published (AC-PIPE-07).
+A fact is narrative unless it is one of these, which are sent to the writer and displayed like the others, but do not count:
+
+- facts of kind `name` and `protection`;
+- from `merimee`: the construction campaigns, given as centuries;
+- from `paris-plaques`: the categories of persons honored (`objet_1`, `objet_2`) and the periods (`periode_1`, `periode_2`);
+- from `paris-streets` and `paris-streets-former`: the length and width, the date of the naming decree, and any sentence about a technical code ("voie AM/19");
+- from `wikidata`: the style and the heritage designation.
+
+In the proof of concept, 5,349 places were eligible: 3,681 streets, 945 plaques and 723 monuments, 253 of them in the 5th district. It read a few Wikidata properties more than the pipeline does: without them, 16 places fewer. An ineligible place is kept in the work database, never written, never published (AC-PIPE-07).
 
 ## 3. Writer input
 
@@ -58,7 +66,7 @@ The system prompt states these rules. The checks of sections 5 and 6 enforce the
 - Inscriptions are quoted verbatim, between quotation marks, in French. In English stories, the French quote is followed by a translation in parentheses.
 - No superlative ("le plus ancien", "unique") unless a fact states it. No "on raconte que", "la légende veut que". No moral judgment, no emotion attributed to people. No imperative addressed to the reader.
 - Teaser: one sentence, 140 characters at most, that makes the reader want to know more, without promising more than the facts say. It is a sentence of its own, not the first sentence of the body.
-- Body: 60 to 160 words, one or two paragraphs, the most striking fact first.
+- Body: 40 to 160 words, one or two paragraphs, the most striking fact first. A place with thin facts gets a short story, close to the minimum, never a padded one.
 - Themes: zero to three, among the closed list of `data-model.md` only.
 - Language: French or English, as asked. French follows French typography (non-breaking spaces, `"..."` quotation marks, `XVe siècle`).
 
@@ -67,11 +75,19 @@ The system prompt states these rules. The checks of sections 5 and 6 enforce the
 The data block carries `"memorial": true` for a memorial place (FS-CONTENT-7). The system prompt then adds these rules:
 
 - Give the names, dates and words of the facts, with restraint. Quote the inscription.
-- No narrative effect: no suspense, no rhetorical question, no "ce jour-là", no hook in the teaser, which states plainly what the place commemorates.
+- No narrative effect: no suspense, no rhetorical question, no "ce jour-là", no hook in the teaser, which states plainly what the place commemorates, or what its facts tell.
 - Name the people and groups exactly as the facts name them, including the perpetrators. No adjective about the victims or the perpetrators that the facts do not give.
 - Never minimize, compare or rank events or victims.
 
-A place is memorial when it is a plaque whose inscription contains a term of the list kept in `prompts/memorial-terms.txt` (`mort`, `morts`, `tombé`, `tombés`, `fusillé`, `déporté`, `déportés`, `victime`, `victimes`, `assassiné`, `exécuté`, `martyr`, `rafle`, `attentat`, `combattant`, `Libération`, …), or a place given the theme `war-and-resistance` (AC-PIPE-14). The list errs on the side of inclusion: a false positive only costs a review.
+A place is memorial when one of these holds (ADR-0030, AC-PIPE-14):
+
+- it is a plaque whose period (`periode_1`, `periode_2`) is `Seconde Guerre mondiale`, `Première Guerre mondiale` or `Libération de Paris`, or whose honored persons (`objet_1`, `objet_2`) are `les victimes civiles de guerre`, `les Morts pour la France`, `les victimes du terrorisme`, `les victimes d'accidents et catastrophes` or `les Justes parmi les Nations`;
+- one of its facts, whatever its kind, contains an expression of the list kept in `prompts/memorial-terms.txt`;
+- it has the theme `war-and-resistance`.
+
+The list holds one regular expression per line, applied to the text of each fact in lowercase, without accents, with punctuation replaced by spaces. It covers violent deaths, deportation, persecution, attacks and their victims: `fusillé`, `déporté`, `victime`, `assassiné`, `guillotiné`, `rafle`, `attentat`, `massacré`, `résistant`, `otage`, `morts`, `mort pour`, `mort en déportation`, the names of the camps, … Words that also have an ordinary meaning count only in an expression that removes the doubt: `mort` alone (a person who died at home), `exécuté` (works), `Martyrs` (the street), `déporté` (a staircase).
+
+The rule errs on the side of inclusion: a false positive only costs a review. In the proof of concept, 892 of the 5,349 eligible places are memorial (625 plaques, 249 streets, 18 monuments): about 1,780 stories to review.
 
 ### Writer output
 
@@ -99,7 +115,7 @@ Run in code on every writer output, before any verification request. Any failure
 | Numbers | Every number of the sentence (years, quantities, house numbers, Roman numerals of centuries) appears in the text or date of one of its cited facts, after normalization (`XVe` = `15`, `1er` = `1`) (AC-WRITE-06) |
 | Names | Every capitalized word sequence of the sentence, other than its first word and a short allowlist (`Paris`, the district names, months, days), appears in the place name or in one of its cited facts, accents and case ignored. English stories also allow the translation of a French place word listed in the allowlist (`Street`, `Square`) |
 | Quotes | Every text between quotation marks appears verbatim in a cited fact |
-| Lengths | Teaser of 140 characters at most, body of 60 to 160 words (AC-WRITE-07) |
+| Lengths | Teaser of 140 characters at most, body of 40 to 160 words (AC-WRITE-07) |
 | Teaser | The teaser is not one of the sentences. Its numbers and names pass the same checks against all the place's facts |
 | Forbidden phrases | None of the phrases of the language's list (`on raconte`, `la légende`, `le plus`, `it is said`, `legend has it`, `the most`, …), kept in `prompts/forbidden-<lang>.txt` |
 

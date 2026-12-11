@@ -11,7 +11,7 @@ List every published place of one district, so that each place is reachable by a
 1. Shared header and footer.
 2. Breadcrumb: "Paris" (home) › district.
 3. Title (`h1`): "{n}e arrondissement" / "{n}th arrondissement" (with the right ordinal: "1er", "1st", "2nd", "3rd").
-4. Count by kind: "123 lieux : 40 monuments, 50 plaques, 30 rues, 3 autres lieux" / "123 places: 40 monuments, 50 plaques, 30 streets, 3 other places".
+4. Count by kind: "123 lieux : 40 monuments, 50 plaques, 30 rues, 3 autres lieux" / "120 places: 40 monuments, 50 plaques, 30 streets".
 5. Link "Voir sur la carte" / "See on the map", to the home page centered on the district (`/#district=paris-05`).
 6. Places grouped by kind, in the order of `data-model.md`, each group with an `h2` and its places as place cards sorted by name (French collation, case and accent insensitive, `Intl.Collator`).
 

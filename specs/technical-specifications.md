@@ -119,7 +119,6 @@ pipeline/
             normalize.py      # source records to places and facts
             templates.py      # French templates of structured facts
             sentences.py      # sentence splitting of free text
-            geocode.py        # batch geocoding and its cache
             resolve.py        # merging of records describing the same place
             districts.py      # point in polygon
             eligibility.py
@@ -215,16 +214,25 @@ Scripts: `dev`, `check` (`astro check`), `test` (`vitest run`), `build` (`astro 
 
 ## 4. Sources
 
-Every source is downloaded as a full export (FS-PIPE-1). Endpoints and fields are confirmed by the proof of concept (Q2, Q3), which fills the last column.
+Every source is downloaded as a full export (FS-PIPE-1). Endpoints, fields and counts were measured by the proof of concept on 2026-12-11.
 
 | ID | Dataset | Publisher | Access | Format | Gives |
 |---|---|---|---|---|---|
-| `merimee` | Immeubles protégés au titre des Monuments historiques | Ministère de la Culture | Opendatasoft export of `data.culture.gouv.fr`, filtered on Paris (INSEE code 75056 and arrondissement codes 75101 to 75120) | CSV | `monument` places: reference, name, address, coordinates, century and dates, authors, protection, historical note, description |
-| `paris-plaques` | Plaques commémoratives | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV with geometry | `plaque` places: inscription, subject, address, coordinates, date |
-| `paris-streets` | Dénominations des emprises des voies actuelles | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `street` places: code, name, footprint, naming date, origin of the name, history |
-| `paris-streets-former` | Dénominations caduques des voies | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV or GeoJSON | `former-name` facts linked to current streets, and vanished streets if they have geometries (Q2) |
-| `paris-districts` | Arrondissements | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | District polygons and names |
-| `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org`, two queries (section 5, "Wikidata") | SPARQL JSON results | Enrichment of monuments (P380), `site` places |
+| `merimee` | Immeubles protégés au titre des Monuments historiques | Ministère de la Culture | National export, `https://www.data.gouv.fr/api/1/datasets/r/3a52af4a-f9da-4dcc-8110-b07774dfb3bc` (redirects to the current file), filtered on Paris by the adapter | CSV, `\|` separator, UTF-8, 100 MB | `monument` places: reference, name, address, coordinates, century and dates, authors, protection, historical note, description. 1,894 records in Paris |
+| `paris-plaques` | Plaques commémoratives (`plaques_commemoratives`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `plaque` places: inscription, subject, address, coordinates, period and persons honored. 2,619 records |
+| `paris-streets` | Dénominations des emprises des voies actuelles (`denominations-emprises-voies-actuelles`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `street` places: identifier, name, footprint, naming date, origin of the name, history. 6,626 records |
+| `paris-streets-former` | Dénominations caduques des voies (`denominations-des-voies-caduques`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV | `former-name` facts linked to current streets. 9,110 records, without geometry: vanished streets give no place |
+| `paris-districts` | Arrondissements (`arrondissements`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | District polygons and names. 20 records |
+| `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org` (section 5, "Wikidata") | SPARQL JSON results | Facts added to monuments and to current streets. No place (ADR-0028) |
+
+Opendatasoft exports are at `https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/<dataset id>/exports/<geojson|csv>`.
+
+Fields read, and what the adapters must handle:
+
+- **`merimee`**: Paris is `COG_Insee_lors_de_la_protection` from 75101 to 75120 (75056 is never used). Fields: `Reference`, `Titre_editorial_de_la_notice`, `Autre_appellation_de_l_edifice`, `Adresse_forme_editoriale`, `coordonnees_au_format_WGS84` (`lat,lon`), `Siecle_de_la_campagne_principale_de_construction`, `Siecle_de_campagne_secondaire_de_construction`, `Datation_de_l_edifice`, `Auteur_de_l_edifice`, `Personnes_liees_a_l_edifice`, `Historique`, `Description_de_l_edifice`, `Date_et_typologie_de_la_protection`, `Precision_de_la_protection`. Several values in one field are separated by `;`. Only 744 Paris records have an `Historique`.
+- **`paris-plaques`**: `index_plaque`, `titre`, `retranscription` (line breaks written `/`, `|` or `│`), `adresse`, `ardt`, `personnalite`, `periode_1`, `periode_2`, `objet_1`, `objet_2`, `geo_point_2d`. `index_plaque` is not unique: one value is shared by 193 plaques (see "Place IDs" in `data-model.md`). 22 plaques have neither `titre` nor `personnalite` and are dropped with the reason.
+- **`paris-streets`**: `id`, `typo_min` (name), `orig` (origin of the name), `historique`, `ouverture`, `observation`, `date_arret`, `longueur`, `largeur`. The street code fields (`cvoie`, `cdgi`) are empty: `id` is the only identifier.
+- **`paris-streets-former`**: `id`, `typo_min`, `historique`, `date_voie_ancienne`. No field links a former name to a current street: the link is read from `historique` ("Actuellement …", "Dénommée … par …") and matched on the current name, accents and case ignored. In the proof of concept, 4,209 former names were linked this way, to 2,275 streets. The 754 technical codes of unnamed streets ("voie AM/19") are ignored.
 
 Adapters (`sources/*.py`) share one protocol: `download(client, dest) -> ManifestEntry` and `records(path) -> Iterator[SourceRecord]`. A `SourceRecord` holds the source ID, the record ID, the raw fields the adapter reads, and nothing else.
 
@@ -253,8 +261,7 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 | Table | Rebuilt by `build` | Content |
 |---|---|---|
 | `records` | yes | Normalized source records |
-| `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-05, AC-PIPE-12) |
-| `geocoding` | no | Cache: address string, result, score, date |
+| `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-12) |
 | `attempts`, `stories`, `batches` | no | LLM attempts, current stories with their status, submitted batches |
 
 ### Facts
@@ -266,25 +273,28 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 
 ### Places
 
-- **Coordinates**: from the source when present. Otherwise, the address is geocoded (below). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
+- **Coordinates**: from the source. A record without coordinates is dropped with the reason: no geocoding (ADR-0031). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
 - **Streets**: the point is `ST_PointOnSurface` of the street's footprint, so it lies on the street. Its address is the street name.
 - **Districts**: `ST_Contains` of the district polygons from `paris-districts`.
-- **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
-
-### Geocoding
-
-- Géoplateforme geocoding service, batch CSV endpoint of `data.geopf.fr/geocodage` (the former `api-adresse.data.gouv.fr` was decommissioned in January 2026). Exact endpoint and parameters confirmed by the proof of concept (Q2).
-- One batch request per `build` for all addresses missing from the cache, restricted to Paris (citycode filter).
-- Accepted when the score is at least 0.8 and the result type is `housenumber` or `street`. Otherwise the record is dropped with the reason (AC-PIPE-05).
+- **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04), and an item that is a street adds its facts to the `street` place it matches ("Wikidata" below, AC-PIPE-15). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
 
 ### Wikidata
 
-Two queries, kept in `sources/wikidata.sparql`:
+Wikidata only adds facts to places the other sources created (ADR-0028). Two sets of items, whose queries are kept in `sources/wikidata.sparql`:
 
 1. Items located in Paris (`wdt:P131*` Q90) carrying a Mérimée reference (P380), with the properties below.
-2. Items located in Paris, with coordinates (P625), instance of a class of the allowlist (Q3) and a French label, without P380.
+2. Items located in Paris, with coordinates (P625) and a French label, without P380, instance of a street class: rue (Q79007), place (Q174782), avenue (Q7543083), boulevard (Q54114), voie de communication (Q83620), passage (Q13634881, Q1320830), allée (Q207934), impasse (Q12731), villa (Q3558430), cité (Q15070223), quai (Q3840711, Q828909), route (Q34442), route privée (Q703941), cour (Q17383262, Q309250), cours (Q16544740), chemin (Q5004679), sentier (Q628179), ruelle (Q1251403), rue piétonne (Q62685721), promenade (Q787113), esplanade (Q88372), parvis (Q283977), square-jardin (Q2026833), carrefour (Q285783), rond-point (Q1529), galerie (Q164419), escalier (Q12511, Q16634966), pont (Q12280), passerelle (Q1068842, Q1361100).
 
-Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
+An item of the second set is attached to the current street that has its name (accents, case, punctuation and a final parenthesis such as "(Paris)" ignored) and whose footprint is within 100 m of its coordinates; when several have it, to the nearest. The distance sets apart the homonyms: the vanished rue de Reims of the 5th district is not the one of the 13th. Other items are dropped with the reason. The class keeps out the metro stations, which have street names too. In the proof of concept, 6,245 items were attached, and gave 482 residents to 346 streets.
+
+Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after; for a street, only when `paris-streets` gives no origin of the name), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
+
+Constraints of the endpoint, met during the proof of concept:
+
+- A query has 60 s to run, and one query reading every property exceeds it. Each property is read by its own query, one at a time.
+- A query that runs out of time can answer HTTP 200 with a truncated JSON document: a response that does not parse is a failed download (AC-PIPE-02).
+- Too many queries in a row get HTTP 429.
+- Some labels exist only in the `mul` language: it is read when the French label is missing.
 
 ### Eligibility and exclusions
 
@@ -347,7 +357,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 ### Map
 
-- **Base map**: Plan IGN vector tiles of the Géoplateforme, with a style variant chosen at Q5 (a grey or light variant), its glyphs and sprites from the same host. The style is loaded as is, then a few paint properties are overridden from the tokens (`style-guide.md`, "Map").
+- **Base map**: Plan IGN vector tiles of the Géoplateforme, in the `gris` style (`https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/gris.json`, ADR-0025), its glyphs and sprites from the same host. The style is loaded as is, then a few paint properties are overridden from the tokens (`style-guide.md`, "Map").
 - **Markers**: MapLibre layers fed by GeoJSON sources, not DOM markers, so that thousands of points stay fluid. Below zoom 15, the `districts` source (one circle per district with its count). From zoom 15, the `places` source, filled from the tiles of the visible area.
 - **Tiles** (ADR-0015): `map/tiles.ts` computes the geohash cells of precision 6 covering the visible area (`lib/geohash.ts`), fetches the missing ones, keeps them in memory for the visit, and rebuilds the `places` source. Empty cells have no file: a 404 counts as an empty cell.
 - **Cards**: a click or a tap on a place marker opens a popup with `PlaceCard` content. Keyboard access to places goes through the "Around me" list, not the map (FS-SITE-8).
@@ -363,12 +373,19 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 ### Address search
 
-- `map/search.ts` queries the Géoplateforme autocompletion or geocoding endpoint (Q8) after 3 characters, with a 250 ms debounce, restricted to Paris, 5 suggestions, as an accessible combobox (ARIA 1.2 pattern).
+- `map/search.ts` queries the Géoplateforme geocoding endpoint (ADR-0026), `https://data.geopf.fr/geocodage/search?autocomplete=1&index=address,poi&citycode=75056&limit=5&q=<text>`, after 3 characters, with a 250 ms debounce, as an accessible combobox (ARIA 1.2 pattern). An address has its text in `properties.label`, a point of interest in `properties.toponym`. The service allows 50 requests per second and answers with `Access-Control-Allow-Origin: *`.
 - Picking a suggestion runs the "Around me" list from that point, without geolocation.
 
 ### Historical maps
 
-- `map/history.ts` adds, on the place page map, one raster source per layer, from the Géoplateforme WMTS in the `PM` tile matrix set: today (Plan IGN), aerial photographs 1950–1965 (`ORTHOIMAGERY.ORTHOPHOTOS.1950-1965`), État-major map 1820–1866 (identifier to confirm, Q5).
+- `map/history.ts` adds, on the place page map, one raster source per layer, from the Géoplateforme WMTS (`https://data.geopf.fr/wmts`) in the `PM` tile matrix set (ADR-0025). The source's `maxzoom` is the last zoom level the service has, so that MapLibre enlarges its tiles beyond it:
+
+| Layer | Identifier | Format | Last zoom |
+|---|---|---|---|
+| Today | `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2` | `image/png` | 19 |
+| Aerial photographs, 1950–1965 | `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965` | `image/png` | 18 |
+| État-major map, 1820–1866 | `GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40` | `image/jpeg` | 15 |
+
 - The control is a group of radio buttons (one per layer, with its name and dates), not a slider: it is operable with arrow keys and readable by screen readers (AC-SITE-14). The chosen layer is remembered in `lieudit:settings` (`data-model.md`, section 6).
 - The map of the place page is static-looking: zoom 17, centered on the place, one marker, zoom buttons, no rotation.
 
@@ -423,7 +440,7 @@ Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records
 | `data.geopf.fr` | Vector and raster map tiles, map style, glyphs, sprites, address suggestions | Tile coordinates of the visible area; the text typed in the search field |
 | `plausible.io` | Audience measurement, after step 17 (FS-SITE-9) | Page path, referrer, user agent and IP address, which the service uses to count visits without storing them; the events of FS-SITE-9 |
 
-No other host (AC-SITE-15). The exact paths are fixed by the proof of concept (Q5, Q8). The "About" page lists this host and what it receives (FS-SITE-7).
+No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Historical maps" (section 8). The "About" page lists this host and what it receives (FS-SITE-7).
 
 ## 11. Accessibility
 
@@ -438,14 +455,14 @@ No other host (AC-SITE-15). The exact paths are fixed by the proof of concept (Q
 - Place page: no JavaScript before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
 - Home page: MapLibre loaded with the page, but the district list and the "Around me" button are usable before the map is ready.
 - A tile file stays under 60 kB uncompressed. If a cell exceeds it, the proof of concept revisits the precision (ADR-0015).
-- Build: Q7 measures the time and size with about 25,000 pages. GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%.
+- Build: GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%. The proof of concept built 25,041 synthetic pages with Astro 7.5 in 10 s on the maintainer's machine, with a peak of 1.6 GB of memory: 220 MB of files, 29 MB once compressed.
 
 ## 13. Tests
 
 | Suite | Location | Scope | Runs in CI |
 |---|---|---|---|
-| Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, geocoding with a mocked transport, writer requests, deterministic checks, verifier parsing, retries with the fake Anthropic client, review recording, export | yes |
-| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, geocoding, LLM on two synthetic places | no (ADR-0013) |
+| Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, writer requests, deterministic checks, verifier parsing, retries with the fake Anthropic client, review recording, export | yes |
+| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search, LLM on two synthetic places | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
 | End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (tiles answered by a blank image, geocoding by fixtures) and Playwright's geolocation and offline emulation | yes |
 

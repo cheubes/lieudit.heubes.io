@@ -10,7 +10,7 @@ An open dataset the pipeline reads. The list, with endpoints and adapters, is "S
 
 | Attribute | Type | Description |
 |---|---|---|
-| `id` | string | Kebab-case identifier: `merimee`, `paris-plaques`, `paris-streets`, `paris-streets-former`, `paris-districts`, `wikidata`, `geocoding` |
+| `id` | string | Kebab-case identifier: `merimee`, `paris-plaques`, `paris-streets`, `paris-streets-former`, `paris-districts`, `wikidata` |
 | `name_fr`, `name_en` | string | Display name, shown next to each fact |
 | `publisher` | string | Producer, for the attribution |
 | `license` | License | See "Licenses and attribution" |
@@ -28,8 +28,7 @@ A point of Paris with a story.
 | `name` | string | Name in French, as the source gives it (for a plaque: its subject, see "Place kinds") |
 | `lat`, `lon` | number | WGS 84, 6 decimals. Inside the Paris bounding box and the Paris boundary |
 | `district` | string | District ID (`paris-05`) |
-| `address` | string or null | As given by the source, or by geocoding |
-| `geocoded` | boolean | True when the coordinates come from geocoding, not from the source |
+| `address` | string or null | As given by the source |
 | `themes` | list of Theme | Assigned by the writer, checked by the verifier (`writing-and-verification.md`). Stored for a later filter, displayed as badges |
 | `sources` | list of source IDs | Sources contributing at least one fact |
 | `eligible` | boolean | Pipeline only. See "Eligibility" in `writing-and-verification.md` |
@@ -41,10 +40,9 @@ Closed list. Adding a kind means declaring it here first, with its labels and it
 
 | Value | French label | English label | Main source | Name |
 |---|---|---|---|---|
-| `monument` | Monument historique | Historic monument | `merimee` | `appellation` of the record |
+| `monument` | Monument historique | Historic monument | `merimee` | Editorial title of the record. When it is generic ("Immeuble", "Maison", "Boulangerie", about 800 of the 1,894 records), followed by the first address: "Immeuble, 15 rue des Saint-Pères" |
 | `plaque` | Plaque commémorative | Commemorative plaque | `paris-plaques` | The person, group or event the plaque honors |
 | `street` | Rue | Street | `paris-streets` | Current official name. Point: a point inside the street's footprint (`technical-specifications.md`, "Places") |
-| `site` | Lieu | Place | `wikidata` | French label of the item |
 
 ### Fact
 
@@ -91,7 +89,7 @@ The text of one place in one language.
 | `place_id` | string | |
 | `lang` | `fr` or `en` | |
 | `teaser` | string | One sentence, 140 characters at most |
-| `body` | string | 60 to 160 words, plain text, paragraphs separated by a blank line |
+| `body` | string | 40 to 160 words, plain text, paragraphs separated by a blank line |
 | `sentences` | list of `{text, fact_ids}` | The body split into sentences with the facts each one cites. Not displayed: kept for audit and review |
 | `themes` | list of Theme | |
 | `model` | string | Writer model |
@@ -145,11 +143,10 @@ Closed list. Assigned to a place by the writer among these values only.
 | Kind | ID | Example |
 |---|---|---|
 | `monument` | `mh-` + Mérimée reference, lowercase | `mh-pa00086275` |
-| `plaque` | `plaque-` + record ID of `paris-plaques` | `plaque-1234` |
-| `street` | `street-` + street code of `paris-streets` | `street-5823` |
-| `site` | `wd-` + Wikidata QID, lowercase | `wd-q1234567` |
+| `plaque` | `plaque-` + `index_plaque` of `paris-plaques` when only one record has it; otherwise `plaque-` + `index_plaque` + `-` + the first 8 hexadecimal digits of the SHA-256 of the raw inscription, a line feed and the raw address (ADR-0027) | `plaque-5016`, `plaque-1-3fa94c07` |
+| `street` | `street-` + `id` of `paris-streets` | `street-11848` |
 
-A Wikidata item carrying a Mérimée reference (property P380) of a place in Paris is merged into the `monument` place: no `wd-` place is created for it (AC-PIPE-04).
+A Wikidata item carrying a Mérimée reference (property P380) of a place in Paris is merged into the `monument` place (AC-PIPE-04), and an item describing a current street into the `street` place (AC-PIPE-15). Wikidata never creates a place (ADR-0028).
 
 ### Slugs
 
@@ -183,11 +180,10 @@ Rules:
 
 | Source | License | Obligation |
 |---|---|---|
-| `merimee` | Licence Ouverte / Open Licence 2.0 (to confirm, Q2) | Attribution: source and date |
-| `paris-plaques`, `paris-streets`, `paris-streets-former`, `paris-districts` | ODbL 1.0 (to confirm, Q2) | Attribution, and a derived database shared under ODbL |
+| `merimee` | Licence Ouverte / Open Licence 2.0 | Attribution: source and date. Each record also carries a `Copyright` field ("© Monuments historiques, <year>"): the attribution names "Monuments historiques" |
+| `paris-plaques`, `paris-streets`, `paris-streets-former`, `paris-districts` | ODbL 1.0 | Attribution, and a derived database shared under ODbL |
 | `wikidata` | CC0 1.0 | None |
-| `geocoding` (Géoplateforme, BAN) | Licence Ouverte 2.0 | Attribution |
-| Map layers (IGN) | Licence Ouverte 2.0 (to confirm per layer, Q5) | Attribution on the map |
+| Map layers (IGN) | Licence Ouverte 2.0 | Attribution on the map |
 
 Consequences (ADR-0009):
 
@@ -223,7 +219,7 @@ The site build reads `data/published/` and generates, as static files (`technica
 Checked by the pipeline tests on export, and again by the site's content validation, which fails the build (AC-SITE-01):
 
 - every published place has a story in `fr` and in `en`, both `verified`;
-- every place has at least the eligibility minimum of facts, and every fact belongs to a published place;
+- every place has at least one fact other than its `name` (eligibility itself is checked by the pipeline only), and every fact belongs to a published place;
 - `kind`, fact `kind`, `themes` and `district` belong to their closed lists;
 - coordinates are inside the Paris bounding box (`lat` 48.80 to 48.91, `lon` 2.22 to 2.47) and the place's district polygon;
 - slugs are unique, match the format of section 2, and match `slugs.json`;
