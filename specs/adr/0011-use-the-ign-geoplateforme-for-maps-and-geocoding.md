@@ -7,7 +7,7 @@ date: 2026-12-10
 
 ## Context and Problem Statement
 
-The site needs a base map, historical maps and address search; the pipeline needs batch geocoding. play.heubes.io calls no third-party host, but tiles must come from a tile server.
+The site needs a base map, historical maps and address search; the pipeline needs batch geocoding. The site should call as few third-party hosts as possible, but tiles must come from a tile server.
 
 ## Considered Options
 

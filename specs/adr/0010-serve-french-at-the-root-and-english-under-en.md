@@ -7,17 +7,17 @@ date: 2026-12-10
 
 ## Context and Problem Statement
 
-play.heubes.io serves English at the root and French under `/fr/`. Here, sources, names and the first audience are French, and most searches about Paris places are in French.
+The site is bilingual, and one language is served at the root. Sources, names and the first audience are French, and most searches about Paris places are in French.
 
 ## Considered Options
 
 * French at the root, English under `/en/`
-* English at the root, as in play.heubes.io
+* English at the root, French under `/fr/`
 * French only
 
 ## Decision Outcome
 
-Chosen option: "French at the root", because it matches the content and its main audience, while path segments stay in English as in play.heubes.io.
+Chosen option: "French at the root", because it matches the content and its main audience, while path segments stay in English in both languages.
 
 The other options were rejected for these reasons:
 
@@ -27,4 +27,4 @@ The other options were rejected for these reasons:
 ### Consequences
 
 * Good, because French URLs are the short ones.
-* Bad, because the convention differs from play.heubes.io.
+* Bad, because English URLs carry a prefix.

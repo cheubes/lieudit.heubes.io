@@ -17,7 +17,7 @@ Tests need source extracts and LLM outputs. Real ones contain copyrighted or per
 
 ## Decision Outcome
 
-Chosen option: "Synthetic fixtures, live tests local only", because CI stays free, deterministic and without secret, as in qobuz-mcp; live tests catch source format changes on the maintainer's machine.
+Chosen option: "Synthetic fixtures, live tests local only", because CI stays free, deterministic and without secret; live tests catch source format changes on the maintainer's machine.
 
 The other options were rejected for these reasons:
 

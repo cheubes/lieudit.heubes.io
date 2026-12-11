@@ -156,4 +156,4 @@ With `prefers-reduced-motion: reduce`: no map fly animations (jumps instead), bo
 
 ## Favicon and PWA icons
 
-A capital "L" in Fraunces 700, `--color-accent` on `--color-bg`, with a small red-wax dot. `favicon.svg`, then `favicon.ico`, `apple-touch-icon.png` and the PWA icons generated from it, as in play.heubes.io. The maskable icon keeps the letter inside the safe zone.
+A capital "L" in Fraunces 700, `--color-accent` on `--color-bg`, with a small red-wax dot. `favicon.svg` is the source. The other files are generated from it: `favicon.ico` (16 and 32 px), `apple-touch-icon.png` (180 px, full square, without rounded corners or transparency, as iOS applies its own mask) and the PWA icons. The maskable icon keeps the letter inside the safe zone.

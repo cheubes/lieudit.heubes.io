@@ -7,7 +7,7 @@ date: 2026-12-10
 
 ## Context and Problem Statement
 
-Design decisions and the alternatives they rejected need a written record, or settled questions get reopened between sessions. qobuz-mcp settled this question already.
+Design decisions and the alternatives they rejected need a written record, or settled questions get reopened between sessions.
 
 ## Considered Options
 
@@ -17,7 +17,7 @@ Design decisions and the alternatives they rejected need a written record, or se
 
 ## Decision Outcome
 
-Chosen option: "One Markdown file per decision, following MADR 4", because it is the standard format, gives each decision its own history, and is the convention of qobuz-mcp.
+Chosen option: "One Markdown file per decision, following MADR 4", because it is the standard format and gives each decision its own history.
 
 The other options were rejected for these reasons:
 
@@ -27,5 +27,4 @@ The other options were rejected for these reasons:
 ### Consequences
 
 * Good, because every decision states its context, the options considered and why they were rejected.
-* Good, because the maintainer's projects share one convention.
 * Bad, because it means many small files.

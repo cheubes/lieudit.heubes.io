@@ -25,7 +25,7 @@ Tell the story of one place, show exactly what it rests on, and lead to the next
 
 - The facts are displayed as published, in French on both language versions; on English pages, the fact kind labels are in English and a line under the "Sources" heading says "Sources are quoted in French, as published." 
 - The story is rendered as plain paragraphs: no Markdown, no HTML from the data.
-- Source links open in a new tab and say so to screen readers, as in play.heubes.io.
+- Source links open in a new tab and say so to screen readers (see "Accessibility" in `technical-specifications.md`).
 
 ## States
 
