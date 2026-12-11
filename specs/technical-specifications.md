@@ -80,6 +80,7 @@ Versions: the latest stable version of each package at the "Repository scaffold"
     workflows/
         ci.yml
 .gitignore                    # data/raw/, data/work/, site/dist/, node_modules/, .venv/
+.gitleaks.toml                # the only exception of the secret scan (ADR-0038)
 CLAUDE.md
 LICENSE                       # CC0 1.0, code and stories (ADR-0009)
 README.md
@@ -508,7 +509,7 @@ GitHub Actions, `.github/workflows/ci.yml`. Triggers: push to `main`, pull reque
 | `site` | `npm ci`, `npm run check`, `npm test`, `npm run build` on the real `data/published/`, then `npm run build` on the e2e fixtures and `npm run test:e2e` |
 | `traceability` | `python scripts/check_traceability.py` |
 | `links` | lychee offline on Markdown files |
-| `secrets` | gitleaks on the full history |
+| `secrets` | gitleaks on the full history, with its default rules and one exception, for the story identifiers of `data/eval/control.jsonl` (`.gitleaks.toml`, ADR-0038) |
 | `workflows` | zizmor on `.github/` |
 | `deploy` | On push to `main` only, after every other job: upload the real build to GitHub Pages (`actions/upload-pages-artifact`, `actions/deploy-pages`), with `pages: write` and `id-token: write` on this job only |
 

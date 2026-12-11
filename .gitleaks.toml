@@ -1,0 +1,10 @@
+# The only exception to the default rules (ADR-0038).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Story identifiers in the control errors of the evaluation set"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^data/eval/control\.jsonl$''']
+regexes = ['''^(mh-pa|plaque-|street-)[0-9]+--(fr|en)$''']
