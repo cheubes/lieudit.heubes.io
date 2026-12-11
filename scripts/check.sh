@@ -1,5 +1,6 @@
 #!/bin/sh
-# Runs every local check, in the order of CI. Stops at the first failure.
+# Runs every check of CI, in the same order. Stops at the first failure.
+# lychee and gitleaks are skipped, with a warning, when they are not installed.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -11,8 +12,8 @@ step() {
 cd pipeline
 step "Pipeline: lint"
 uv lock --check
-uv run ruff check .
-uv run ruff format --check .
+uv run ruff check . ../scripts
+uv run ruff format --check . ../scripts
 step "Pipeline: types"
 uv run mypy
 step "Pipeline: tests"
@@ -32,4 +33,27 @@ npm run build
 step "Site: end-to-end tests"
 npm run test:e2e
 
-step "All checks passed"
+cd ..
+skipped=""
+step "Traceability"
+python3 scripts/check_traceability.py
+step "Links"
+if command -v lychee > /dev/null; then
+    lychee --offline --include-fragments --no-progress README.md CLAUDE.md './specs/**/*.md'
+else
+    skipped="$skipped lychee"
+fi
+step "Secrets"
+if command -v gitleaks > /dev/null; then
+    gitleaks git --redact --verbose
+else
+    skipped="$skipped gitleaks"
+fi
+step "Workflows"
+uvx zizmor .github
+
+if [ -n "$skipped" ]; then
+    step "All checks passed, except those skipped for a missing tool:$skipped (brew install$skipped)"
+else
+    step "All checks passed"
+fi

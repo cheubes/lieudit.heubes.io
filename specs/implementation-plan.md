@@ -39,7 +39,7 @@ Delivers: none.
 
 Done when: `uv run lieudit --help` and `npm run dev` work, and all local checks pass, coverage threshold included.
 
-## [ ] 4. Continuous integration
+## [x] 4. Continuous integration
 
 `ci.yml` without the `deploy` job, `dependabot.yml`, `scripts/check_traceability.py`, issue and pull request templates.
 

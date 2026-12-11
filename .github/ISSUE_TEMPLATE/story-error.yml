@@ -1,0 +1,46 @@
+name: Error in a story
+description: Something is wrong on a place page, or a place should be removed.
+title: "Story error: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in French or in English.
+
+        This report is public: do not include personal information.
+  - type: input
+    id: place
+    attributes:
+      label: Place identifier
+      description: Filled in when you come from a place page.
+      placeholder: plaque-5016
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language of the page
+      placeholder: fr
+  - type: input
+    id: page
+    attributes:
+      label: Address of the page
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong?
+      options:
+        - The story says something its sources do not say
+        - A source is wrong
+        - The place is at the wrong position
+        - The place should be removed
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: The sentence concerned, and what you know, with a source if you have one.
+    validations:
+      required: true
