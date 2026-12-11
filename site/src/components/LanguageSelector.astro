@@ -1,0 +1,53 @@
+---
+import { LANGUAGES, localizePath, translate, type Language } from '../i18n';
+
+interface Props {
+  language: Language;
+  path: string;
+}
+
+const { language, path } = Astro.props;
+---
+
+<nav aria-label={translate(language, 'language-selector.label')}>
+  <ul>
+    {
+      LANGUAGES.map((target) => (
+        <li>
+          <a
+            href={localizePath(target, path)}
+            lang={target}
+            hreflang={target}
+            aria-label={translate(language, `language-selector.${target}`)}
+            aria-current={target === language ? 'true' : undefined}
+          >
+            {target.toUpperCase()}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--size-touch-target);
+    min-height: var(--size-touch-target);
+  }
+
+  a[aria-current] {
+    color: var(--color-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>

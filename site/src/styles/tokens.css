@@ -1,0 +1,55 @@
+:root {
+  --color-bg: #f7f3ea;
+  --color-surface: #fffdf8;
+  --color-surface-sunken: #ede6d6;
+  --color-border: #d9cfbd;
+  --color-scrim: rgb(31 36 48 / 0.4);
+
+  --color-text: #1f2430;
+  --color-text-muted: #5a6070;
+
+  --color-accent: #9a3412;
+  --color-accent-hover: #7c2d12;
+  --color-on-accent: #fffdf8;
+  --color-focus: #1f5fbf;
+  --color-warning: #7a5200;
+  --color-success: #2f6b3f;
+
+  --color-kind-monument: #2c4a6e;
+  --color-kind-plaque: #9a3412;
+  --color-kind-street: #3d6b4f;
+
+  --font-heading: 'Fraunces', Georgia, serif;
+  --font-body: 'Public Sans', system-ui, sans-serif;
+
+  --font-size-xs: 0.8125rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1.0625rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-3xl: 2.5rem;
+
+  --line-height-text: 1.6;
+  --line-height-heading: 1.2;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+
+  --width-text-page: 720px;
+  --size-touch-target: 44px;
+
+  --duration-fast: 120ms;
+  --duration-base: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
