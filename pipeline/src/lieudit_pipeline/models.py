@@ -38,3 +38,72 @@ class ManifestEntry(Model):
 
     def directory(self, raw_directory: Path) -> Path:
         return raw_directory / self.source_id / self.retrieved_at.date().isoformat()
+
+
+class PlaceKind(StrEnum):
+    MONUMENT = "monument"
+    PLAQUE = "plaque"
+    STREET = "street"
+
+
+class FactKind(StrEnum):
+    NAME = "name"
+    FORMER_NAME = "former-name"
+    NAME_ORIGIN = "name-origin"
+    CONSTRUCTION = "construction"
+    AUTHOR = "author"
+    PROTECTION = "protection"
+    EVENT = "event"
+    PERSON = "person"
+    INSCRIPTION = "inscription"
+    HISTORY = "history"
+    DESCRIPTION = "description"
+    DEMOLITION = "demolition"
+    OTHER = "other"
+
+
+class Theme(StrEnum):
+    ARCHITECTURE = "architecture"
+    PEOPLE = "people"
+    ARTS_AND_LETTERS = "arts-and-letters"
+    SCIENCE = "science"
+    POLITICS_AND_REVOLUTION = "politics-and-revolution"
+    WAR_AND_RESISTANCE = "war-and-resistance"
+    WOMEN = "women"
+    RELIGION = "religion"
+    WORK_AND_INDUSTRY = "work-and-industry"
+    STREETS_AND_NAMES = "streets-and-names"
+    VANISHED = "vanished"
+
+
+class Fact(Model):
+    id: str
+    place_id: str
+    kind: FactKind
+    text: str
+    date: str | None
+    narrative: bool
+    source_id: str
+    source_record_id: str
+    source_url: str
+    retrieved_at: AwareDatetime
+
+
+class Place(Model):
+    id: str
+    kind: PlaceKind
+    name: str
+    lat: float
+    lon: float
+    district: str
+    address: str | None
+    themes: tuple[Theme, ...]
+    sources: tuple[str, ...]
+    eligible: bool
+    memorial: bool
+
+
+class DroppedRecord(Model):
+    source_id: str
+    record_id: str
+    reason: str

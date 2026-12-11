@@ -121,12 +121,17 @@ pipeline/
             paris_districts.py
             wikidata.py
             wikidata.sparql
+        exclusions.py         # places left out (data/published/exclusions.yml)
         build/
+            places.py         # the whole build, in order
             normalize.py      # source records to places and facts
             templates.py      # French templates of structured facts
             sentences.py      # sentence splitting of free text
-            resolve.py        # merging of records describing the same place
-            districts.py      # point in polygon
+            text.py           # normalization and comparison of texts
+            resolve.py        # former names and Wikidata facts joining a place
+            spatial.py        # point in polygon, point on a street, distances (DuckDB)
+            memorial.py       # memorial places
+            validated_persons.tsv  # persons of Mérimée accepted by the maintainer (ADR-0035)
             eligibility.py
         llm/
             run.py            # steps of a run: batch files, collection, resume
@@ -236,9 +241,9 @@ Opendatasoft exports are at `https://opendata.paris.fr/api/explore/v2.1/catalog/
 Fields read, and what the adapters must handle:
 
 - **`merimee`**: Paris is `COG_Insee_lors_de_la_protection` from 75101 to 75120 (75056 is never used). Fields: `Reference`, `Titre_editorial_de_la_notice`, `Autre_appellation_de_l_edifice`, `Adresse_forme_editoriale`, `coordonnees_au_format_WGS84` (`lat,lon`), `Siecle_de_la_campagne_principale_de_construction`, `Siecle_de_campagne_secondaire_de_construction`, `Datation_de_l_edifice`, `Auteur_de_l_edifice`, `Personnes_liees_a_l_edifice`, `Historique`, `Description_de_l_edifice`, `Date_et_typologie_de_la_protection`, `Precision_de_la_protection`. Several values in one field are separated by `;`. Only 744 Paris records have an `Historique`.
-- **`paris-plaques`**: `index_plaque`, `titre`, `retranscription` (line breaks written `/`, `|` or `│`), `adresse`, `ardt`, `personnalite`, `periode_1`, `periode_2`, `objet_1`, `objet_2`, `geo_point_2d`. `index_plaque` is not unique: one value is shared by 193 plaques (see "Place IDs" in `data-model.md`). 22 plaques have neither `titre` nor `personnalite` and are dropped with the reason.
+- **`paris-plaques`**: `index_plaque`, `titre`, `retranscription` (line breaks written `/`, `|` or `│`, all rewritten ` / `, except in a date such as `15/12/41`), `adresse`, `ardt`, `personnalite`, `periode_1`, `periode_2`, `objet_1`, `objet_2`, `geo_point_2d`. `index_plaque` is not unique: one value is shared by 193 plaques (see "Place IDs" in `data-model.md`). 22 plaques have neither `titre` nor `personnalite` and are dropped with the reason.
 - **`paris-streets`**: `id`, `typo_min` (name), `orig` (origin of the name), `historique`, `ouverture`, `observation`, `date_arret`, `longueur`, `largeur`. The street code fields (`cvoie`, `cdgi`) are empty: `id` is the only identifier.
-- **`paris-streets-former`**: `id`, `typo_min`, `historique`, `date_voie_ancienne`. No field links a former name to a current street: the link is read from `historique` ("Actuellement …", "Dénommée … par …") and matched on the current name, accents and case ignored. In the proof of concept, 4,209 former names were linked this way, to 2,275 streets. The 754 technical codes of unnamed streets ("voie AM/19") are ignored.
+- **`paris-streets-former`**: `id`, `typo_min`, `historique`, `date_voie_ancienne`. No field links a former name to a current street: the link is read from `historique` ("Actuellement …", "Dénommée … par …") and matched on the current name, accents and case ignored. What is between parentheses is left out first: "(Actuellement rue X)" is there about a neighboring street, and made false former names in the proof of concept. A name that several current streets have is not attached. In the proof of concept, 4,209 former names were linked this way, to 2,275 streets. The 754 technical codes of unnamed streets ("voie AM/19") are ignored.
 
 Adapters (`sources/*.py`) share one protocol: `download(client, dest) -> ManifestEntry` and `records(path) -> Iterator[SourceRecord]`. A `SourceRecord` holds the source ID, the record ID, the raw fields the adapter reads, and nothing else.
 
@@ -275,16 +280,17 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 
 ### Facts
 
-- Free-text fields (historical notes, descriptions, origins of names) are split into sentences (`build/sentences.py`): a split happens after `.`, `!`, `?` or `…` followed by a space and an uppercase letter, a digit or an opening quotation mark, except after a known abbreviation (`J.-C.`, `av.`, `apr.`, `St.`, `Ste.`, `M.`, `Mme`, `Mgr`, `cf.`, `n°`, `env.`, `vol.`, `p.`) or a single capital initial (AC-PIPE-06).
+- Free-text fields (historical notes, descriptions, origins of names) are split into sentences (`build/sentences.py`): a split happens after `.`, `!`, `?` or `…` followed by a space and an uppercase letter, a digit or an opening quotation mark, except after a known abbreviation, whatever its case (`J.-C.`, `av.`, `apr.`, `St.`, `Ste.`, `M.`, `Mme`, `Mgr`, `cf.`, `n°`, `env.`, `vol.`, `p.`, `arr.`, `déc.`, `mun.`, …) or a single capital initial (AC-PIPE-06).
 - Structured values become text through one French template per field or property (`build/templates.py`): `"Architecte : {label}"`, `"Classé monument historique le {date}"`, `"Démoli en {year}"`. Templates are code, reviewed like code, and never produced by the LLM.
-- Mérimée fields holding several values (authors, centuries) give one fact per value.
+- Mérimée fields holding several values (authors, centuries) give one fact per value. Its linked persons (`Personnes_liees_a_l_edifice`, separated by `;`, `£` or several spaces) have no date of death: only those of `build/validated_persons.tsv` give a fact, the others are recorded as dropped (ADR-0035, AC-PIPE-17). A new person is added to this file by the maintainer, after checking that they are dead.
+- A sentence or a value repeated in the same source gives one fact.
 - Dates are parsed into ISO 8601 or EDTF when the field is a date, a year or a century (`XVe siècle` gives `14XX`).
 
 ### Places
 
 - **Coordinates**: from the source. A record without coordinates is dropped with the reason: no geocoding (ADR-0031). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
 - **Streets**: the point is `ST_PointOnSurface` of the street's footprint, so it lies on the street. Its address is the street name.
-- **Districts**: `ST_Contains` of the district polygons from `paris-districts`.
+- **Districts**: `ST_Contains` of the district polygons from `paris-districts`. DuckDB downloads its `spatial` extension the first time it is used, then keeps it: it is the only network access of `build` and of the unit tests.
 - **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04), and an item that is a street adds its facts to the `street` place it matches ("Wikidata" below, AC-PIPE-15). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
 
 ### Wikidata

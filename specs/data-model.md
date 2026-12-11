@@ -55,6 +55,7 @@ One atomic statement from one source record.
 | `kind` | FactKind | See below |
 | `text` | string | French. Free text as given by the source, trimmed, whitespace normalized, never rewritten. Structured values (a Wikidata statement, a date field) are turned into text by one fixed French template per property, in code (`technical-specifications.md`, "Facts") |
 | `date` | string or null | ISO 8601 or EDTF level 1 (`1789`, `1650~`, `17XX`) when the fact carries a date |
+| `narrative` | boolean | Pipeline only. False for a fact that tells nothing by itself and does not count for eligibility. See "Eligibility" in `writing-and-verification.md` |
 | `source_id` | string | |
 | `source_record_id` | string | Identifier of the record in its source |
 | `source_url` | string | Record URL, or dataset URL |
@@ -73,7 +74,7 @@ Closed list, used for display order and labels on the place page, and by the wri
 | `author` | Auteur | Author | Architect, sculptor, master builder |
 | `protection` | Protection | Protection | "Classé monument historique le 1er janvier 1862" |
 | `event` | Événement | Event | A dated event at the place |
-| `person` | Personne | Person | A person linked to the place, and how. Only for a person whose date of death is known, or as a plaque names them (FS-CONTENT-6) |
+| `person` | Personne | Person | A person linked to the place, and how. Only for a person whose date of death is known or whom the maintainer validated, or as a plaque names them (FS-CONTENT-6) |
 | `inscription` | Inscription | Inscription | Verbatim text of a plaque |
 | `history` | Historique | History | One sentence of a historical note |
 | `description` | Description | Description | One sentence of a description |
@@ -161,7 +162,7 @@ A Wikidata item carrying a Mérimée reference (property P380) of a place in Par
 | File | Content | License |
 |---|---|---|
 | `places.jsonl` | One Place per line, without `eligible`, only places with a verified story in both languages | ODbL 1.0 (see section 4) |
-| `facts.jsonl` | One Fact per line, facts of the published places | ODbL 1.0 |
+| `facts.jsonl` | One Fact per line, without `narrative`, facts of the published places | ODbL 1.0 |
 | `stories.jsonl` | One Story per line, `verified` only, with its model, prompt versions, generation date, status and attempts (AC-WRITE-11) | CC0 1.0 |
 | `slugs.json` | `{place_id: slug}`, every slug ever published | CC0 1.0 |
 | `districts.json` | Districts without geometry | ODbL 1.0 |

@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-In development, not usable yet. The specifications in `specs/` are approved, and the pipeline downloads its sources, and the site is an empty home page. The next step is building the places and the facts (step 6 of the [implementation plan](specs/implementation-plan.md)).
+In development, not usable yet. The specifications in `specs/` are approved, and the pipeline downloads its sources and builds the places and their facts, and the site is an empty home page. The next step is writing the stories (step 7 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 
@@ -31,6 +31,7 @@ Requires [uv](https://docs.astral.sh/uv/) 0.13 and Node.js 24 or later. uv insta
 ```sh
 scripts/check.sh                              # every check
 cd pipeline && uv run lieudit fetch           # download the sources (130 MB, about 5 minutes)
+uv run lieudit build                          # build the places and the facts (a few seconds)
 cd site && npm ci && npm run dev              # site on http://localhost:4321
 ```
 

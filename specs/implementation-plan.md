@@ -55,11 +55,11 @@ Delivers: AC-PIPE-01, AC-PIPE-02, AC-LIVE-01.
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 6. `build`: places and facts
+## [x] 6. `build`: places and facts
 
 Normalization, templates, sentence splitting, merging, districts, eligibility, exclusions.
 
-Delivers: AC-PIPE-03, AC-PIPE-04, AC-PIPE-06, AC-PIPE-07, AC-PIPE-08, AC-PIPE-12, AC-PIPE-13, AC-PIPE-14, AC-PIPE-15.
+Delivers: AC-PIPE-03, AC-PIPE-04, AC-PIPE-06, AC-PIPE-07, AC-PIPE-08, AC-PIPE-12, AC-PIPE-13, AC-PIPE-14, AC-PIPE-15, AC-PIPE-17.
 
 Done when: the criteria are covered, all checks pass, and `build` on the real sources reports counts consistent with the proof of concept.
 
