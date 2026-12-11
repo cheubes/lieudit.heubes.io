@@ -1,0 +1,23 @@
+{
+  "head": {
+    "vars": []
+  },
+  "results": {
+    "bindings": [
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990001"
+        },
+        "time": {
+          "type": "literal",
+          "value": "1650-01-01T00:00:00Z"
+        },
+        "precision": {
+          "type": "literal",
+          "value": "9"
+        }
+      }
+    ]
+  }
+}

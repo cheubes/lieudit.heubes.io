@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs every check of CI, in the same order. Stops at the first failure.
+# Runs every check of CI, in the same order, then the live tests. Stops at the first failure.
 # lychee and gitleaks are skipped, with a warning, when they are not installed.
 set -eu
 
@@ -51,6 +51,8 @@ else
 fi
 step "Workflows"
 uvx zizmor .github
+step "Pipeline: live tests"
+(cd pipeline && uv run pytest -m live)
 
 if [ -n "$skipped" ]; then
     step "All checks passed, except those skipped for a missing tool:$skipped (brew install$skipped)"

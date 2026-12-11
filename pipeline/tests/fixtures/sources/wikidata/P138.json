@@ -1,0 +1,19 @@
+{
+  "head": {
+    "vars": []
+  },
+  "results": {
+    "bindings": [
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990002"
+        },
+        "value": {
+          "type": "literal",
+          "value": "http://www.wikidata.org/.well-known/genid/0"
+        }
+      }
+    ]
+  }
+}

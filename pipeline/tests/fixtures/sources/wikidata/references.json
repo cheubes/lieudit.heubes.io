@@ -1,0 +1,19 @@
+{
+  "head": {
+    "vars": []
+  },
+  "results": {
+    "bindings": [
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990001"
+        },
+        "reference": {
+          "type": "literal",
+          "value": "PA99000001"
+        }
+      }
+    ]
+  }
+}

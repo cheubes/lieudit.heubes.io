@@ -47,7 +47,7 @@ Delivers: none.
 
 Done when: every job passes on a pull request.
 
-## [ ] 5. Sources and `fetch`
+## [x] 5. Sources and `fetch`
 
 The five adapters, downloads, manifest, synthetic extracts of each source, live test harness.
 

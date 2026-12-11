@@ -35,7 +35,7 @@ def test_missing_or_unknown_command_is_a_usage_error(
     assert "usage: lieudit" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("command", COMMANDS)
+@pytest.mark.parametrize("command", [name for name in COMMANDS if name != "fetch"])
 def test_unimplemented_command_fails_with_one_line(
     command: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -49,10 +49,10 @@ def test_unimplemented_command_fails_with_one_line(
 def test_module_runs_the_command_line(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(sys, "argv", ["lieudit", "fetch"])
+    monkeypatch.setattr(sys, "argv", ["lieudit", "stats"])
 
     with pytest.raises(SystemExit) as exit_info:
         runpy.run_module("lieudit_pipeline", run_name="__main__")
 
     assert exit_info.value.code == 1
-    assert capsys.readouterr().err == "lieudit fetch: not implemented yet\n"
+    assert capsys.readouterr().err == "lieudit stats: not implemented yet\n"
