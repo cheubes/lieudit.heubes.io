@@ -1,0 +1,20 @@
+{
+  "models": [
+    "claude-sonnet-5-5"
+  ],
+  "pipeline_version": "0.1.0",
+  "places": 10,
+  "places_by_district": {
+    "paris-05": 10
+  },
+  "places_by_kind": {
+    "monument": 10,
+    "plaque": 0,
+    "street": 0
+  },
+  "prompt_versions": [
+    "verifier-1",
+    "writer-1"
+  ],
+  "updated_at": "2026-12-11"
+}
