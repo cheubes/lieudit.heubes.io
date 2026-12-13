@@ -36,7 +36,7 @@ class EvaluationPlace(Model):
 
 
 class Annotation(Model):
-    """What the maintainer expects of the stories of one place, in both languages."""
+    """What a good story of one place uses and avoids, in both languages."""
 
     place_id: str
     # The facts that a good story uses.

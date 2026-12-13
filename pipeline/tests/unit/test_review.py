@@ -56,8 +56,8 @@ def test_the_review_shows_each_sentence_with_the_facts_it_cites() -> None:
     assert "   - ICI VÉCUT ZÉLIE MARTIN, HORLOGÈRE." in text
 
 
-# AC-WRITE-14
 def test_a_verdict_is_recorded_with_everything_the_maintainer_said() -> None:
+    """AC-WRITE-14"""
     set_places(*plaques(1))
     complete_run()
     review("--lang", "fr", "--seed", "7")

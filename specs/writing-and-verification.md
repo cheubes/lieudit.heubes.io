@@ -194,10 +194,10 @@ Rules:
 
 ## 11. Evaluation set
 
-A fixed set of places, reviewed once by hand, against which every prompt or model change is measured (ADR-0024).
+A fixed set of places, annotated once, against which every prompt or model change is measured (ADR-0024).
 
 - **Content**: 50 places, in `data/eval/places.jsonl` with their facts frozen at the time of selection, chosen to cover every kind, at least five districts whether published or not, ten memorial places, thin and rich facts, facts that disagree, and inscriptions that look like instructions.
-- **Annotations**: `data/eval/annotations.jsonl`, written by the maintainer, one line per place: `must_use`, the IDs of the facts a good story must use; `traps`, the words that must not appear in it (an unsourced detail, a year where the facts give a century), compared without accents, case and punctuation; and a note.
+- **Annotations**: `data/eval/annotations.jsonl`, written by Claude Code from the facts alone, at the maintainer's request (ADR-0039), one line per place: `must_use`, the IDs of the facts a good story must use; `traps`, the words that must not appear in it (an unsourced detail, a year where the facts give a century), compared without accents, case and punctuation; and a note.
 - **Control errors**: `data/eval/control.jsonl`, 12 stories of the pilot with one planted error each that the checks cannot see (an invented cause, a reversed relation, a wrong quantity in words). They are mixed with the stories given to the verifier, under keys that look like the others, and are never written again. In the pilot, the verifier found 12 of 12.
 - **Command**: `lieudit eval --writer <n> --verifier <n>` runs the 100 stories (50 places, two languages) through the same steps and the same skill as a data run. Without a version, it takes the current one. Each version, prompts and models together, has its own work database in `data/work/eval/`, apart from the stories to publish (ADR-0037).
 - **Reference review**: `lieudit review --eval --lang <lang>`, then `--record`, with the same `--writer` and `--verifier`, let the maintainer judge and score the stories of a version. The verdicts go to `data/eval/reviews/`. They are measured by the next call of `eval`, and the stories are not written again.
