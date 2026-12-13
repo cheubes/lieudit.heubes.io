@@ -1,0 +1,202 @@
+[
+  {
+    "centroid": [
+      2.336443,
+      48.862563
+    ],
+    "id": "paris-01",
+    "name_en": "1st arrondissement",
+    "name_fr": "1er arrondissement",
+    "number": 1
+  },
+  {
+    "centroid": [
+      2.342803,
+      48.868279
+    ],
+    "id": "paris-02",
+    "name_en": "2nd arrondissement",
+    "name_fr": "2e arrondissement",
+    "number": 2
+  },
+  {
+    "centroid": [
+      2.360001,
+      48.862872
+    ],
+    "id": "paris-03",
+    "name_en": "3rd arrondissement",
+    "name_fr": "3e arrondissement",
+    "number": 3
+  },
+  {
+    "centroid": [
+      2.35763,
+      48.854341
+    ],
+    "id": "paris-04",
+    "name_en": "4th arrondissement",
+    "name_fr": "4e arrondissement",
+    "number": 4
+  },
+  {
+    "centroid": [
+      2.350715,
+      48.844443
+    ],
+    "id": "paris-05",
+    "name_en": "5th arrondissement",
+    "name_fr": "5e arrondissement",
+    "number": 5
+  },
+  {
+    "centroid": [
+      2.332898,
+      48.84913
+    ],
+    "id": "paris-06",
+    "name_en": "6th arrondissement",
+    "name_fr": "6e arrondissement",
+    "number": 6
+  },
+  {
+    "centroid": [
+      2.312188,
+      48.856174
+    ],
+    "id": "paris-07",
+    "name_en": "7th arrondissement",
+    "name_fr": "7e arrondissement",
+    "number": 7
+  },
+  {
+    "centroid": [
+      2.312554,
+      48.872721
+    ],
+    "id": "paris-08",
+    "name_en": "8th arrondissement",
+    "name_fr": "8e arrondissement",
+    "number": 8
+  },
+  {
+    "centroid": [
+      2.337458,
+      48.877164
+    ],
+    "id": "paris-09",
+    "name_en": "9th arrondissement",
+    "name_fr": "9e arrondissement",
+    "number": 9
+  },
+  {
+    "centroid": [
+      2.360728,
+      48.87613
+    ],
+    "id": "paris-10",
+    "name_en": "10th arrondissement",
+    "name_fr": "10e arrondissement",
+    "number": 10
+  },
+  {
+    "centroid": [
+      2.380058,
+      48.859059
+    ],
+    "id": "paris-11",
+    "name_en": "11th arrondissement",
+    "name_fr": "11e arrondissement",
+    "number": 11
+  },
+  {
+    "centroid": [
+      2.421324,
+      48.834974
+    ],
+    "id": "paris-12",
+    "name_en": "12th arrondissement",
+    "name_fr": "12e arrondissement",
+    "number": 12
+  },
+  {
+    "centroid": [
+      2.36227,
+      48.828388
+    ],
+    "id": "paris-13",
+    "name_en": "13th arrondissement",
+    "name_fr": "13e arrondissement",
+    "number": 13
+  },
+  {
+    "centroid": [
+      2.326542,
+      48.829245
+    ],
+    "id": "paris-14",
+    "name_en": "14th arrondissement",
+    "name_fr": "14e arrondissement",
+    "number": 14
+  },
+  {
+    "centroid": [
+      2.292826,
+      48.840085
+    ],
+    "id": "paris-15",
+    "name_en": "15th arrondissement",
+    "name_fr": "15e arrondissement",
+    "number": 15
+  },
+  {
+    "centroid": [
+      2.261971,
+      48.860392
+    ],
+    "id": "paris-16",
+    "name_en": "16th arrondissement",
+    "name_fr": "16e arrondissement",
+    "number": 16
+  },
+  {
+    "centroid": [
+      2.306777,
+      48.887327
+    ],
+    "id": "paris-17",
+    "name_en": "17th arrondissement",
+    "name_fr": "17e arrondissement",
+    "number": 17
+  },
+  {
+    "centroid": [
+      2.348161,
+      48.892569
+    ],
+    "id": "paris-18",
+    "name_en": "18th arrondissement",
+    "name_fr": "18e arrondissement",
+    "number": 18
+  },
+  {
+    "centroid": [
+      2.384821,
+      48.887076
+    ],
+    "id": "paris-19",
+    "name_en": "19th arrondissement",
+    "name_fr": "19e arrondissement",
+    "number": 19
+  },
+  {
+    "centroid": [
+      2.401188,
+      48.863461
+    ],
+    "id": "paris-20",
+    "name_en": "20th arrondissement",
+    "name_fr": "20e arrondissement",
+    "number": 20
+  }
+]
