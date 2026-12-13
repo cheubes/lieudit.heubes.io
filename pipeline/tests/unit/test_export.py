@@ -83,8 +83,8 @@ def contents() -> dict[Path, bytes]:
     }
 
 
-# AC-PIPE-09
 def test_the_same_inputs_give_the_same_files() -> None:
+    """AC-PIPE-09"""
     set_places(*plaques(12))
     complete_run()
     accept(*(f"plaque-{9000 + n}" for n in range(12)))
@@ -99,8 +99,8 @@ def test_the_same_inputs_give_the_same_files() -> None:
     assert not list(config.PUBLISHED_DIRECTORY.glob("*.partial"))
 
 
-# AC-PIPE-10
 def test_a_slug_never_changes() -> None:
+    """AC-PIPE-10"""
     set_places(*plaques(1))
     complete_run()
     accept("plaque-9000")
@@ -134,8 +134,8 @@ def test_a_long_slug_is_cut_at_a_word() -> None:
     assert make_slug("maison " * 20, "plaque-7") == "-".join(["maison"] * 8) + "-7"
 
 
-# AC-PIPE-11
 def test_the_licenses_and_the_sources_are_published_with_the_data() -> None:
+    """AC-PIPE-11"""
     set_places(*plaques(1))
     complete_run()
     accept("plaque-9000")
@@ -154,8 +154,8 @@ def test_the_licenses_and_the_sources_are_published_with_the_data() -> None:
     assert "CC0" in license_
 
 
-# AC-PIPE-16
 def test_the_other_districts_stay_as_they_are() -> None:
+    """AC-PIPE-16"""
     set_places(*plaques(1))
     complete_run()
     accept("plaque-9000")
@@ -179,8 +179,8 @@ def test_the_other_districts_stay_as_they_are() -> None:
     assert published("stories.jsonl")[:2] == other_stories
 
 
-# AC-PIPE-09
 def test_the_places_of_all_the_districts_are_sorted_together() -> None:
+    """AC-PIPE-09"""
     set_places(*plaques(2))
     complete_run()
     accept(*TWO)
@@ -209,8 +209,8 @@ def test_a_place_that_is_no_longer_eligible_leaves() -> None:
     assert "plaque-9001" in document("slugs.json")
 
 
-# AC-PIPE-08
 def test_an_excluded_place_leaves_whatever_its_district() -> None:
+    """AC-PIPE-08"""
     set_places(*plaques(2))
     complete_run()
     accept(*TWO)
@@ -227,8 +227,8 @@ def test_an_excluded_place_leaves_whatever_its_district() -> None:
     assert "asked by the family" in config.EXCLUSIONS_PATH.read_text(encoding="utf-8")
 
 
-# AC-PIPE-08
 def test_an_excluded_place_of_another_district_leaves() -> None:
+    """AC-PIPE-08"""
     set_places(*plaques(2))
     complete_run()
     accept(*TWO)
@@ -247,8 +247,8 @@ def test_an_excluded_place_of_another_district_leaves() -> None:
     assert set(ids("stories.jsonl", "place_id")) == {"plaque-9000"}
 
 
-# AC-WRITE-10
 def test_a_place_with_one_language_is_not_published(capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-WRITE-10"""
     set_places(*plaques(2))
     cli.main(["write", "--district", DISTRICT, "--lang", "fr"])
     while inputs():
@@ -274,8 +274,8 @@ def test_a_place_with_one_language_is_not_published(capsys: pytest.CaptureFixtur
     assert "1  left out: no verified story in both languages" in capsys.readouterr().out
 
 
-# AC-WRITE-11
 def test_a_published_story_says_where_it_comes_from() -> None:
+    """AC-WRITE-11"""
     set_places(*plaques(1))
     complete_run()
     accept("plaque-9000")
@@ -326,10 +326,10 @@ def test_the_body_keeps_its_paragraphs() -> None:
     assert " a.\n\nZélie Martin" in str(published("stories.jsonl")[0]["body"])
 
 
-# AC-WRITE-15
 def test_a_memorial_place_needs_two_accepted_stories(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """AC-WRITE-15"""
     monkeypatch.setattr(config, "REVIEW_SAMPLE_SIZE", 1)
     set_places(*plaques(1), plaque("9100", retranscription="MORT POUR LA FRANCE. " * 12))
     complete_run()

@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-In development, not usable yet. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a reviewed district, and the site is an empty home page. The evaluation set is being annotated (step 9 of the [implementation plan](specs/implementation-plan.md)).
+In development, not usable yet. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a reviewed district, and the first 10 places of the 5th district are reviewed and published. The site is an empty home page: loading its content is the next step (step 10 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 

@@ -79,7 +79,7 @@ Delivers: AC-WRITE-05, AC-WRITE-06, AC-WRITE-07, AC-WRITE-08, AC-WRITE-09.
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 9. `review`, `export`, `stats` and `eval`
+## [x] 9. `review`, `export`, `stats` and `eval`
 
 Review files and recording of the verdicts, with interest scores and the memorial review, published files by district, slugs, attribution, statistics, evaluation command, and the evaluation set with its control errors.
 

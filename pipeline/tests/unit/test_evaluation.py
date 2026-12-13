@@ -113,8 +113,8 @@ def measures(text: str) -> dict[str, list[str]]:
     return {row[0]: row[1:] for row in rows}
 
 
-# AC-WRITE-16
 def test_the_report_compares_two_versions() -> None:
+    """AC-WRITE-16"""
     set_evaluation(*plaques(2))
     fact = inscription("plaque-9000")
     annotate("plaque-9000", must_use=(fact, "plaque-9000/paris-plaques/1"), traps=("ébéniste",))
