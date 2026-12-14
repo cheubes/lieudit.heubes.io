@@ -137,7 +137,7 @@ Before the run, on stories written with the current prompts:
 
 Then, the data run itself, after a dry run approved by the maintainer, review of 50 stories per language, full review of its memorial places, fixes, export, data run pull request. The time and tokens it took are written in the pull request: they set the pace of step 18.
 
-Delivers: AC-WRITE-13.
+Delivers: AC-WRITE-13, AC-WRITE-19.
 
 Done when: the scores and the readings in the street are recorded, the review meets the publication gate, and the data run is merged.
 

@@ -123,6 +123,7 @@ Run in code on every writer output, before any verification. Any failure rejects
 | Lengths | Teaser of 140 characters at most, body of 40 to 160 words (AC-WRITE-07) |
 | Teaser | The teaser is not one of the sentences. Its numbers and names pass the same checks against all the place's facts |
 | Forbidden phrases | None of the phrases of the language's list, unless a cited fact holds it (`on raconte`, `la légende`, `le plus`, `it is said`, `legend has it`, `the most`, …), kept in `prompts/forbidden-<lang>.txt` |
+| Namesakes | A street whose name joins several people with `et` ("Place Josette et Maurice Audin") names each of them in the body, outside the full name of the street: every capitalized word of the name after the type of way appears there, accents and case ignored (ADR-0047, AC-WRITE-19) |
 
 The name check is a heuristic: it catches most invented names, and the verifier covers the rest. In the pilot, the first version of these checks rejected 14 stories out of 60, all wrongly: the rules above come from those cases.
 

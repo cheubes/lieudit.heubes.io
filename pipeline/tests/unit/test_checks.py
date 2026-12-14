@@ -47,6 +47,69 @@ def check(
     return check_story(output, DATA, language)
 
 
+def check_street(name: str, text: str) -> list[str]:
+    output = WriterOutput(
+        key="s--fr",
+        teaser="Une horloge, une rue.",
+        sentences=(Sentence(text=text, fact_ids=("f1",)), Sentence(text=FILLER, fact_ids=("f1",))),
+        paragraph_breaks=(),
+        themes=(),
+    )
+    place = {
+        "id": "s",
+        "kind": "street",
+        "name": name,
+        "district": "5e arrondissement",
+        "address": name,
+    }
+    return check_story(output, {**DATA, "place": place}, Language.FRENCH).failures
+
+
+@pytest.mark.parametrize(
+    ("text", "missing"),
+    [
+        ("La place porte le nom de Maurice.", "Josette, Audin"),
+        ("Elle a été dénommée place Josette et Maurice Audin.", "Josette, Maurice, Audin"),
+        ("Le nom de Maurice Audin a été donné à la place Josette et Maurice Audin.", "Josette"),
+    ],
+)
+def test_street_named_after_several_people_names_each_of_them(text: str, missing: str) -> None:
+    """AC-WRITE-19"""
+    assert check_street("Place Josette et Maurice Audin", text) == [
+        "body: the street is named after several people, name each of them outside the name "
+        f"of the street: {missing}"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("Place Josette et Maurice Audin", "Elle porte le nom de Josette et Maurice Audin."),
+        ("Rue Pierre et Marie Curie", "Elle honore Marie Curie et Pierre Curie."),
+        ("Rue de l'Estrapade", "Elle conduisait à l'estrapade."),
+    ],
+)
+def test_street_whose_namesakes_are_all_named_passes(name: str, text: str) -> None:
+    assert check_street(name, text) == []
+
+
+def test_only_streets_must_name_each_namesake() -> None:
+    plaque = {
+        "id": "p",
+        "kind": "plaque",
+        "name": "Edmond Grasset et Marcel Bonnet",
+        "address": None,
+    }
+    output = WriterOutput(
+        key="p--fr",
+        teaser="Une horloge, une rue.",
+        sentences=(Sentence(text=FILLER, fact_ids=("f1",)),),
+        paragraph_breaks=(),
+        themes=(),
+    )
+    assert check_story(output, {**DATA, "place": plaque}, Language.FRENCH) == CheckResult()
+
+
 def test_sound_story_passes() -> None:
     assert check("Zélie Martin vécut ici en 1901.") == CheckResult()
 
