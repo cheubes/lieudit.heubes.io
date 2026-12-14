@@ -1,3 +1,4 @@
+import hashlib
 from collections.abc import Callable
 from pathlib import Path
 
@@ -183,8 +184,19 @@ def test_limit_keeps_whole_places() -> None:
 
     write("--limit", "2")
 
-    assert keys("w1-fr-1") == ["plaque-9000--fr", "plaque-9001--fr"]
-    assert keys("w1-en-1") == ["plaque-9000--en", "plaque-9001--en"]
+    kept = [str(key).removesuffix("--fr") for key in keys("w1-fr-1")]
+    assert len(kept) == 2
+    assert keys("w1-en-1") == [f"{place_id}--en" for place_id in kept]
+
+
+def test_limit_draws_places_in_the_order_of_a_hash_of_their_id() -> None:
+    set_places(*plaques(5))
+    place_ids = [f"plaque-{9000 + n}" for n in range(5)]
+    drawn = sorted(place_ids, key=lambda place_id: hashlib.sha256(place_id.encode()).digest())[:2]
+
+    write("--limit", "2", "--lang", "fr")
+
+    assert keys("w1-fr-1") == [f"{place_id}--fr" for place_id in sorted(drawn)]
 
 
 def test_calling_again_before_the_agents_answer_changes_nothing() -> None:

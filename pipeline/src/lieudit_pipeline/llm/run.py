@@ -149,8 +149,13 @@ def current_inputs(
 
 
 def limit_places(stories: Iterable[StoryInput], limit: int | None) -> list[StoryInput]:
+    """The stories of `limit` places, drawn in a stable order that mixes the kinds (ADR-0046)."""
     stories = list(stories)
-    kept = list(dict.fromkeys(story.place_id for story in stories))[:limit]
+    place_ids = sorted(
+        dict.fromkeys(story.place_id for story in stories),
+        key=lambda place_id: hashlib.sha256(place_id.encode()).digest(),
+    )
+    kept = set(place_ids[:limit])
     return [story for story in stories if story.place_id in kept]
 
 
