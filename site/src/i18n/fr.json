@@ -190,7 +190,8 @@
   "offline": {
     "title": "Hors ligne",
     "text": "Cette page n'a pas encore été ouverte sur cet appareil, et la connexion manque pour la charger. Les pages déjà consultées restent lisibles.",
-    "back": "Retour à la carte"
+    "back": "Retour à la carte",
+    "notice": "Hors ligne : contenus déjà consultés uniquement"
   },
   "not-found": {
     "title": "Ce lieu n'existe pas (ou plus).",

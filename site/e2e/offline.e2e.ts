@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mockGeoplateforme } from './geoplateforme';
+
+/** A position in the 5th district, a few meters from the Hôtel de la Girafe. */
+const POSITION = { latitude: 48.8462, longitude: 2.344 };
+const PLACE_PAGE = '/places/hotel-de-la-girafe-pa99000001/';
+
+interface WebManifest {
+  name: string;
+  start_url: string;
+  scope: string;
+  display: string;
+  icons: { src: string; sizes: string; type: string; purpose?: string }[];
+}
+
+test.use({ serviceWorkers: 'allow', geolocation: POSITION, permissions: ['geolocation'] });
+
+/** Opens `path` and waits until the service worker controls the page. */
+async function openControlled(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+}
+
+const offlineNotice = (page: Page) => page.getByRole('status').filter({ hasText: 'Hors ligne' });
+const aroundMeList = (page: Page) => page.locator('[data-panel-list] > li');
+
+test('AC-SITE-18: each language has a web app manifest, and the service worker controls the page after reload', async ({
+  page,
+  request,
+}) => {
+  await mockGeoplateforme(page);
+  for (const [path, startUrl] of [
+    ['/', '/'],
+    ['/en/', '/en/'],
+  ] as const) {
+    await page.goto(path);
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+    const response = await request.get(href ?? '');
+    expect(response.headers()['content-type']).toContain('application/manifest+json');
+    const manifest = (await response.json()) as WebManifest;
+
+    expect(manifest).toMatchObject({
+      name: 'Lieu-dit',
+      start_url: startUrl,
+      scope: startUrl,
+      display: 'standalone',
+    });
+    expect(manifest.icons.map(({ sizes, purpose }) => `${sizes} ${purpose ?? 'any'}`)).toEqual([
+      '192x192 any',
+      '512x512 any',
+      '512x512 maskable',
+    ]);
+    for (const icon of manifest.icons) {
+      const image = await request.get(icon.src);
+      expect(image.ok()).toBe(true);
+      expect(image.headers()['content-type']).toBe(icon.type);
+    }
+  }
+
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  const controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL);
+  expect(controller).toMatch(/\/sw\.js$/);
+});
+
+test('AC-SITE-17: offline, a visited place page reloads, the home page loads and "Around me" lists the places already loaded', async ({
+  page,
+  context,
+}) => {
+  await mockGeoplateforme(page);
+  await openControlled(page, '/');
+  await page.getByRole('button', { name: 'Autour de moi' }).click();
+  await expect(aroundMeList(page)).toHaveCount(3);
+  await expect(offlineNotice(page)).toBeHidden();
+  await page.goto(PLACE_PAGE);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hôtel de la Girafe');
+
+  await context.setOffline(true);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hôtel de la Girafe');
+  await expect(offlineNotice(page)).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Autour de moi' }).click();
+  await expect(aroundMeList(page).getByRole('heading')).toHaveText([
+    'Hôtel de la Girafe',
+    'Zélie Martin',
+    'Rue Imaginaire',
+  ]);
+  await expect(offlineNotice(page)).toBeVisible();
+});
+
+test('offline, a page never opened gives the offline page of its language', async ({
+  page,
+  context,
+}) => {
+  await openControlled(page, '/about/');
+  await context.setOffline(true);
+
+  await page.goto('/legal/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hors ligne');
+  await expect(offlineNotice(page)).toBeVisible();
+
+  await page.goto('/en/legal/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Offline');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Offline: only content you already opened' }),
+  ).toBeVisible();
+});
+
+test('the offline notice also shows when a page comes from the cache while the network fails', async ({
+  page,
+  context,
+}) => {
+  await openControlled(page, '/about/');
+  await page.reload();
+  await context.route('**/about/', (route) => route.abort('internetdisconnected'));
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('À propos');
+  await expect(offlineNotice(page)).toBeVisible();
+});

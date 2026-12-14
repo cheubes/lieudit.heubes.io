@@ -190,7 +190,8 @@
   "offline": {
     "title": "Offline",
     "text": "This page has not been opened on this device yet, and there is no connection to load it. The pages you already opened can still be read.",
-    "back": "Back to the map"
+    "back": "Back to the map",
+    "notice": "Offline: only content you already opened"
   },
   "not-found": {
     "title": "This page does not exist.",

@@ -119,7 +119,7 @@ Delivers: AC-SITE-14, AC-LIVE-02.
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 14. PWA and offline
+## [x] 14. PWA and offline
 
 Manifests, PWA icons, service worker and its build script, offline pages and notice.
 

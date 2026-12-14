@@ -9,9 +9,9 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "check": "astro check",
+    "check": "astro check && tsc -p src/sw",
     "test": "vitest run",
-    "build": "astro build",
+    "build": "astro build && node scripts/build-sw.ts",
     "preview": "astro preview",
     "test:e2e": "playwright test"
   },

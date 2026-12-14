@@ -1,20 +1,23 @@
 ---
 import { localizePath, translate, type Language } from '../i18n';
 import LanguageSelector from './LanguageSelector.astro';
+import OfflineNotice from './OfflineNotice.astro';
 
 interface Props {
   language: Language;
   path: string;
   languageSelector?: boolean;
+  offlineNotice?: boolean;
 }
 
-const { language, path, languageSelector = true } = Astro.props;
+const { language, path, languageSelector = true, offlineNotice = true } = Astro.props;
 ---
 
 <header>
   <a class="logo" href={localizePath(language, '/')}>{translate(language, 'site.name')}</a>
   {languageSelector && <LanguageSelector language={language} path={path} />}
 </header>
+{offlineNotice && <OfflineNotice language={language} />}
 
 <style>
   header {

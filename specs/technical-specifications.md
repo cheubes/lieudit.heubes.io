@@ -183,7 +183,7 @@ site/
         icons/*.svg, LICENSE
         styles/tokens.css, global.css, prose.css
         layouts/BaseLayout.astro
-        components/           # Header, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, ThemeBadge, AiNote, NearbyList
+        components/           # Header, OfflineNotice, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, ThemeBadge, AiNote, NearbyList
         views/                # HomePage, PlacePage, DistrictPage, AboutPage, LegalPage, OfflinePage
             paths.ts          # static paths and props of the place and district pages
         pages/
@@ -205,6 +205,7 @@ site/
             map-data.ts       # tiles and districts of the map: grouping, parsing (pure)
             sitemap.ts        # sitemap paths and files (pure)
             external-links.ts # external links and their screen reader note
+            web-manifest.ts   # web app manifest of a language
             slugs.ts
         map/
             map.ts            # MapLibre setup, style, attribution
@@ -216,6 +217,7 @@ site/
             history.ts        # historical layers control
         sw/
             service-worker.ts
+            tsconfig.json     # worker types, checked apart from the DOM types
 ```
 
 The pages in `src/pages/` only pass the language to the views in `src/views/`, and for the place and district pages the props that `views/paths.ts` computes from the collections.
@@ -233,7 +235,7 @@ The pages in `src/pages/` only pass the language to the views in `src/views/`, a
 
 ### Site (`site/package.json`)
 
-Scripts: `dev`, `check` (`astro check`), `test` (`vitest run`), `build` (`astro build && node scripts/build-sw.ts`), `preview`, `test:e2e` (`playwright test`).
+Scripts: `dev`, `check` (`astro check && tsc -p src/sw`), `test` (`vitest run`), `build` (`astro build && node scripts/build-sw.ts`), `preview`, `test:e2e` (`playwright test`).
 
 `astro.config.mjs`: `site` set to the production URL, `output: 'static'`, `trailingSlash: 'always'`, `i18n` with `defaultLocale: 'fr'`, `locales: ['fr', 'en']`, `routing.prefixDefaultLocale: false` (ADR-0010), Markdown plugins.
 
@@ -434,22 +436,24 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 ### Service worker
 
-`src/sw/service-worker.ts`, bundled by `scripts/build-sw.ts` into `dist/sw.js` with the precache list of the build (ADR-0016). Cache names carry the build ID; `activate` deletes the caches of other builds.
+`src/sw/service-worker.ts`, bundled by `scripts/build-sw.ts` into `dist/sw.js` with the precache list of the build (ADR-0016). The build ID is a hash of the worker and of the precached files: it changes when the shell changes, and only then. Cache names carry the build ID; `activate` deletes the caches of other builds. The worker activates at once and takes control of the open pages (ADR-0045). `BaseLayout` registers it on `load`, in production builds only.
 
 | Requests | Strategy |
 |---|---|
-| Precache: `/`, `/en/`, `/offline/`, `/en/offline/`, hashed CSS and JS of the shell, fonts, icons, `/data/districts.json`, manifests | Cache at install |
+| Precache: `/`, `/en/`, `/offline/`, `/en/offline/`, hashed CSS and JS of the shell (those of these four pages and of the scripts they load), fonts, favicons and PWA icons, `/data/districts.json`, manifests | Cache at install |
 | Hashed assets (`/_astro/*`) | Cache first |
 | HTML pages | Network first with a 3 s timeout, then cache, then the offline page of the language |
 | `/data/tiles/*` | Stale while revalidate |
 | Géoplateforme map tiles, styles, glyphs, sprites | Cache first, in a separate cache trimmed to its 2,000 oldest entries on each write |
 | Géoplateforme geocoding and autocompletion | Never cached, never handled: network only |
 
-An offline notice appears in the header when `navigator.onLine` is false or a page comes from the cache fallback (AC-SITE-17).
+Only successful responses are cached. Entries are keyed by URL, pages without their query string, and matched without regard to `Vary`. Writes happen after the response is given to the page.
+
+An offline notice (`OfflineNotice`) appears in the header when `navigator.onLine` is false or a page comes from the cache fallback (AC-SITE-17): the worker marks the pages it serves from its cache with a `data-from-cache` attribute on the root element. The 404 page, only shown online, has no notice.
 
 ### Web app manifest
 
-One per language: `name`, `short_name`, `description`, `lang`, `start_url` (`/` or `/en/`), `scope`, `display: "standalone"`, `background_color` and `theme_color` from the tokens, icons 192 and 512 px, and a maskable 512 px icon (AC-SITE-18).
+One per language: `name`, `short_name`, `description`, `lang`, `start_url` (`/` or `/en/`), `scope`, `display: "standalone"`, `background_color` and `theme_color` set to `--color-bg`, icons 192 and 512 px, and a maskable 512 px icon (AC-SITE-18).
 
 ### Audience measurement
 
@@ -507,7 +511,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 | Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
 | Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search. Any other test that reaches the network fails | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
-| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation | yes |
+| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with routes of the browser context mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation. Service workers are blocked, since `page.route` does not see their requests, except in the scenarios about them (AC-SITE-16, AC-SITE-17, AC-SITE-18) | yes |
 
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
 - **Coverage variants** (ADR-0043): for AC-SITE-29, Playwright builds two more sites from the fixtures, written by `e2e/coverage-variants.ts`: the places of the 5th district only, and a place in each of the 20 districts. Each goes to its own directory, named by the `LIEUDIT_OUT_DIR` environment variable, and is served on its own port.
