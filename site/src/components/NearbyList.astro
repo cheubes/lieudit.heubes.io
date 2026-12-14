@@ -1,0 +1,32 @@
+---
+import type { PublishedPlace } from '../content/published';
+import type { Language } from '../i18n';
+import PlaceCard from './PlaceCard.astro';
+
+interface Props {
+  language: Language;
+  places: { place: PublishedPlace; distance: number }[];
+}
+
+const { language, places } = Astro.props;
+---
+
+<ol>
+  {
+    places.map(({ place, distance }) => (
+      <li>
+        <PlaceCard language={language} place={place} distance={distance} />
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  ol {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

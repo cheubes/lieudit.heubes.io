@@ -1,0 +1,33 @@
+---
+import { localizePath, translate, type Language } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+---
+
+<p>
+  <Icon name="sparkles" />
+  <span>
+    {translate(language, 'place.ai-note')}{' '}
+    <a href={`${localizePath(language, '/about/')}#method`}>{translate(language, 'place.ai-note-link')}</a>
+  </span>
+</p>
+
+<style>
+  p {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  p > :global(svg) {
+    flex-shrink: 0;
+    margin-top: 0.1em;
+  }
+</style>

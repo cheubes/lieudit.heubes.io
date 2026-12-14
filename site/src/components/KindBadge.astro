@@ -1,0 +1,42 @@
+---
+import type { PLACE_KINDS } from '../content/published';
+import { translate, type Language } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props {
+  language: Language;
+  kind: (typeof PLACE_KINDS)[number];
+}
+
+const KIND_ICONS = { monument: 'landmark', plaque: 'message-square-quote', street: 'signpost' };
+
+const { language, kind } = Astro.props;
+---
+
+<span class:list={['badge', `kind-${kind}`]}>
+  <Icon name={KIND_ICONS[kind]} />
+  {translate(language, `place-kinds.${kind}`)}
+</span>
+
+<style>
+  .badge {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    color: var(--kind-color);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+
+  .kind-monument {
+    --kind-color: var(--color-kind-monument);
+  }
+
+  .kind-plaque {
+    --kind-color: var(--color-kind-plaque);
+  }
+
+  .kind-street {
+    --kind-color: var(--color-kind-street);
+  }
+</style>

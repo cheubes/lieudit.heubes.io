@@ -1,0 +1,24 @@
+---
+import type { THEMES } from '../content/published';
+import { translate, type Language } from '../i18n';
+
+interface Props {
+  language: Language;
+  theme: (typeof THEMES)[number];
+}
+
+const { language, theme } = Astro.props;
+---
+
+<span>{translate(language, `themes.${theme}`)}</span>
+
+<style>
+  span {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+</style>

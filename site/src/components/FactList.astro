@@ -1,0 +1,98 @@
+---
+import { FACT_KINDS, SOURCE_IDS, type Fact } from '../content/published';
+import { translate, type Language } from '../i18n';
+import { EXTERNAL_LINK_NOTE_ID } from '../lib/external-links';
+import Icon from './Icon.astro';
+
+interface Props {
+  language: Language;
+  facts: Fact[];
+}
+
+const { language, facts } = Astro.props;
+
+const rankInSource = (fact: Fact) => Number(fact.id.slice(fact.id.lastIndexOf('/') + 1));
+const sortedFacts = facts.toSorted(
+  (a, b) =>
+    FACT_KINDS.indexOf(a.kind) - FACT_KINDS.indexOf(b.kind) ||
+    SOURCE_IDS.indexOf(a.source_id) - SOURCE_IDS.indexOf(b.source_id) ||
+    rankInSource(a) - rankInSource(b),
+);
+// Facts are published in French only.
+const factLanguage = language === 'fr' ? undefined : 'fr';
+---
+
+<dl>
+  {
+    sortedFacts.map((fact) => (
+      <div class="fact">
+        <dt>{translate(language, `fact-kinds.${fact.kind}`)}</dt>
+        <dd lang={factLanguage}>
+          {fact.kind === 'inscription' ? <span class="inscription">"{fact.text}"</span> : fact.text}
+        </dd>
+        <dd class="source">
+          <a
+            href={fact.source_url}
+            target="_blank"
+            rel="noopener"
+            aria-describedby={EXTERNAL_LINK_NOTE_ID}
+          >
+            {translate(language, `sources.${fact.source_id}`)}
+            <Icon name="external-link" size={14} />
+          </a>
+        </dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  dl {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-sunken);
+    font-size: var(--font-size-sm);
+  }
+
+  .fact {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    align-items: baseline;
+  }
+
+  dt {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .inscription {
+    font-family: var(--font-heading);
+    font-style: italic;
+  }
+
+  .source {
+    font-size: var(--font-size-xs);
+  }
+
+  /* A 44 px touch target that adds no height to the list. */
+  .source a {
+    --touch-padding: calc((var(--size-touch-target) - 1lh) / 2);
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    margin-block: calc(-1 * var(--touch-padding));
+    padding-block: var(--touch-padding);
+  }
+</style>

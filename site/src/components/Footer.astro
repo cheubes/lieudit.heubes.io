@@ -1,11 +1,13 @@
 ---
-import { localizePath, translate, type Language } from '../i18n';
+import { getMeta } from '../content/queries';
+import { formatDate, interpolate, localizePath, translate, type Language } from '../i18n';
 
 interface Props {
   language: Language;
 }
 
 const { language } = Astro.props;
+const { updated_at: updatedAt } = await getMeta();
 ---
 
 <footer>
@@ -15,6 +17,9 @@ const { language } = Astro.props;
       <li><a href={localizePath(language, '/legal/')}>{translate(language, 'footer.legal')}</a></li>
     </ul>
   </nav>
+  <p>
+    {interpolate(translate(language, 'footer.updated'), { date: formatDate(language, updatedAt) })}
+  </p>
   <p>{translate(language, 'footer.licenses')}</p>
 </footer>
 

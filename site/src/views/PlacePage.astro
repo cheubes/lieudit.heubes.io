@@ -1,0 +1,182 @@
+---
+import AiNote from '../components/AiNote.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import FactList from '../components/FactList.astro';
+import Icon from '../components/Icon.astro';
+import KindBadge from '../components/KindBadge.astro';
+import NearbyList from '../components/NearbyList.astro';
+import ThemeBadge from '../components/ThemeBadge.astro';
+import type { District, PublishedPlace } from '../content/published';
+import { getMeta } from '../content/queries';
+import { formatDate, interpolate, localizePath, translate, type Language } from '../i18n';
+import { EXTERNAL_LINK_NOTE_ID } from '../lib/external-links';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+  language: Language;
+  place: PublishedPlace;
+  district: District;
+  nearby: { place: PublishedPlace; distance: number }[];
+}
+
+const ISSUE_FORM_URL = 'https://github.com/cheubes/lieudit.heubes.io/issues/new';
+
+const { language, place, district, nearby } = Astro.props;
+const { updated_at: updatedAt } = await getMeta();
+const story = place.stories[language];
+const districtName = language === 'fr' ? district.name_fr : district.name_en;
+const path = `/places/${place.slug}/`;
+const site = Astro.site ?? new URL('https://lieudit.heubes.io');
+const pageUrl = new URL(localizePath(language, path), site).href;
+
+const reportUrl = new URL(ISSUE_FORM_URL);
+reportUrl.searchParams.set('template', 'story-error.yml');
+reportUrl.searchParams.set('place', place.id);
+reportUrl.searchParams.set('language', language);
+reportUrl.searchParams.set('page', pageUrl);
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': place.kind === 'monument' ? 'LandmarksOrHistoricalBuildings' : 'Place',
+  name: place.name,
+  description: story.teaser,
+  url: pageUrl,
+  address: {
+    '@type': 'PostalAddress',
+    ...(place.address && { streetAddress: place.address }),
+    addressLocality: 'Paris',
+    addressCountry: 'FR',
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lon },
+  isBasedOn: [...new Set(place.facts.map((fact) => fact.source_url))],
+};
+---
+
+<BaseLayout
+  language={language}
+  path={path}
+  title={`${place.name}, ${districtName}`}
+  description={story.teaser}
+  structuredData={structuredData}
+>
+  <article class="page">
+    <Breadcrumb language={language} district={{ id: district.id, name: districtName }} />
+    <header>
+      <KindBadge language={language} kind={place.kind} />
+      <h1>{place.name}</h1>
+      {place.address && <p class="address">{place.address}</p>}
+    </header>
+    <p class="teaser">{story.teaser}</p>
+    <div class="story">
+      {story.body.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+    </div>
+    {
+      place.themes.length > 0 && (
+        <ul class="themes" aria-label={translate(language, 'themes.label')}>
+          {place.themes.map((theme) => (
+            <li>
+              <ThemeBadge language={language} theme={theme} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <AiNote language={language} />
+
+    {
+      nearby.length > 0 && (
+        <section aria-labelledby="nearby">
+          <h2 id="nearby">{translate(language, 'place.nearby-title')}</h2>
+          <NearbyList language={language} places={nearby} />
+        </section>
+      )
+    }
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">{translate(language, 'place.sources-title')}</h2>
+      {language !== 'fr' && <p class="note">{translate(language, 'place.sources-language')}</p>}
+      <FactList language={language} facts={place.facts} />
+    </section>
+
+    <footer>
+      <a
+        class="report"
+        href={reportUrl.href}
+        target="_blank"
+        rel="noopener"
+        aria-describedby={EXTERNAL_LINK_NOTE_ID}
+      >
+        <Icon name="flag" />
+        {translate(language, 'place.report-error')}
+      </a>
+      <p class="note">
+        {interpolate(translate(language, 'footer.updated'), { date: formatDate(language, updatedAt) })}
+      </p>
+    </footer>
+  </article>
+</BaseLayout>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-5);
+    max-width: var(--width-text-page);
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4) var(--space-7);
+  }
+
+  header {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .address,
+  .note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .teaser {
+    font-family: var(--font-heading);
+    font-size: var(--font-size-lg);
+  }
+
+  .story {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 62ch;
+  }
+
+  .themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  section {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  h2 {
+    font-size: var(--font-size-xl);
+  }
+
+  footer {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .report {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-self: start;
+    min-height: var(--size-touch-target);
+  }
+</style>

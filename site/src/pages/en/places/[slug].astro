@@ -1,0 +1,10 @@
+---
+import { placePaths, type PlacePageProps } from '../../../views/paths';
+import PlacePage from '../../../views/PlacePage.astro';
+
+export const getStaticPaths = placePaths;
+
+const props = Astro.props as PlacePageProps;
+---
+
+<PlacePage language="en" {...props} />

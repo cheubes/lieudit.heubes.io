@@ -1,7 +1,9 @@
 {
   "site": {
     "name": "Lieu-dit",
-    "skip-to-content": "Aller au contenu"
+    "skip-to-content": "Aller au contenu",
+    "external-link": "(s'ouvre dans un nouvel onglet)",
+    "share-image-alt": "Lieu-dit, les histoires cachées des lieux de Paris"
   },
   "language-selector": {
     "label": "Langue",
@@ -16,6 +18,120 @@
     "label": "Informations sur le site",
     "about": "À propos",
     "legal": "Mentions légales",
-    "licenses": "Code et histoires : CC0 1.0. Données : ODbL 1.0."
+    "licenses": "Code et histoires : CC0 1.0. Données : ODbL 1.0.",
+    "updated": "Données mises à jour le {date}"
+  },
+  "breadcrumb": {
+    "label": "Fil d'Ariane",
+    "home": "Paris"
+  },
+  "place-kinds": {
+    "monument": "Monument historique",
+    "plaque": "Plaque commémorative",
+    "street": "Rue"
+  },
+  "place-groups": {
+    "monument": "Monuments historiques",
+    "plaque": "Plaques commémoratives",
+    "street": "Rues"
+  },
+  "fact-kinds": {
+    "name": "Appellation",
+    "former-name": "Ancien nom",
+    "name-origin": "Origine du nom",
+    "construction": "Construction",
+    "author": "Auteur",
+    "protection": "Protection",
+    "event": "Événement",
+    "person": "Personne",
+    "inscription": "Inscription",
+    "history": "Historique",
+    "description": "Description",
+    "demolition": "Démolition",
+    "other": "Autre"
+  },
+  "themes": {
+    "label": "Thèmes",
+    "architecture": "Architecture",
+    "people": "Personnalités",
+    "arts-and-letters": "Arts et lettres",
+    "science": "Sciences",
+    "politics-and-revolution": "Politique et révolutions",
+    "war-and-resistance": "Guerres et Résistance",
+    "women": "Femmes",
+    "religion": "Religion",
+    "work-and-industry": "Travail et industrie",
+    "streets-and-names": "Rues et noms",
+    "vanished": "Disparu"
+  },
+  "sources": {
+    "merimee": "Base Mérimée",
+    "paris-plaques": "Plaques commémoratives",
+    "paris-streets": "Dénominations des voies actuelles",
+    "paris-streets-former": "Dénominations caduques des voies",
+    "paris-districts": "Arrondissements de Paris",
+    "wikidata": "Wikidata"
+  },
+  "place": {
+    "ai-note": "Texte rédigé automatiquement à partir des faits ci-dessous, puis vérifié phrase par phrase.",
+    "ai-note-link": "Comment ?",
+    "sources-title": "Sources",
+    "sources-language": "Les sources sont citées en français, telles que publiées.",
+    "nearby-title": "À proximité",
+    "report-error": "Signaler une erreur"
+  },
+  "district": {
+    "summary": "{places} : {kinds}",
+    "see-on-map": "Voir sur la carte",
+    "empty": "Aucun lieu publié pour l'instant."
+  },
+  "counts": {
+    "places": {
+      "one": "{count} lieu",
+      "other": "{count} lieux"
+    },
+    "monument": {
+      "one": "{count} monument",
+      "other": "{count} monuments"
+    },
+    "plaque": {
+      "one": "{count} plaque",
+      "other": "{count} plaques"
+    },
+    "street": {
+      "one": "{count} rue",
+      "other": "{count} rues"
+    }
+  },
+  "distance": {
+    "meters": "{distance} m",
+    "kilometers": "{distance} km"
+  },
+  "coverage": {
+    "districts": "Arrondissements couverts pour l'instant : {districts}."
+  },
+  "about": {
+    "title": "À propos",
+    "description": "Comment Lieu-dit écrit et vérifie ses histoires, ses sources, ses licences et ce que le site fait de vos données.",
+    "sources-source": "Source",
+    "sources-publisher": "Producteur",
+    "sources-license": "Licence",
+    "sources-retrieved": "Téléchargée le",
+    "map-layers": "Fonds de carte",
+    "map-layers-publisher": "IGN, Géoplateforme"
+  },
+  "legal": {
+    "title": "Mentions légales",
+    "description": "Éditeur, hébergement, propriété intellectuelle et données personnelles de Lieu-dit."
+  },
+  "offline": {
+    "title": "Hors ligne",
+    "text": "Cette page n'a pas encore été ouverte sur cet appareil, et la connexion manque pour la charger. Les pages déjà consultées restent lisibles.",
+    "back": "Retour à la carte"
+  },
+  "not-found": {
+    "title": "Ce lieu n'existe pas (ou plus).",
+    "text": "L'adresse demandée ne mène à aucune page. Les lieux de Paris restent à portée de carte.",
+    "back": "Retour à la carte"
   }
 }

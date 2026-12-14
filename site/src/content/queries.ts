@@ -1,0 +1,51 @@
+import { getCollection, getEntry } from 'astro:content';
+import { nearestPlaces, type Neighbor } from '../lib/nearby';
+import { sitemapPaths } from '../lib/sitemap';
+import type { Language } from '../i18n';
+import type { District, Meta, PublishedPlace, SourceCredit } from './published';
+
+const NEARBY_COUNT = 5;
+
+export async function getPlaces(): Promise<PublishedPlace[]> {
+  return (await getCollection('places')).map((entry) => entry.data);
+}
+
+export async function getDistricts(): Promise<District[]> {
+  const districts = (await getCollection('districts')).map((entry) => entry.data);
+  return districts.sort((a, b) => a.number - b.number);
+}
+
+export async function getMeta(): Promise<Meta> {
+  const entry = await getEntry('meta', 'meta');
+  if (!entry) throw new Error('No meta.json in the published data');
+  return entry.data;
+}
+
+export async function getSources(): Promise<SourceCredit[]> {
+  const entries = await getCollection('sources');
+  return entries.sort((a, b) => a.id.localeCompare(b.id)).map((entry) => entry.data);
+}
+
+/** Districts with at least one published place, by number. */
+export async function getCoveredDistricts(): Promise<District[]> {
+  const covered = new Set((await getPlaces()).map((place) => place.district));
+  return (await getDistricts()).filter((district) => covered.has(district.id));
+}
+
+let nearby: Promise<Map<string, Neighbor[]>> | undefined;
+
+export function getNearby(): Promise<Map<string, Neighbor[]>> {
+  nearby ??= getPlaces().then((places) => nearestPlaces(places, NEARBY_COUNT));
+  return nearby;
+}
+
+/** HTML of a page of `src/content/pages/`, such as `about.fr.md`. */
+export async function getPageHtml(name: string, language: Language): Promise<string> {
+  const html = (await getEntry('pages', `${name}.${language}`))?.rendered?.html;
+  if (html === undefined) throw new Error(`No page ${name}.${language}.md`);
+  return html;
+}
+
+export async function getIndexablePaths(): Promise<string[]> {
+  return sitemapPaths(await getPlaces());
+}

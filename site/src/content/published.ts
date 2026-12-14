@@ -118,6 +118,24 @@ export const districtSchema = z.strictObject({
 
 const slugsSchema = z.record(placeIdSchema, z.string());
 
+export const metaSchema = z.strictObject({
+  models: z.array(z.string().min(1)),
+  pipeline_version: z.string().min(1),
+  places: z.number().int().min(0),
+  places_by_district: z.record(districtIdSchema, z.number().int().min(0)),
+  places_by_kind: z.record(z.enum(PLACE_KINDS), z.number().int().min(0)),
+  prompt_versions: z.array(z.string().min(1)),
+  updated_at: z.iso.date(),
+});
+
+export const sourceCreditSchema = z.strictObject({
+  name: z.string().min(1),
+  url: z.url(),
+  publisher: z.string().min(1),
+  license: z.string().min(1),
+  retrieved_on: z.iso.date(),
+});
+
 const exclusionsSchema = z.array(
   z.strictObject({
     place_id: placeIdSchema,
@@ -137,6 +155,8 @@ export type Fact = z.infer<typeof factSchema>;
 export type Story = z.infer<typeof storySchema>;
 export type District = z.infer<typeof districtSchema>;
 export type PublishedPlace = z.infer<typeof publishedPlaceSchema>;
+export type Meta = z.infer<typeof metaSchema>;
+export type SourceCredit = z.infer<typeof sourceCreditSchema>;
 
 export interface PublishedFiles {
   places: string;
@@ -145,11 +165,15 @@ export interface PublishedFiles {
   slugs: string;
   districts: string;
   exclusions: string;
+  meta: string;
+  attribution: string;
 }
 
 export interface PublishedData {
   places: PublishedPlace[];
   districts: District[];
+  meta: Meta;
+  sources: SourceCredit[];
 }
 
 export class PublishedDataError extends Error {
@@ -164,15 +188,18 @@ export class PublishedDataError extends Error {
 
 export async function readPublishedFiles(directory: string): Promise<PublishedFiles> {
   const read = (name: string) => readFile(join(directory, name), 'utf-8');
-  const [places, facts, stories, slugs, districts, exclusions] = await Promise.all([
-    read('places.jsonl'),
-    read('facts.jsonl'),
-    read('stories.jsonl'),
-    read('slugs.json'),
-    read('districts.json'),
-    read('exclusions.yml'),
-  ]);
-  return { places, facts, stories, slugs, districts, exclusions };
+  const [places, facts, stories, slugs, districts, exclusions, meta, attribution] =
+    await Promise.all([
+      read('places.jsonl'),
+      read('facts.jsonl'),
+      read('stories.jsonl'),
+      read('slugs.json'),
+      read('districts.json'),
+      read('exclusions.yml'),
+      read('meta.json'),
+      read('ATTRIBUTION.md'),
+    ]);
+  return { places, facts, stories, slugs, districts, exclusions, meta, attribution };
 }
 
 /** Validates the published files, rules of data-model.md section 7, and joins them by place. */
@@ -193,6 +220,8 @@ export function validatePublishedData(files: PublishedFiles): PublishedData {
       exclusionsSchema,
       problems,
     ) ?? [];
+  const meta = parseDocument('meta.json', files.meta, JSON.parse, metaSchema, problems);
+  const sources = parseAttribution(files.attribution, problems);
 
   const report = (problem: string) => problems.push(problem);
   reportDuplicates('places.jsonl', 'place', places.map((place) => place.id), report);
@@ -250,8 +279,27 @@ export function validatePublishedData(files: PublishedFiles): PublishedData {
     }
   }
 
-  if (problems.length > 0) throw new PublishedDataError(problems);
-  return { places: publishedPlaces, districts };
+  if (problems.length > 0 || meta === undefined) throw new PublishedDataError(problems);
+  return { places: publishedPlaces, districts, meta, sources };
+}
+
+const ATTRIBUTION_ROW = /^\| \[(.+)\]\((\S+)\) \| (.+) \| (.+) \| (\S+) \|$/;
+
+/** The rows of the sources table of `ATTRIBUTION.md`, as `lieudit export` writes it. */
+function parseAttribution(text: string, problems: string[]): SourceCredit[] {
+  const sources: SourceCredit[] = [];
+  for (const [index, line] of text.split('\n').entries()) {
+    const match = ATTRIBUTION_ROW.exec(line);
+    if (!match) continue;
+    const [, name, url, publisher, license, retrieved_on] = match;
+    const result = sourceCreditSchema.safeParse({ name, url, publisher, license, retrieved_on });
+    if (result.success) sources.push(result.data);
+    for (const issue of result.error?.issues ?? []) {
+      problems.push(`ATTRIBUTION.md line ${index + 1}: ${issue.path.join('.')}: ${issue.message}`);
+    }
+  }
+  if (sources.length === 0) problems.push('ATTRIBUTION.md: no source in its table');
+  return sources;
 }
 
 /** Counted like the pipeline's checks: whitespace-separated tokens holding a letter or a digit. */

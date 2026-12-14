@@ -1,7 +1,9 @@
 {
   "site": {
     "name": "Lieu-dit",
-    "skip-to-content": "Skip to content"
+    "skip-to-content": "Skip to content",
+    "external-link": "(opens in a new tab)",
+    "share-image-alt": "Lieu-dit, the hidden stories of the places of Paris"
   },
   "language-selector": {
     "label": "Language",
@@ -16,6 +18,120 @@
     "label": "About this site",
     "about": "About",
     "legal": "Legal notice",
-    "licenses": "Code and stories: CC0 1.0. Data: ODbL 1.0."
+    "licenses": "Code and stories: CC0 1.0. Data: ODbL 1.0.",
+    "updated": "Data updated on {date}"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "home": "Paris"
+  },
+  "place-kinds": {
+    "monument": "Historic monument",
+    "plaque": "Commemorative plaque",
+    "street": "Street"
+  },
+  "place-groups": {
+    "monument": "Historic monuments",
+    "plaque": "Commemorative plaques",
+    "street": "Streets"
+  },
+  "fact-kinds": {
+    "name": "Name",
+    "former-name": "Former name",
+    "name-origin": "Origin of the name",
+    "construction": "Construction",
+    "author": "Author",
+    "protection": "Protection",
+    "event": "Event",
+    "person": "Person",
+    "inscription": "Inscription",
+    "history": "History",
+    "description": "Description",
+    "demolition": "Demolition",
+    "other": "Other"
+  },
+  "themes": {
+    "label": "Themes",
+    "architecture": "Architecture",
+    "people": "People",
+    "arts-and-letters": "Arts and letters",
+    "science": "Science",
+    "politics-and-revolution": "Politics and revolutions",
+    "war-and-resistance": "War and Resistance",
+    "women": "Women",
+    "religion": "Religion",
+    "work-and-industry": "Work and industry",
+    "streets-and-names": "Streets and names",
+    "vanished": "Vanished"
+  },
+  "sources": {
+    "merimee": "Mérimée database",
+    "paris-plaques": "Commemorative plaques",
+    "paris-streets": "Current street names",
+    "paris-streets-former": "Former street names",
+    "paris-districts": "Districts of Paris",
+    "wikidata": "Wikidata"
+  },
+  "place": {
+    "ai-note": "Text written automatically from the facts below, then checked sentence by sentence.",
+    "ai-note-link": "How?",
+    "sources-title": "Sources",
+    "sources-language": "Sources are quoted in French, as published.",
+    "nearby-title": "Nearby",
+    "report-error": "Report an error"
+  },
+  "district": {
+    "summary": "{places}: {kinds}",
+    "see-on-map": "See on the map",
+    "empty": "No place published yet."
+  },
+  "counts": {
+    "places": {
+      "one": "{count} place",
+      "other": "{count} places"
+    },
+    "monument": {
+      "one": "{count} monument",
+      "other": "{count} monuments"
+    },
+    "plaque": {
+      "one": "{count} plaque",
+      "other": "{count} plaques"
+    },
+    "street": {
+      "one": "{count} street",
+      "other": "{count} streets"
+    }
+  },
+  "distance": {
+    "meters": "{distance} m",
+    "kilometers": "{distance} km"
+  },
+  "coverage": {
+    "districts": "Districts covered so far: {districts}."
+  },
+  "about": {
+    "title": "About",
+    "description": "How Lieu-dit writes and checks its stories, its sources, its licenses, and what the site does with your data.",
+    "sources-source": "Source",
+    "sources-publisher": "Publisher",
+    "sources-license": "License",
+    "sources-retrieved": "Retrieved on",
+    "map-layers": "Map layers",
+    "map-layers-publisher": "IGN, Géoplateforme"
+  },
+  "legal": {
+    "title": "Legal notice",
+    "description": "Publisher, hosting, intellectual property and personal data of Lieu-dit."
+  },
+  "offline": {
+    "title": "Offline",
+    "text": "This page has not been opened on this device yet, and there is no connection to load it. The pages you already opened can still be read.",
+    "back": "Back to the map"
+  },
+  "not-found": {
+    "title": "This page does not exist.",
+    "text": "The address asked for leads to no page. The places of Paris are still a map away.",
+    "back": "Back to the map"
   }
 }

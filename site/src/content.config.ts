@@ -1,10 +1,12 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineCollection } from 'astro:content';
-import type { Loader } from 'astro/loaders';
+import { glob, type Loader } from 'astro/loaders';
 import {
   districtSchema,
+  metaSchema,
   publishedPlaceSchema,
+  sourceCreditSchema,
   readPublishedFiles,
   validatePublishedData,
   type PublishedData,
@@ -53,4 +55,25 @@ const districts = defineCollection({
   schema: districtSchema,
 });
 
-export const collections = { places, districts };
+const meta = defineCollection({
+  loader: publishedLoader('published-meta', (data) => [{ id: 'meta', data: data.meta }]),
+  schema: metaSchema,
+});
+
+const sources = defineCollection({
+  loader: publishedLoader('published-sources', (data) =>
+    // The ID keeps the order of the table of ATTRIBUTION.md.
+    data.sources.map((source, index) => ({ id: String(index).padStart(3, '0'), data: source })),
+  ),
+  schema: sourceCreditSchema,
+});
+
+const pages = defineCollection({
+  loader: glob({
+    pattern: '*.md',
+    base: './src/content/pages',
+    generateId: ({ entry }) => entry.replace(/\.md$/, ''),
+  }),
+});
+
+export const collections = { places, districts, meta, sources, pages };

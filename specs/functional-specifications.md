@@ -76,7 +76,7 @@ A fact is one atomic statement from one source record: a date, an architect, a f
 
 - Each published place has one story per language, made of a teaser (one sentence, 140 characters at most) and a story (40 to 160 words).
 - The story uses only the facts of its place. Every sentence is backed by at least one fact, and every date, number and name it gives appears in those facts (`writing-and-verification.md`).
-- Tone: precise, vivid, sober. No superlative, no "it is said that", no moral judgment, no address to the reader in the imperative. In French, the reader is addressed informally ("tu") when addressed at all.
+- Tone: precise, vivid, sober. No superlative, no "it is said that", no moral judgment, no address to the reader in the imperative. In French, the reader is addressed formally ("vous") when addressed at all (ADR-0041).
 - A place whose facts are too thin for a story (eligibility threshold, `writing-and-verification.md`) is not published.
 
 ### FS-CONTENT-4: transparency

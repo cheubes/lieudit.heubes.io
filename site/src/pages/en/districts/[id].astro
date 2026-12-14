@@ -1,0 +1,10 @@
+---
+import { districtPaths, type DistrictPageProps } from '../../../views/paths';
+import DistrictPage from '../../../views/DistrictPage.astro';
+
+export const getStaticPaths = districtPaths;
+
+const props = Astro.props as DistrictPageProps;
+---
+
+<DistrictPage language="en" {...props} />
