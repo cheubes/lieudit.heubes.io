@@ -3,14 +3,14 @@
     "claude-sonnet-5-5"
   ],
   "pipeline_version": "0.1.0",
-  "places": 10,
+  "places": 30,
   "places_by_district": {
-    "paris-05": 10
+    "paris-05": 30
   },
   "places_by_kind": {
-    "monument": 10,
-    "plaque": 0,
-    "street": 0
+    "monument": 12,
+    "plaque": 5,
+    "street": 13
   },
   "prompt_versions": [
     "verifier-1",
