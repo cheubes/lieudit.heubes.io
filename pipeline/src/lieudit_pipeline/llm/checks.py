@@ -83,7 +83,26 @@ def check_story(
         result.failures.append("paragraph_breaks: not ranks of sentences, in order")
     if len(output.themes) > config.MAXIMUM_THEMES:
         result.failures.append(f"themes: {len(output.themes)}, {config.MAXIMUM_THEMES} at most")
+    if place["kind"] == "street" and (
+        missing := missing_namesakes(str(place["name"]), [s.text for s in output.sentences])
+    ):
+        result.failures.append(
+            "body: the street is named after several people, name each of them outside the "
+            f"name of the street: {', '.join(missing)}"
+        )
     return result
+
+
+def missing_namesakes(street_name: str, sentences: Sequence[str]) -> list[str]:
+    """The words of a street named after several people that the body gives only in that name."""
+    if not contains_words(street_name, "et"):
+        return []
+    body = f" {fold(' '.join(sentences))} "
+    # Each person must be named in the body itself, not only within the full name of the street.
+    body = body.replace(f" {fold(street_name)} ", " ")
+    _street_type, _, people = street_name.partition(" ")
+    words = dict.fromkeys(match[0] for match in CAPITALIZED.finditer(people))
+    return [word for word in words if f" {fold(word)} " not in body]
 
 
 def _check_text(

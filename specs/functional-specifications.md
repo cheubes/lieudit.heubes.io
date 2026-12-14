@@ -255,6 +255,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-WRITE-16** [test] Given the evaluation set, two prompt versions and synthetic agent outputs, when `eval` runs, then the report gives, for each version, the rejection rate, the agreement with the reference annotations, the control errors missed, and the places whose result changed.
 - **AC-WRITE-17** [test] Given a run stopped at any step, with output files missing, unreadable or incomplete, when `write` runs again, then it keeps the valid results, counts no attempt for the missing ones, and prepares again only what is left.
 - **AC-WRITE-18** [test] The models of the agent definitions are those of `config.py`, and the only tools of these agents are `Read` and `Write`.
+- **AC-WRITE-19** [test] Given a street whose name joins several people with "et", and a story whose body names one of them only, or names them only within the full name of the street, then the deterministic checks reject it.
 
 ### Site
 
