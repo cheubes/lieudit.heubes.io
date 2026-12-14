@@ -5,14 +5,15 @@ import LanguageSelector from './LanguageSelector.astro';
 interface Props {
   language: Language;
   path: string;
+  languageSelector?: boolean;
 }
 
-const { language, path } = Astro.props;
+const { language, path, languageSelector = true } = Astro.props;
 ---
 
 <header>
   <a class="logo" href={localizePath(language, '/')}>{translate(language, 'site.name')}</a>
-  <LanguageSelector language={language} path={path} />
+  {languageSelector && <LanguageSelector language={language} path={path} />}
 </header>
 
 <style>

@@ -95,7 +95,7 @@ Delivers: AC-SITE-01.
 
 Done when: the criterion is covered and all checks pass.
 
-## [ ] 11. Static pages and SEO
+## [x] 11. Static pages and SEO
 
 Place, district, About, legal notice, offline and 404 pages, nearby places, `AiNote`, `FactList`, sitemap, SEO tags, structured data.
 

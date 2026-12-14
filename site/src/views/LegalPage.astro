@@ -1,0 +1,33 @@
+---
+import '../styles/prose.css';
+import { getPageHtml } from '../content/queries';
+import { translate, type Language } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+const html = await getPageHtml('legal', language);
+---
+
+<BaseLayout
+  language={language}
+  path="/legal/"
+  title={translate(language, 'legal.title')}
+  description={translate(language, 'legal.description')}
+>
+  <div class="page prose">
+    <h1>{translate(language, 'legal.title')}</h1>
+    <Fragment set:html={html} />
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    max-width: var(--width-text-page);
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+</style>

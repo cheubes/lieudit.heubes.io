@@ -1,0 +1,22 @@
+{
+  "models": [
+    "test-verifier",
+    "test-writer"
+  ],
+  "pipeline_version": "0.1.0",
+  "places": 4,
+  "places_by_district": {
+    "paris-04": 1,
+    "paris-05": 3
+  },
+  "places_by_kind": {
+    "monument": 2,
+    "plaque": 1,
+    "street": 1
+  },
+  "prompt_versions": [
+    "verifier-1",
+    "writer-1"
+  ],
+  "updated_at": "2026-01-15"
+}

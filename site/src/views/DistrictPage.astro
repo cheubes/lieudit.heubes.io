@@ -1,0 +1,119 @@
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import PlaceCard from '../components/PlaceCard.astro';
+import { PLACE_KINDS } from '../content/published';
+import type { District, PublishedPlace } from '../content/published';
+import {
+  formatList,
+  interpolate,
+  localizePath,
+  translate,
+  translateCount,
+  type Language,
+} from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+  language: Language;
+  district: District;
+  places: PublishedPlace[];
+}
+
+const { language, district, places } = Astro.props;
+const name = language === 'fr' ? district.name_fr : district.name_en;
+const byName = new Intl.Collator('fr', { sensitivity: 'base' });
+const groups = PLACE_KINDS.map((kind) => ({
+  kind,
+  places: places.filter((place) => place.kind === kind).sort((a, b) => byName.compare(a.name, b.name)),
+})).filter((group) => group.places.length > 0);
+const summary = interpolate(translate(language, 'district.summary'), {
+  places: translateCount(language, 'counts.places', places.length),
+  kinds: formatList(
+    language,
+    groups.map((group) => translateCount(language, `counts.${group.kind}`, group.places.length)),
+  ),
+});
+---
+
+<BaseLayout
+  language={language}
+  path={`/districts/${district.id}/`}
+  title={name}
+  description={places.length > 0 ? summary : translate(language, 'district.empty')}
+  indexable={places.length > 0}
+>
+  <div class="page">
+    <Breadcrumb language={language} district={{ id: district.id, name }} current />
+    <header>
+      <h1>{name}</h1>
+      {
+        places.length > 0 ? (
+          <>
+            <p>{summary}</p>
+            <p>
+              <a href={`${localizePath(language, '/')}#district=${district.id}`}>
+                {translate(language, 'district.see-on-map')}
+              </a>
+            </p>
+          </>
+        ) : (
+          <p>{translate(language, 'district.empty')}</p>
+        )
+      }
+    </header>
+    {
+      groups.map((group) => (
+        <section aria-labelledby={`group-${group.kind}`}>
+          <h2 id={`group-${group.kind}`}>{translate(language, `place-groups.${group.kind}`)}</h2>
+          <ul>
+            {group.places.map((place) => (
+              <li>
+                <PlaceCard language={language} place={place} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-6);
+    max-width: var(--width-list-page);
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4) var(--space-7);
+  }
+
+  header,
+  section {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  h2 {
+    font-size: var(--font-size-xl);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 640px) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

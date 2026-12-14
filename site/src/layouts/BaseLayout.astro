@@ -3,7 +3,8 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import { translate, type Language } from '../i18n';
+import { LANGUAGES, localizePath, translate, type Language } from '../i18n';
+import { EXTERNAL_LINK_NOTE_ID } from '../lib/external-links';
 
 interface Props {
   language: Language;
@@ -11,9 +12,31 @@ interface Props {
   path: string;
   title: string;
   description: string;
+  /** False for the pages search engines must not index. */
+  indexable?: boolean;
+  /** False for the 404 page, the same in every language and at every URL. */
+  localized?: boolean;
+  structuredData?: object;
 }
 
-const { language, path, title, description } = Astro.props;
+const OPEN_GRAPH_LOCALES: Record<Language, string> = { fr: 'fr_FR', en: 'en_US' };
+const SHARE_IMAGE = { path: '/og-image.png', type: 'image/png', width: 1200, height: 630 };
+
+const {
+  language,
+  path,
+  title,
+  description,
+  indexable = true,
+  localized = true,
+  structuredData,
+} = Astro.props;
+const site = Astro.site ?? new URL('https://lieudit.heubes.io');
+const urlOf = (target: Language) => new URL(localizePath(target, path), site).href;
+const fullTitle = `${title} | ${translate(language, 'site.name')}`;
+const shareImageAlt = translate(language, 'site.share-image-alt');
+// "<" is escaped so that no text of the data can close the script element.
+const structuredDataJson = structuredData && JSON.stringify(structuredData).replaceAll('<', '\\u003c');
 ---
 
 <!doctype html>
@@ -21,8 +44,36 @@ const { language, path, title, description } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{`${title} | ${translate(language, 'site.name')}`}</title>
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {!indexable && <meta name="robots" content="noindex" />}
+    {
+      localized && (
+        <>
+          <link rel="canonical" href={urlOf(language)} />
+          {LANGUAGES.map((target) => (
+            <link rel="alternate" hreflang={target} href={urlOf(target)} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={urlOf('fr')} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={translate(language, 'site.name')} />
+          <meta property="og:locale" content={OPEN_GRAPH_LOCALES[language]} />
+          {LANGUAGES.filter((target) => target !== language).map((target) => (
+            <meta property="og:locale:alternate" content={OPEN_GRAPH_LOCALES[target]} />
+          ))}
+          <meta property="og:title" content={fullTitle} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={urlOf(language)} />
+          <meta property="og:image" content={new URL(SHARE_IMAGE.path, site).href} />
+          <meta property="og:image:type" content={SHARE_IMAGE.type} />
+          <meta property="og:image:width" content={String(SHARE_IMAGE.width)} />
+          <meta property="og:image:height" content={String(SHARE_IMAGE.height)} />
+          <meta property="og:image:alt" content={shareImageAlt} />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:image:alt" content={shareImageAlt} />
+        </>
+      )
+    }
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -40,14 +91,16 @@ const { language, path, title, description } = Astro.props;
       type="font/woff2"
       crossorigin
     />
+    {structuredDataJson && <script type="application/ld+json" set:html={structuredDataJson} />}
   </head>
   <body>
     <a class="skip-link" href="#content">{translate(language, 'site.skip-to-content')}</a>
-    <Header language={language} path={path} />
+    <Header language={language} path={path} languageSelector={localized} />
     <main id="content" tabindex="-1">
       <slot />
     </main>
     <Footer language={language} />
+    <span id={EXTERNAL_LINK_NOTE_ID} hidden>{translate(language, 'site.external-link')}</span>
   </body>
 </html>
 

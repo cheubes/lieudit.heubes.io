@@ -174,29 +174,33 @@ site/
         content/
             published.ts      # Zod schemas and cross-file rules of data/published/
             content.test.ts   # content validation (AC-SITE-01)
-            pages/about.fr.md, about.en.md
+            queries.ts        # reads of the collections shared by the views
+            pages/about.fr.md, about.en.md, legal.fr.md, legal.en.md
         i18n/fr.json, en.json, index.ts
         icons/*.svg, LICENSE
-        styles/tokens.css, global.css
+        styles/tokens.css, global.css, prose.css
         layouts/BaseLayout.astro
-        components/           # Header, Footer, LanguageSelector, Icon, PlaceCard, FactList, KindBadge, ThemeBadge, AiNote, NearbyList
-        views/                # HomePage, PlacePage, DistrictPage, AboutPage, OfflinePage
+        components/           # Header, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, ThemeBadge, AiNote, NearbyList
+        views/                # HomePage, PlacePage, DistrictPage, AboutPage, LegalPage, OfflinePage
+            paths.ts          # static paths and props of the place and district pages
         pages/
-            index.astro, about.astro, offline.astro
+            index.astro, about.astro, legal.astro, offline.astro
             places/[slug].astro
             districts/[id].astro
-            en/index.astro, en/about.astro, en/offline.astro
+            en/index.astro, en/about.astro, en/legal.astro, en/offline.astro
             en/places/[slug].astro
             en/districts/[id].astro
             404.astro
             data/districts.json.ts
             data/tiles/[cell].json.ts
-            sitemap.xml.ts
+            sitemap.xml.ts, sitemap-[number].xml.ts
             manifest.webmanifest.ts, en/manifest.webmanifest.ts
         lib/
             geo.ts            # distance, bearing, nearest (pure)
             geohash.ts        # encode, neighbors (pure)
             nearby.ts         # nearest places at build time (pure)
+            sitemap.ts        # sitemap paths and files (pure)
+            external-links.ts # external links and their screen reader note
             slugs.ts
         map/
             map.ts            # MapLibre setup, style, attribution
@@ -209,7 +213,7 @@ site/
             service-worker.ts
 ```
 
-The pages in `src/pages/` only pass the language to the views in `src/views/`.
+The pages in `src/pages/` only pass the language to the views in `src/views/`, and for the place and district pages the props that `views/paths.ts` computes from the collections.
 
 ## 3. Project configuration
 
@@ -357,7 +361,9 @@ Every file is computed before the first one is replaced. `exclusions.yml` is onl
 
 ### Content loading
 
-- `src/content.config.ts` defines a `places` collection with a custom loader that reads `../data/published/places.jsonl`, `facts.jsonl` and `stories.jsonl` (or the directory named by `LIEUDIT_DATA_DIR`), joins them by place ID, and validates each entry with a Zod schema mirroring `data-model.md` (AC-SITE-01). A `districts` collection reads `districts.json`.
+- `src/content.config.ts` defines a `places` collection with a custom loader that reads `../data/published/places.jsonl`, `facts.jsonl` and `stories.jsonl` (or the directory named by `LIEUDIT_DATA_DIR`), joins them by place ID, and validates each entry with a Zod schema mirroring `data-model.md` (AC-SITE-01). A `districts` collection reads `districts.json`, a `meta` collection `meta.json` (the update date), and a `sources` collection the rows of the sources table of `ATTRIBUTION.md`, in their order, for the "About" page. A `pages` collection reads the Markdown pages of `src/content/pages/`.
+- The names of the sources shown next to the facts are those of `data-model.md` ("Source"), kept in `src/i18n/` (`sources.<source id>`), since the published files do not hold them.
+- Markdown is rendered without smart punctuation, so that the straight quotation marks of the texts stay as written.
 - `src/content/published.ts` holds the schemas and the rules of `data-model.md`, section 7, that a schema cannot express: unique IDs and slugs, slugs matching `slugs.json`, facts and stories belonging to a published place, no excluded place. The loader applies both, so that invalid data fails the build. `src/content/content.test.ts` covers them on synthetic data. The identical keys of `fr.json` and `en.json` are checked by `src/i18n/index.test.ts`.
 - The five nearest places of each place are computed once per build (`lib/nearby.ts`), with places bucketed by geohash cell so that only the cell and its neighbors are compared.
 
@@ -375,6 +381,7 @@ Every file is computed before the first one is replaced. `exclusions.yml` is onl
 | Districts data | `/data/districts.json` | |
 | Tiles | `/data/tiles/<geohash6>.json` | |
 | Manifest | `/manifest.webmanifest` | `/en/manifest.webmanifest` |
+| Sitemap | `/sitemap.xml` (index), `/sitemap-<n>.xml` | |
 
 Path segments are in English in both languages. URLs end with a slash. The offline pages, and the pages of the districts without any published place, are `noindex` and absent from the sitemap.
 
@@ -459,7 +466,7 @@ Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records
 - `<link rel="canonical">`, `<link rel="alternate" hreflang>` for `fr`, `en` and `x-default` (French) (AC-SITE-03).
 - Open Graph tags: `og:type` (`website`), `og:site_name`, `og:locale` and `og:locale:alternate`, `og:title`, `og:description`, `og:url` (the canonical URL), `og:image` with its type, width, height and alternative text. Twitter Card tags: `twitter:card` (`summary_large_image`) and `twitter:image:alt`. The generic share image (`og-image.png`) is used on every page until place photos exist.
 - Structured data on place pages: JSON-LD `Place` (or `LandmarksOrHistoricalBuildings` for monuments) with name, address, geo coordinates, and `isBasedOn` pointing to the source records.
-- `sitemap.xml` generated by an endpoint, split into a sitemap index and files of 10,000 URLs at most, referenced by `robots.txt` (AC-SITE-04).
+- `sitemap.xml` generated by an endpoint, split into a sitemap index (`/sitemap.xml`) and files of 10,000 URLs at most (`/sitemap-1.xml`, `/sitemap-2.xml`, …), referenced by `robots.txt` (AC-SITE-04).
 - 404 and offline pages: `noindex`.
 
 ## 10. External services at runtime

@@ -1,0 +1,79 @@
+---
+import type { PublishedPlace } from '../content/published';
+import { formatDistance, localizePath, type Language } from '../i18n';
+import KindBadge from './KindBadge.astro';
+
+interface Props {
+  language: Language;
+  place: PublishedPlace;
+  /** In meters, in the lists of nearby places. */
+  distance?: number;
+}
+
+const { language, place, distance } = Astro.props;
+---
+
+<article class:list={['card', `kind-${place.kind}`]}>
+  <KindBadge language={language} kind={place.kind} />
+  <h3><a href={localizePath(language, `/places/${place.slug}/`)}>{place.name}</a></h3>
+  <p class="teaser">{place.stories[language].teaser}</p>
+  {distance !== undefined && <p class="distance">{formatDistance(language, distance)}</p>}
+</article>
+
+<style>
+  .card {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding: var(--space-4);
+    border-left: 4px solid var(--kind-color);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .kind-monument {
+    --kind-color: var(--color-kind-monument);
+  }
+
+  .kind-plaque {
+    --kind-color: var(--color-kind-plaque);
+  }
+
+  .kind-street {
+    --kind-color: var(--color-kind-street);
+  }
+
+  h3 {
+    font-size: var(--font-size-lg);
+  }
+
+  h3 a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  /* The whole card is the link, while the link's name stays the place name. */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+  }
+
+  .card:hover h3 a {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+  }
+
+  .teaser {
+    font-size: var(--font-size-sm);
+  }
+
+  .distance {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+</style>

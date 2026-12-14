@@ -1,0 +1,54 @@
+---
+import { localizePath, translate, type Language } from '../i18n';
+
+interface Props {
+  language: Language;
+  /** The district, when the page is below it. */
+  district?: { id: string; name: string };
+  /** True on the district page itself. */
+  current?: boolean;
+}
+
+const { language, district, current = false } = Astro.props;
+---
+
+<nav aria-label={translate(language, 'breadcrumb.label')}>
+  <ol>
+    <li><a href={localizePath(language, '/')}>{translate(language, 'breadcrumb.home')}</a></li>
+    {
+      district && (
+        <li>
+          {current ? (
+            <span aria-current="page">{district.name}</span>
+          ) : (
+            <a href={localizePath(language, `/districts/${district.id}/`)}>{district.name}</a>
+          )}
+        </li>
+      )
+    }
+  </ol>
+</nav>
+
+<style>
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+  }
+
+  li + li::before {
+    content: '›';
+    padding-inline: var(--space-2);
+    color: var(--color-text-muted);
+  }
+
+  a,
+  span {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch-target);
+  }
+</style>

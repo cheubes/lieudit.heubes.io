@@ -1,0 +1,100 @@
+---
+import '../styles/prose.css';
+import type { District } from '../content/published';
+import { getCoveredDistricts, getDistricts, getPageHtml, getSources } from '../content/queries';
+import { districtOrdinal, formatDate, formatList, interpolate, translate, type Language } from '../i18n';
+import { EXTERNAL_LINK_NOTE_ID } from '../lib/external-links';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+  language: Language;
+}
+
+const IGN_URL = 'https://geoservices.ign.fr/';
+
+const { language } = Astro.props;
+const html = await getPageHtml('about', language);
+const [introduction, afterIntroduction] = splitAt(html, '<!-- districts-covered -->');
+const [method, rest] = splitAt(afterIntroduction, '<!-- sources-table -->');
+const sources = await getSources();
+const covered = await getCoveredDistricts();
+const allCovered = covered.length === (await getDistricts()).length;
+const coverage = interpolate(translate(language, 'coverage.districts'), {
+  districts: formatList(
+    language,
+    covered.map((district: District) => districtOrdinal(language, district.number)),
+  ),
+});
+
+function splitAt(text: string, marker: string): [string, string] {
+  const index = text.indexOf(marker);
+  if (index === -1) throw new Error(`No ${marker} in the about page`);
+  return [text.slice(0, index), text.slice(index + marker.length)];
+}
+---
+
+<BaseLayout
+  language={language}
+  path="/about/"
+  title={translate(language, 'about.title')}
+  description={translate(language, 'about.description')}
+>
+  <div class="page prose">
+    <h1>{translate(language, 'about.title')}</h1>
+    <Fragment set:html={introduction} />
+    {!allCovered && <p>{coverage}</p>}
+    <Fragment set:html={method} />
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{translate(language, 'about.sources-source')}</th>
+            <th scope="col">{translate(language, 'about.sources-publisher')}</th>
+            <th scope="col">{translate(language, 'about.sources-license')}</th>
+            <th scope="col">{translate(language, 'about.sources-retrieved')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            sources.map((source) => (
+              <tr>
+                <th scope="row">
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener"
+                    aria-describedby={EXTERNAL_LINK_NOTE_ID}
+                  >
+                    {source.name}
+                  </a>
+                </th>
+                <td>{source.publisher}</td>
+                <td>{source.license}</td>
+                <td>{formatDate(language, source.retrieved_on)}</td>
+              </tr>
+            ))
+          }
+          <tr>
+            <th scope="row">
+              <a href={IGN_URL} target="_blank" rel="noopener" aria-describedby={EXTERNAL_LINK_NOTE_ID}>
+                {translate(language, 'about.map-layers')}
+              </a>
+            </th>
+            <td>{translate(language, 'about.map-layers-publisher')}</td>
+            <td>Licence Ouverte 2.0</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <Fragment set:html={rest} />
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    max-width: var(--width-text-page);
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+</style>

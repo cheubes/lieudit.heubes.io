@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { translate } from '../i18n';
+---
+
+<BaseLayout
+  language="fr"
+  path="/404/"
+  title={translate('fr', 'not-found.title')}
+  description={translate('fr', 'not-found.text')}
+  indexable={false}
+  localized={false}
+>
+  <div class="page">
+    <h1>{translate('fr', 'not-found.title')}</h1>
+    <p>{translate('fr', 'not-found.text')}</p>
+    <p><a href="/">{translate('fr', 'not-found.back')}</a></p>
+    <p lang="en">
+      {translate('en', 'not-found.title')} <a href="/en/">{translate('en', 'not-found.back')}</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--width-text-page);
+    margin-inline: auto;
+    padding: var(--space-6) var(--space-4);
+  }
+</style>

@@ -10,7 +10,7 @@ Explain how the stories are made, what they rest on and what they do not do, cre
 
 1. **What Lieu-dit is**: the stories of places of Paris, written from public data, and the meaning of the name: a "lieu-dit" is a named place, and "le lieu dit" is what the place says. One paragraph. Then the districts covered, from the published data, while some are missing (FS-SITE-10).
 2. **How the stories are written** (anchor `#method`, target of the `AiNote` link):
-   - each story is written by an AI model (named, with its version) from the facts listed under it, and only from them;
+   - each story is written by an AI model from the facts listed under it, and only from them; the model is not named (ADR-0042);
    - each sentence cites its facts; an automatic check, then a second model, verify every sentence against them; a story that fails three times is not published;
    - a sample of every district is reviewed by a person before publication, with the error rate accepted, and every story of a memorial place;
    - errors remain possible: the facts under each story are the reference, and "Report an error" is the way to fix them.
@@ -23,5 +23,5 @@ Explain how the stories are made, what they rest on and what they do not do, cre
 
 ## Rules
 
-- The Markdown files are written by hand, in both languages, with the same sections. The sources table is the only generated part.
+- The Markdown files are written by hand, in both languages, with the same sections. The line of the districts covered (section 1) and the sources table (section 3) are the only generated parts: the Markdown marks their place with the comments `<!-- districts-covered -->` and `<!-- sources-table -->`.
 - External links open in a new tab, announced to screen readers.

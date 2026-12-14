@@ -1,0 +1,41 @@
+---
+import Icon from '../components/Icon.astro';
+import { localizePath, translate, type Language } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+---
+
+<BaseLayout
+  language={language}
+  path="/offline/"
+  title={translate(language, 'offline.title')}
+  description={translate(language, 'offline.text')}
+  indexable={false}
+>
+  <div class="page">
+    <h1><Icon name="wifi-off" size={32} /> {translate(language, 'offline.title')}</h1>
+    <p>{translate(language, 'offline.text')}</p>
+    <p><a href={localizePath(language, '/')}>{translate(language, 'offline.back')}</a></p>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--width-text-page);
+    margin-inline: auto;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  h1 {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
+</style>

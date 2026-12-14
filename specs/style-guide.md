@@ -72,7 +72,7 @@ Scale (`--font-size-*`): `xs` 0.8125rem, `sm` 0.875rem, `base` 1.0625rem, `lg` 1
 - Spacing (`--space-*`), base 4 px: `1` 4px, `2` 8px, `3` 12px, `4` 16px, `5` 24px, `6` 32px, `7` 48px, `8` 64px.
 - Radii: `--radius-sm` 4px (badges), `--radius-md` 8px (buttons, fields), `--radius-lg` 14px (cards, bottom sheet).
 - Breakpoints: 640 px and 1024 px. Mobile first.
-- Container of text pages: 720 px at most. Home page: map full width.
+- Container of text pages: 720 px at most (`--width-text-page`). District page: 1080 px at most (`--width-list-page`), for its three columns of cards. Home page: map full width.
 - Touch targets: 44 × 44 CSS px at least, including list items and layer buttons.
 - Safe areas respected with `env(safe-area-inset-*)`, in particular for the bottom sheet and the footer.
 
@@ -85,6 +85,10 @@ Logo "Lieu-dit" in Fraunces 700 on the left (link to the home page of the langua
 ### Footer
 
 On `--color-surface-sunken`: links to "About" and "Mentions légales" / "Legal notice", data update date ("Données mises à jour le …" / "Data updated on …"), licenses (code and stories CC0, data ODbL).
+
+### Breadcrumb
+
+Above the title of place and district pages: links in `sm`, separated by `›` in `--color-text-muted`; on the district page, the district is the current page, as text with `aria-current="page"`. Each item is 44 px tall.
 
 ### Place card
 
@@ -100,7 +104,7 @@ Under the story, before the facts: `sparkles` icon in `--color-text-muted`, `sm`
 
 ### Facts list (`FactList`)
 
-On `--color-surface-sunken`, `--radius-lg`. A `<dl>`: fact kind label in `xs` uppercase spaced `--color-text-muted`, then the fact text in `base`, then the source name as a link in `sm`, with the `external-link` icon. Inscriptions in Fraunces italic between quotation marks.
+On `--color-surface-sunken`, `--radius-lg`, compact: `--space-3` between facts and around them. A `<dl>`: fact kind label in `xs` uppercase spaced `--color-text-muted`, then the fact text in `sm`, followed on the same line, when it fits, by the source name as a link in `xs` with the `external-link` icon (14 px). The link keeps a 44 px touch target through vertical padding offset by a negative margin, so that it does not add height to the list. Inscriptions in Fraunces italic between quotation marks.
 
 ### "Around me" button and panel
 
@@ -118,7 +122,7 @@ Under the place page map: a row of radio buttons styled as a segmented control, 
 
 ### Measurement opt-out switch
 
-On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its label on the left, 44 px tall, track in `--color-border` when off and `--color-accent` when on, thumb in `--color-surface`. Its label states the current state in text ("Tes visites ne sont pas comptées sur ce navigateur." / "Your visits are not counted on this browser.").
+On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its label on the left, 44 px tall, track in `--color-border` when off and `--color-accent` when on, thumb in `--color-surface`. Its label states the current state in text ("Vos visites ne sont pas comptées sur ce navigateur." / "Your visits are not counted on this browser.").
 
 ### Buttons and links
 
@@ -156,3 +160,7 @@ With `prefers-reduced-motion: reduce`: no map fly animations (jumps instead), bo
 ## Favicon and PWA icons
 
 A capital "L" in Fraunces 700, `--color-accent` on `--color-bg`, with a small red-wax dot. `favicon.svg` is the source. The other files are generated from it: `favicon.ico` (16 and 32 px), `apple-touch-icon.png` (180 px, full square, without rounded corners or transparency, as iOS applies its own mask) and the PWA icons. The maskable icon keeps the letter inside the safe zone.
+
+## Share image
+
+`public/og-image.png`, 1200 × 630 px, used by the Open Graph tags of every page (`technical-specifications.md`, "SEO"): "Lieu-dit" in Fraunces 700 with the red-wax dot of the favicon, the French line "Les histoires cachées des lieux de Paris" in Fraunces 500 and the English line in Public Sans `--color-text-muted`, on `--color-bg`, with a rule of `--color-accent` on the left edge.
