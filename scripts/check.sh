@@ -31,6 +31,7 @@ npm test
 step "Site: build"
 npm run build
 step "Site: end-to-end tests"
+LIEUDIT_DATA_DIR=e2e/fixtures/published npm run build
 npm run test:e2e
 
 cd ..

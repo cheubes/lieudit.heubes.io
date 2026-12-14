@@ -37,6 +37,7 @@ Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `pyyaml`. Development depe
 | Fonts | Fraunces and Public Sans, `woff2` files hosted by the site with their license (SIL OFL), `font-display: swap` (`style-guide.md`) |
 | Icons | Lucide SVG files copied one by one into `src/icons/`, with their license (ISC), rendered by `Icon.astro`. No icon package |
 | Markdown | `@astrojs/markdown-satteri` for the "About" pages, with a small plugin declared in `astro.config.mjs` that opens external links in a new tab (section 11, "External links") |
+| Content validation | Zod schemas, imported from `astro/zod` (Zod is provided by Astro), and `yaml` for `exclusions.yml` (ADR-0040) |
 | Tests | Vitest (unit), Playwright with Chromium (end to end) |
 
 npm dependencies, exact versions, `package-lock.json` committed:
@@ -46,6 +47,7 @@ npm dependencies, exact versions, `package-lock.json` committed:
 | `astro` | dependency | Site generation |
 | `@astrojs/markdown-satteri` | dependency | Markdown plugins (same version as the one `astro` requires) |
 | `maplibre-gl` | dependency | Map rendering |
+| `yaml` | dependency | Reading of `exclusions.yml` by the content validation (ADR-0040) |
 | `typescript` | dev | Typing |
 | `@astrojs/check` | dev | Type checking of `.astro` and `.ts` files |
 | `esbuild` | dev | Service worker bundle |
@@ -170,7 +172,8 @@ site/
     src/
         content.config.ts     # loader of data/published/
         content/
-            content.test.ts   # cross-file validation (AC-SITE-01)
+            published.ts      # Zod schemas and cross-file rules of data/published/
+            content.test.ts   # content validation (AC-SITE-01)
             pages/about.fr.md, about.en.md
         i18n/fr.json, en.json, index.ts
         icons/*.svg, LICENSE
@@ -354,8 +357,8 @@ Every file is computed before the first one is replaced. `exclusions.yml` is onl
 
 ### Content loading
 
-- `src/content.config.ts` defines a `places` collection with a custom loader that reads `../data/published/places.jsonl`, `facts.jsonl` and `stories.jsonl`, joins them by place ID, and validates each entry with a Zod schema mirroring `data-model.md` (AC-SITE-01). A `districts` collection reads `districts.json`.
-- `src/content/content.test.ts` checks the cross-file rules of `data-model.md`, section 7, that a schema cannot express (unique slugs, slugs matching `slugs.json`, translation keys).
+- `src/content.config.ts` defines a `places` collection with a custom loader that reads `../data/published/places.jsonl`, `facts.jsonl` and `stories.jsonl` (or the directory named by `LIEUDIT_DATA_DIR`), joins them by place ID, and validates each entry with a Zod schema mirroring `data-model.md` (AC-SITE-01). A `districts` collection reads `districts.json`.
+- `src/content/published.ts` holds the schemas and the rules of `data-model.md`, section 7, that a schema cannot express: unique IDs and slugs, slugs matching `slugs.json`, facts and stories belonging to a published place, no excluded place. The loader applies both, so that invalid data fails the build. `src/content/content.test.ts` covers them on synthetic data. The identical keys of `fr.json` and `en.json` are checked by `src/i18n/index.test.ts`.
 - The five nearest places of each place are computed once per build (`lib/nearby.ts`), with places bucketed by geohash cell so that only the cell and its neighbors are compared.
 
 ### Routes
