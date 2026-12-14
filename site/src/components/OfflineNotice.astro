@@ -1,0 +1,45 @@
+---
+import { translate, type Language } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+---
+
+<p class="offline-notice" role="status" data-offline-notice hidden>
+  <Icon name="wifi-off" size={16} />
+  {translate(language, 'offline.notice')}
+</p>
+
+<script>
+  // The service worker marks the pages it serves from its cache (src/sw/service-worker.ts).
+  const fromCache = document.documentElement.hasAttribute('data-from-cache');
+  const notice = document.querySelector<HTMLElement>('[data-offline-notice]');
+  const update = () => {
+    if (notice) notice.hidden = navigator.onLine && !fromCache;
+  };
+  addEventListener('online', update);
+  addEventListener('offline', update);
+  update();
+</script>
+
+<style>
+  .offline-notice {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin: 0;
+    padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right)) var(--space-2)
+      max(var(--space-4), env(safe-area-inset-left));
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-warning);
+    font-size: var(--font-size-sm);
+  }
+
+  .offline-notice[hidden] {
+    display: none;
+  }
+</style>

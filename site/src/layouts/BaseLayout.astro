@@ -14,7 +14,7 @@ interface Props {
   description: string;
   /** False for the pages search engines must not index. */
   indexable?: boolean;
-  /** False for the 404 page, the same in every language and at every URL. */
+  /** False for the 404 page, the same in every language and at every URL, and only shown online. */
   localized?: boolean;
   structuredData?: object;
 }
@@ -77,6 +77,7 @@ const structuredDataJson = structuredData && JSON.stringify(structuredData).repl
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href={localizePath(language, '/manifest.webmanifest')} />
     <link
       rel="preload"
       href="/fonts/public-sans/public-sans-latin.woff2"
@@ -95,7 +96,7 @@ const structuredDataJson = structuredData && JSON.stringify(structuredData).repl
   </head>
   <body>
     <a class="skip-link" href="#content">{translate(language, 'site.skip-to-content')}</a>
-    <Header language={language} path={path} languageSelector={localized} />
+    <Header language={language} path={path} languageSelector={localized} offlineNotice={localized} />
     <main id="content" tabindex="-1">
       <slot />
     </main>
@@ -103,6 +104,16 @@ const structuredDataJson = structuredData && JSON.stringify(structuredData).repl
     <span id={EXTERNAL_LINK_NOTE_ID} hidden>{translate(language, 'site.external-link')}</span>
   </body>
 </html>
+
+<script>
+  // `scripts/build-sw.ts` writes the worker after `astro build`: there is none in development.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    addEventListener('load', () => {
+      // Without a worker, the site still works online.
+      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    });
+  }
+</script>
 
 <style>
   .skip-link {

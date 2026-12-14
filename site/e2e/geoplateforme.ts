@@ -18,10 +18,11 @@ const CORS = { 'access-control-allow-origin': '*' };
  * Answers every request to the Géoplateforme (technical-specifications.md, "Tests"): the map
  * style with a synthetic one, vector tiles and glyphs with empty files, images with a blank one,
  * and the geocoding with `search.json`, whatever the text. `failStyle` makes the style unreachable.
+ * The routes are those of the context, so that they also answer the service worker.
  */
 export async function mockGeoplateforme(page: Page, { failStyle = false } = {}): Promise<Request[]> {
   const searches: Request[] = [];
-  await page.route(`${GEOPLATEFORME}/**`, (route) => {
+  await page.context().route(`${GEOPLATEFORME}/**`, (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/gris.json')) {
       if (failStyle) return route.fulfill({ status: 503, headers: CORS });

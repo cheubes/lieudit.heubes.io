@@ -174,6 +174,10 @@ test.describe('around me, with a position in Paris', () => {
     await expect(page.locator('[data-panel]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeVisible();
   });
+});
+
+test.describe('around me, with a position in Paris and the service worker', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'], serviceWorkers: 'allow' });
 
   test('AC-SITE-16: the position is neither stored, nor in the URL, nor in any request', async ({
     page,
@@ -182,6 +186,8 @@ test.describe('around me, with a position in Paris', () => {
     page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
     await mockGeoplateforme(page);
     await openHome(page);
+    // The caches of the service worker are filled only once it controls the page.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
     await page.getByRole('button', { name: 'Autour de moi' }).click();
     await expect(aroundMeList(page)).toHaveCount(3);

@@ -16,6 +16,8 @@ export default defineConfig({
     baseURL: BASE_URL,
     // No test reaches the network beyond the site: other hosts are answered by page.route or fail.
     launchOptions: { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] },
+    // page.route does not see the requests of a service worker: only the scenarios about it allow one.
+    serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
