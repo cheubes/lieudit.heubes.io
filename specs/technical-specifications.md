@@ -422,14 +422,15 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 - `map/history.ts` adds, on the place page map, one raster source per layer, from the Géoplateforme WMTS (`https://data.geopf.fr/wmts`) in the `PM` tile matrix set (ADR-0025). The source's `maxzoom` is the last zoom level the service has, so that MapLibre enlarges its tiles beyond it:
 
-| Layer | Identifier | Format | Last zoom |
-|---|---|---|---|
-| Today | `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2` | `image/png` | 19 |
-| Aerial photographs, 1950–1965 | `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965` | `image/png` | 18 |
-| État-major map, 1820–1866 | `GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40` | `image/jpeg` | 15 |
+| Layer | ID | Identifier | Format | Last zoom |
+|---|---|---|---|---|
+| Today | `today` | `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2` | `image/png` | 19 |
+| Aerial photographs, 1950–1965 | `aerial-1950` | `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965` | `image/png` | 18 |
+| État-major map, 1820–1866 | `etat-major` | `GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40` | `image/jpeg` | 15 |
 
-- The control is a group of radio buttons (one per layer, with its name and dates), not a slider: it is operable with arrow keys and readable by screen readers (AC-SITE-14). The chosen layer is remembered in `lieudit:settings` (`data-model.md`, section 6).
-- The map of the place page is static-looking: zoom 17, centered on the place, one marker, zoom buttons, no rotation.
+- The ID of a layer is the value remembered in `lieudit:settings` (`data-model.md`, section 6) and the property of the `layer-change` event (FS-SITE-9).
+- The control is a group of radio buttons (one per layer, with its name and dates), not a slider: it is operable with arrow keys and readable by screen readers (AC-SITE-14). It appears with the map. The layer shown first is the one remembered in `lieudit:settings`, or `today`; the chosen layer is remembered there.
+- The map of the place page is static-looking: zoom 15 for every layer, the last level of the État-major map (ADR-0044), centered on the place, one marker, zoom buttons, no rotation. Its maximum zoom is the last zoom of the visible layer: switching to a layer whose last zoom is under the current zoom zooms out to it.
 
 ### Service worker
 
@@ -511,7 +512,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
 - **Coverage variants** (ADR-0043): for AC-SITE-29, Playwright builds two more sites from the fixtures, written by `e2e/coverage-variants.ts`: the places of the 5th district only, and a place in each of the 20 districts. Each goes to its own directory, named by the `LIEUDIT_OUT_DIR` environment variable, and is served on its own port.
 - **No other host** (ADR-0043): Chromium resolves no host but `localhost`. The Géoplateforme is answered by `e2e/geoplateforme.ts` (`page.route`): a synthetic style from `e2e/fixtures/geoplateforme/`, empty vector tiles and glyphs, a blank image, and a geocoding fixture. Any other request fails.
-- **Map in e2e tests**: the home page puts its MapLibre map on the map container, as the `maplibre` property, so that the tests can read the markers drawn on the canvas.
+- **Map in e2e tests**: the home page and the place page put their MapLibre map on the map container, as the `maplibre` property, so that the tests can read the markers drawn on the canvas and the visible layer.
 - **Traceability**: each test cites the acceptance criteria it covers: pytest in the docstring of the module, class or function; Vitest and Playwright at the start of the test title (`test('AC-SITE-08: lists the nearest places', ...)`).
 - `scripts/check_traceability.py` (standard library only) reads the criteria and their tags from `functional-specifications.md`, the steps of `implementation-plan.md` with their checkbox and `Delivers` list, and the citations of `pipeline/tests/`, `site/src/` and `site/e2e/`. It fails when a criterion is delivered by no step or by several, a step delivers an unknown ID, a `[test]`, `[e2e]` or `[live]` criterion of a checked step is not cited, a test cites an unknown ID, or a `[retired]` criterion is delivered or cited.
 - Live tests are skipped, with the reason, when the network is unavailable. The agents have no automated test: the evaluation set measures them (`writing-and-verification.md`, section 11).

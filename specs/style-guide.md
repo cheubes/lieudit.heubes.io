@@ -118,7 +118,7 @@ Full width on mobile, `--color-surface-sunken`, `search` icon, placeholder "Une 
 
 ### Historical layer control
 
-Under the place page map: a row of radio buttons styled as a segmented control, each with the layer name and dates on two lines ("Aujourd'hui", "1950–1965", "1820–1866"). The selected one has `--color-accent` background and `--color-on-accent` text.
+Under the place page map: a row of radio buttons styled as a segmented control, each with the layer name and dates on two lines: "Carte actuelle" over "Aujourd'hui", "Photos aériennes" over "1950–1965", "Carte d'état-major" over "1820–1866" ("Today's map", "Today"; "Aerial photographs"; "État-major map"). The selected one has `--color-accent` background and `--color-on-accent` text.
 
 ### Measurement opt-out switch
 

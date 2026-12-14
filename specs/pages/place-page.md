@@ -15,7 +15,7 @@ Tell the story of one place, show exactly what it rests on, and lead to the next
 5. Story body.
 6. Theme badges, if any.
 7. Automatic writing note (`AiNote`, FS-CONTENT-4).
-8. "Hier et aujourd'hui" / "Then and now" (`h2`): the map centered on the place with the historical layer control (FS-SITE-5). Loaded when it comes into view; without JavaScript, a text says the map needs JavaScript and links to the place on the home page map.
+8. "Hier et aujourd'hui" / "Then and now" (`h2`): the map centered on the place with the historical layer control (FS-SITE-5). Loaded when it comes into view; without JavaScript, a text says the map needs JavaScript ("La carte a besoin de JavaScript." / "The map needs JavaScript.") and links to the place on the home page map (`/#place=<lat>,<lon>`, `pages/home-page.md`).
 9. "À proximité" / "Nearby" (`h2`): the five nearest places, as place cards with their distance.
 10. "Sources" (`h2`): the facts list (`FactList`), ordered by fact kind in the order of `data-model.md`, then by source order. Each fact shows its kind, its text and its source link. It comes after the nearby places, as a compact reference: the story and the next places come first.
 11. "Signaler une erreur" / "Report an error" link (`flag` icon), to the GitHub issue form `story-error.yml` prefilled with the place ID, the language and the page URL (FS-CONTENT-5).

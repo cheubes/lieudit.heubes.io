@@ -123,6 +123,26 @@
     "nearby-title": "À proximité",
     "report-error": "Signaler une erreur"
   },
+  "history": {
+    "title": "Hier et aujourd'hui",
+    "label": "Carte autour du lieu",
+    "layers": "Fond de carte",
+    "today": {
+      "name": "Carte actuelle",
+      "dates": "Aujourd'hui"
+    },
+    "aerial-1950": {
+      "name": "Photos aériennes",
+      "dates": "1950–1965"
+    },
+    "etat-major": {
+      "name": "Carte d'état-major",
+      "dates": "1820–1866"
+    },
+    "failure": "La carte ne peut pas s'afficher.",
+    "no-script": "La carte a besoin de JavaScript.",
+    "no-script-link": "Voir le lieu sur la carte de Paris"
+  },
   "district": {
     "summary": "{places} : {kinds}",
     "see-on-map": "Voir sur la carte",

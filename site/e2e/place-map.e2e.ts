@@ -1,0 +1,188 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { GEOPLATEFORME, mockGeoplateforme } from './geoplateforme';
+
+const PLACE = '/places/hotel-de-la-girafe-pa99000001/';
+const LAYERS = ['today', 'aerial-1950', 'etat-major'];
+
+interface MapHandle {
+  getCenter(): { lng: number; lat: number };
+  getZoom(): number;
+  getMaxZoom(): number;
+  jumpTo(options: { zoom: number }): void;
+  getLayoutProperty(layer: string, property: string): unknown;
+}
+
+type WithMap = HTMLElement & { maplibre: MapHandle };
+
+/** The WMTS layers whose tiles the page requested. */
+function watchTileLayers(page: Page): Set<string> {
+  const layers = new Set<string>();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.origin === GEOPLATEFORME && url.pathname === '/wmts') {
+      layers.add(url.searchParams.get('LAYER') ?? '');
+    }
+  });
+  return layers;
+}
+
+async function openPlaceMap(page: Page, path = PLACE): Promise<Locator> {
+  await page.goto(path);
+  await page.getByRole('heading', { name: /Hier et aujourd'hui|Then and now/ }).scrollIntoViewIfNeeded();
+  const map = page.locator('[data-history] [data-map][data-ready]');
+  await expect(map).toBeAttached();
+  return map;
+}
+
+const visibleLayers = (map: Locator) =>
+  map.evaluate(
+    (element: WithMap, ids) =>
+      ids.filter((id) => element.maplibre.getLayoutProperty(id, 'visibility') !== 'none'),
+    LAYERS,
+  );
+
+test.describe('place page map', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockGeoplateforme(page);
+  });
+
+  test('AC-SITE-14: the control switches between the layers, shows their names and dates, and works with the keyboard', async ({
+    page,
+  }) => {
+    const tiles = watchTileLayers(page);
+    const map = await openPlaceMap(page);
+    const { lat, lon, zoom } = await map.evaluate((element: WithMap) => {
+      const center = element.maplibre.getCenter();
+      return { lat: center.lat, lon: center.lng, zoom: element.maplibre.getZoom() };
+    });
+    expect(lat).toBeCloseTo(48.84621, 5);
+    expect(lon).toBeCloseTo(2.34412, 5);
+    expect(zoom).toBe(15);
+
+    const control = page.getByRole('group', { name: 'Fond de carte' });
+    const radios = control.getByRole('radio');
+    await expect(radios).toHaveCount(3);
+    await expect(control.locator('label')).toHaveText([
+      /Carte actuelle\s*Aujourd'hui/,
+      /Photos aériennes\s*1950–1965/,
+      /Carte d'état-major\s*1820–1866/,
+    ]);
+    await expect(control.getByRole('radio', { name: "Carte actuelle Aujourd'hui" })).toBeChecked();
+    expect(await visibleLayers(map)).toEqual(['today']);
+    await expect.poll(() => [...tiles]).toEqual(['GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2']);
+
+    await control.getByText('Photos aériennes').click();
+    await expect(control.getByRole('radio', { name: 'Photos aériennes 1950–1965' })).toBeChecked();
+    expect(await visibleLayers(map)).toEqual(['aerial-1950']);
+    await expect.poll(() => tiles.has('ORTHOIMAGERY.ORTHOPHOTOS.1950-1965')).toBe(true);
+
+    await expect(control.getByRole('radio', { name: 'Photos aériennes 1950–1965' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(control.getByRole('radio', { name: "Carte d'état-major 1820–1866" })).toBeChecked();
+    expect(await visibleLayers(map)).toEqual(['etat-major']);
+    await expect.poll(() => tiles.has('GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40')).toBe(true);
+
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(control.getByRole('radio', { name: "Carte actuelle Aujourd'hui" })).toBeChecked();
+    expect(await visibleLayers(map)).toEqual(['today']);
+  });
+
+  test('the map cannot zoom beyond the last zoom of the visible layer', async ({ page }) => {
+    const map = await openPlaceMap(page);
+    const zoom = () => map.evaluate((element: WithMap) => element.maplibre.getZoom());
+    const maxZoom = () => map.evaluate((element: WithMap) => element.maplibre.getMaxZoom());
+    expect(await maxZoom()).toBe(19);
+    await map.evaluate((element: WithMap) => element.maplibre.jumpTo({ zoom: 18 }));
+
+    await page.getByText("Carte d'état-major").click();
+    expect(await maxZoom()).toBe(15);
+    expect(await zoom()).toBe(15);
+
+    await page.getByText('Photos aériennes').click();
+    expect(await maxZoom()).toBe(18);
+    expect(await zoom()).toBe(15);
+  });
+
+  test('the chosen layer is remembered for the next place pages, in both languages', async ({
+    page,
+  }) => {
+    await openPlaceMap(page);
+    await page.getByText("Carte d'état-major").click();
+    expect(await page.evaluate(() => localStorage.getItem('lieudit:settings'))).toBe(
+      '{"version":1,"data":{"historicalLayer":"etat-major"}}',
+    );
+
+    const map = await openPlaceMap(page, `/en${PLACE}`);
+    await expect(page.getByRole('radio', { name: 'État-major map 1820–1866' })).toBeChecked();
+    expect(await visibleLayers(map)).toEqual(['etat-major']);
+  });
+
+  test('an unknown remembered layer falls back to today', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('lieudit:settings', '{"version":1,"data":{"historicalLayer":"cassini"}}'),
+    );
+    const map = await openPlaceMap(page);
+    await expect(page.getByRole('radio', { name: "Carte actuelle Aujourd'hui" })).toBeChecked();
+    expect(await visibleLayers(map)).toEqual(['today']);
+  });
+
+  test('the map is loaded only when it comes into view', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith(GEOPLATEFORME) || request.url().includes('maplibre')) {
+        requests.push(request.url());
+      }
+    });
+    await page.goto(PLACE);
+    await page.waitForLoadState('networkidle');
+    expect(requests).toEqual([]);
+    await expect(page.getByRole('group', { name: 'Fond de carte' })).toBeHidden();
+
+    await openPlaceMap(page);
+    expect(requests.length).toBeGreaterThan(0);
+    await expect(page.getByRole('group', { name: 'Fond de carte' })).toBeVisible();
+  });
+
+  test('when the map tiles are unreachable, the section says the map cannot be displayed', async ({
+    page,
+  }) => {
+    await page.route(`${GEOPLATEFORME}/wmts**`, (route) => route.fulfill({ status: 503 }));
+    await page.goto(PLACE);
+    await page.getByRole('heading', { name: "Hier et aujourd'hui" }).scrollIntoViewIfNeeded();
+
+    await expect(page.getByText("La carte ne peut pas s'afficher.")).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'À proximité' })).toBeVisible();
+  });
+});
+
+test('a #place fragment starts the home page map on the place', async ({ page }) => {
+  await mockGeoplateforme(page);
+  await page.goto('/en/#place=48.84621,2.34412');
+  const map = page.locator('[data-map][data-ready]');
+  await expect(map).toBeAttached();
+  const { lat, lon, zoom } = await map.evaluate((element: WithMap) => {
+    const center = element.maplibre.getCenter();
+    return { lat: center.lat, lon: center.lng, zoom: element.maplibre.getZoom() };
+  });
+  expect(lat).toBeCloseTo(48.84621, 5);
+  expect(lon).toBeCloseTo(2.34412, 5);
+  expect(zoom).toBe(16);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the place page says the map needs JavaScript and links to the place on the home page map', async ({
+    page,
+  }) => {
+    await page.goto(`/en${PLACE}`);
+    const section = page.getByRole('region', { name: 'Then and now' });
+    await expect(section.getByText('The map needs JavaScript.')).toBeVisible();
+    await expect(
+      section.getByRole('link', { name: 'See the place on the map of Paris' }),
+    ).toHaveAttribute('href', '/en/#place=48.84621,2.34412');
+    await expect(section.getByRole('group')).toBeHidden();
+  });
+});

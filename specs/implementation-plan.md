@@ -111,7 +111,7 @@ Delivers: AC-SITE-07, AC-SITE-08, AC-SITE-09, AC-SITE-10, AC-SITE-11, AC-SITE-12
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 13. Historical maps
+## [x] 13. Historical maps
 
 Place page map, layers, layer control, remembered choice.
 

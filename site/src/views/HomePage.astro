@@ -146,7 +146,8 @@ const coverage =
   import { LANGUAGES, type Language } from '../i18n';
   import { parseDistrictSummaries, type DistrictSummary } from '../lib/map-data';
   import { createAroundMe } from '../map/around-me';
-  import { createMap, watchBaseMap } from '../map/map';
+  import { isInParis } from '../lib/geo';
+  import { CLOSE_ZOOM, createMap, watchBaseMap } from '../map/map';
   import { addMarkers, MARKER_SOURCES } from '../map/markers';
   import { createSearch } from '../map/search';
   import { loadVisibleTiles, onPlacesLoaded } from '../map/tiles';
@@ -199,12 +200,16 @@ const coverage =
   const districts = await loadDistricts();
   const districtId = /^#district=([a-z0-9-]+)$/.exec(window.location.hash)?.[1];
   const district = districts.find((each) => each.id === districtId);
+  const placeMatch = /^#place=(-?[\d.]+),(-?[\d.]+)$/.exec(window.location.hash);
+  const place = placeMatch && { lat: Number(placeMatch[1]), lon: Number(placeMatch[2]) };
   try {
-    const map = await createMap(
-      container,
-      language,
-      district && { lon: district.centroid[0], lat: district.centroid[1] },
-    );
+    const map = place && isInParis(place)
+      ? await createMap(container, language, place, CLOSE_ZOOM)
+      : await createMap(
+          container,
+          language,
+          district && { lon: district.centroid[0], lat: district.centroid[1] },
+        );
     watchBaseMap(map, MARKER_SOURCES, (reachable) => (failure.hidden = reachable));
     const markers = addMarkers(map, language, districts);
     onPlacesLoaded((places) => markers.setPlaces(places));

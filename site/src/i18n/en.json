@@ -123,6 +123,26 @@
     "nearby-title": "Nearby",
     "report-error": "Report an error"
   },
+  "history": {
+    "title": "Then and now",
+    "label": "Map around the place",
+    "layers": "Map layer",
+    "today": {
+      "name": "Today's map",
+      "dates": "Today"
+    },
+    "aerial-1950": {
+      "name": "Aerial photographs",
+      "dates": "1950–1965"
+    },
+    "etat-major": {
+      "name": "État-major map",
+      "dates": "1820–1866"
+    },
+    "failure": "The map cannot be displayed.",
+    "no-script": "The map needs JavaScript.",
+    "no-script-link": "See the place on the map of Paris"
+  },
   "district": {
     "summary": "{places}: {kinds}",
     "see-on-map": "See on the map",

@@ -10,7 +10,7 @@ import { PLACE_KINDS, type DistrictSummary, type PlaceKind, type PlaceSummary } 
 import { placeCard } from './cards';
 import { LABEL_FONT, moveTo, PLACES_MIN_ZOOM } from './map';
 
-const MARKER_SIZE = 18;
+export const MARKER_SIZE = 18;
 const SELECTED_MARKER_SIZE = 22;
 const MARKER_STROKE = 1.5;
 
@@ -24,7 +24,7 @@ const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 
 /** The marker of a kind: a square, a circle or a diamond (style-guide.md, "Place kinds"). */
-function markerImage(kind: PlaceKind, size: number): ImageData {
+export function markerImage(kind: PlaceKind, size: number): ImageData {
   const ratio = window.devicePixelRatio || 1;
   const side = Math.ceil((size + MARKER_STROKE * 2) * ratio);
   const canvas = document.createElement('canvas');

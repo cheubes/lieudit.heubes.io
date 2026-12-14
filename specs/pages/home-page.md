@@ -24,6 +24,7 @@ Answer "what is there to know around here?" in a few seconds, on a phone in the 
 - From zoom 15: place markers of the visible area, loaded by tiles (AC-SITE-07).
 - A click or tap on a place marker opens its card in a popup. A second marker replaces it. `Esc` or a click on the map closes it.
 - A `#district=<district id>` fragment in the URL, as set by the district pages, starts the map on that district.
+- A `#place=<lat>,<lon>` fragment, as set by the place pages without JavaScript, starts the map at zoom 16 on that point, when it is in Paris.
 
 ## "Around me"
 
