@@ -12,7 +12,50 @@
   },
   "home": {
     "title": "The hidden stories of Paris",
-    "introduction": "The hidden stories of the places of Paris, told from public sources."
+    "introduction": "The hidden stories of the places of Paris, told from public sources.",
+    "districts-title": "The districts",
+    "coming-soon": "Coming soon"
+  },
+  "around-me": {
+    "start": "Around me",
+    "locating": "Locating…",
+    "stop": "Stop",
+    "recenter": "Recenter",
+    "title": "Around me",
+    "title-address": "Around {address}",
+    "found": "{places} within 500 m. The nearest: {name}.",
+    "empty": "No place within 500 m. Move the map to explore.",
+    "unavailable": "Your position is not available. Search for an address instead.",
+    "outside": "Lieu-dit only covers Paris for now.",
+    "north": "Arrows are relative to north.",
+    "expand": "Expand the list",
+    "collapse": "Collapse the list"
+  },
+  "directions": {
+    "n": "north",
+    "ne": "north-east",
+    "e": "east",
+    "se": "south-east",
+    "s": "south",
+    "sw": "south-west",
+    "w": "west",
+    "nw": "north-west"
+  },
+  "search": {
+    "label": "Search for an address",
+    "placeholder": "An address in Paris",
+    "suggestions": "Suggested addresses",
+    "no-results": "No address found in Paris."
+  },
+  "map": {
+    "label": "Map of Paris",
+    "description": "The places of the map are also in the \"Around me\" list and in the list of districts, under the map.",
+    "failure": "The map cannot be displayed. The list of districts is still available.",
+    "failure-link": "Go to the list of districts",
+    "attribution": "Base map: IGN, Géoplateforme",
+    "zoom-in": "Zoom in",
+    "zoom-out": "Zoom out",
+    "close": "Close"
   },
   "footer": {
     "label": "About this site",

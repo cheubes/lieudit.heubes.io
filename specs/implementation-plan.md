@@ -103,7 +103,7 @@ Delivers: AC-SITE-02, AC-SITE-03, AC-SITE-04, AC-SITE-05, AC-SITE-06, AC-SITE-21
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 12. Home page: map, "Around me", search
+## [x] 12. Home page: map, "Around me", search
 
 MapLibre setup, districts and tiles endpoints, markers, cards, geolocation, list, address search, coverage texts, Playwright mocks of the Géoplateforme.
 

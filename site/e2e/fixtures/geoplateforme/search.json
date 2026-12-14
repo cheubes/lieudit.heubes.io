@@ -1,0 +1,15 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [2.3442, 48.8462] },
+      "properties": { "label": "3 Rue Imaginaire 75005 Paris", "type": "housenumber" }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [2.356, 48.854] },
+      "properties": { "toponym": "Fontaine Inventée", "category": ["fontaine"] }
+    }
+  ]
+}

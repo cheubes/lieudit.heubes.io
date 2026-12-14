@@ -2,9 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'astro/zod';
 import { parse as parseYaml } from 'yaml';
+import { PARIS_BOUNDS } from '../lib/geo';
+import { PLACE_KINDS } from '../lib/map-data';
 
 export const LANGUAGES = ['fr', 'en'] as const;
-export const PLACE_KINDS = ['monument', 'plaque', 'street'] as const;
+export { PLACE_KINDS };
 export const FACT_KINDS = [
   'name',
   'former-name',
@@ -42,7 +44,6 @@ export const SOURCE_IDS = [
   'wikidata',
 ] as const;
 
-const PARIS_BOUNDS = { south: 48.8, north: 48.91, west: 2.22, east: 2.47 };
 const MAXIMUM_TEASER_CHARACTERS = 140;
 const BODY_WORDS = { minimum: 40, maximum: 160 };
 const MAXIMUM_SLUG_NAME_CHARACTERS = 60;

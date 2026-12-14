@@ -1,23 +1,45 @@
 ---
-import type { PublishedPlace } from '../content/published';
-import { formatDistance, localizePath, type Language } from '../i18n';
+import { formatDistance, localizePath, translate, type Language } from '../i18n';
+import { cardinalDirection } from '../lib/geo';
+import type { PlaceKind } from '../lib/map-data';
+import Icon from './Icon.astro';
 import KindBadge from './KindBadge.astro';
 
 interface Props {
   language: Language;
-  place: PublishedPlace;
+  place: { kind: PlaceKind; name: string; slug: string };
+  teaser: string;
   /** In meters, in the lists of nearby places. */
   distance?: number;
+  /** In degrees clockwise from north, in the "Around me" list. */
+  bearing?: number;
 }
 
-const { language, place, distance } = Astro.props;
+const { language, place, teaser, distance, bearing } = Astro.props;
 ---
 
+<!-- The data-card attributes let the scripts of the home page fill a copy of this card. -->
 <article class:list={['card', `kind-${place.kind}`]}>
   <KindBadge language={language} kind={place.kind} />
-  <h3><a href={localizePath(language, `/places/${place.slug}/`)}>{place.name}</a></h3>
-  <p class="teaser">{place.stories[language].teaser}</p>
-  {distance !== undefined && <p class="distance">{formatDistance(language, distance)}</p>}
+  <h3><a href={localizePath(language, `/places/${place.slug}/`)} data-card-link>{place.name}</a></h3>
+  <p class="teaser" data-card-teaser>{teaser}</p>
+  {
+    distance !== undefined && (
+      <p class="distance" data-card-nearby>
+        <span data-card-distance>{formatDistance(language, distance)}</span>
+        {bearing !== undefined && (
+          <span class="direction">
+            <span class="arrow" style={`--rotation: ${bearing}deg`} data-card-arrow>
+              <Icon name="navigation-2" size={16} />
+            </span>
+            <span data-card-direction>
+              {translate(language, `directions.${cardinalDirection(bearing)}`)}
+            </span>
+          </span>
+        )}
+      </p>
+    )
+  }
 </article>
 
 <style>
@@ -71,9 +93,31 @@ const { language, place, distance } = Astro.props;
   }
 
   .distance {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
+  }
+
+  .direction {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+  }
+
+  .arrow {
+    display: inline-flex;
+    transform: rotate(var(--rotation));
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arrow {
+      transition: none;
+    }
   }
 </style>

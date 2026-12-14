@@ -15,7 +15,12 @@ const { language, places } = Astro.props;
   {
     places.map(({ place, distance }) => (
       <li>
-        <PlaceCard language={language} place={place} distance={distance} />
+        <PlaceCard
+          language={language}
+          place={place}
+          teaser={place.stories[language].teaser}
+          distance={distance}
+        />
       </li>
     ))
   }
