@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-In development, not usable yet. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a reviewed district, and the first 10 places of the 5th district are reviewed and published. The site is an empty home page: loading its content is the next step (step 10 of the [implementation plan](specs/implementation-plan.md)).
+In development, not usable yet. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a reviewed district, and the first 10 places of the 5th district are reviewed and published. The site loads and validates the published data, and has only an empty home page: its static pages are the next step (step 11 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 
@@ -21,7 +21,7 @@ The site never calls an AI model: everything it shows was written and verified b
 - `specs/implementation-plan.md`: build order and progress.
 - `pipeline/`, `site/`: the two parts.
 - `scripts/check.sh`: every check of the continuous integration, run locally.
-- `data/published/`: published places, facts and stories (not created yet). `data/eval/`: the places used to compare the versions of the prompts.
+- `data/published/`: published places, facts and stories. `data/eval/`: the places used to compare the versions of the prompts.
 - `CLAUDE.md`: working rules for AI-assisted development. `.claude/`: the agents that write and verify the stories, and the skill that runs them.
 
 ## Development

@@ -87,7 +87,7 @@ Delivers: AC-PIPE-09, AC-PIPE-10, AC-PIPE-11, AC-PIPE-16, AC-WRITE-10, AC-WRITE-
 
 Done when: the criteria are covered, all checks pass, the evaluation set is annotated, and a trial of 10 places of the 5th district goes through `write`, `review` and `export` on the maintainer's machine.
 
-## [ ] 10. Site content loading and validation
+## [x] 10. Site content loading and validation
 
 Content loader of `data/published/`, Zod schemas, `content.test.ts`, e2e fixtures (`site/e2e/fixtures/published/`), `LIEUDIT_DATA_DIR`.
 

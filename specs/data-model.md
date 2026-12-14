@@ -223,7 +223,7 @@ Checked by the pipeline tests on export, and again by the site's content validat
 - every published place has a story in `fr` and in `en`, both `verified`;
 - every place has at least one fact other than its `name` (eligibility itself is checked by the pipeline only), and every fact belongs to a published place;
 - `kind`, fact `kind`, `themes` and `district` belong to their closed lists;
-- coordinates are inside the Paris bounding box (`lat` 48.80 to 48.91, `lon` 2.22 to 2.47) and the place's district polygon;
+- coordinates are inside the Paris bounding box (`lat` 48.80 to 48.91, `lon` 2.22 to 2.47) and the place's district polygon (the polygon is checked by the pipeline only: the published districts have no geometry);
 - slugs are unique, match the format of section 2, and match `slugs.json`;
 - teaser and body lengths respect "Story";
 - every `fact_ids` entry of a story's sentences exists among the place's facts;
