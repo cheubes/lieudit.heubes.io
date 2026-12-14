@@ -68,7 +68,7 @@ const summary = interpolate(translate(language, 'district.summary'), {
           <ul>
             {group.places.map((place) => (
               <li>
-                <PlaceCard language={language} place={place} />
+                <PlaceCard language={language} place={place} teaser={place.stories[language].teaser} />
               </li>
             ))}
           </ul>

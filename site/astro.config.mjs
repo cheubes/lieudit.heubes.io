@@ -20,6 +20,8 @@ const externalLinks = {
 export default defineConfig({
   site: 'https://lieudit.heubes.io',
   output: 'static',
+  // The end-to-end tests build variants of the fixtures, each in its own directory.
+  outDir: process.env.LIEUDIT_OUT_DIR ?? './dist',
   trailingSlash: 'always',
   i18n: {
     defaultLocale: 'fr',

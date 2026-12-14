@@ -161,6 +161,9 @@ site/
     tsconfig.json
     playwright.config.ts
     e2e/                      # *.e2e.ts
+        geoplateforme.ts      # mocks of the Géoplateforme
+        coverage-variants.ts  # variants of the fixtures for AC-SITE-29 (ADR-0043)
+        fixtures/published/, fixtures/geoplateforme/
     public/
         robots.txt
         og-image.png
@@ -199,12 +202,14 @@ site/
             geo.ts            # distance, bearing, nearest (pure)
             geohash.ts        # encode, neighbors (pure)
             nearby.ts         # nearest places at build time (pure)
+            map-data.ts       # tiles and districts of the map: grouping, parsing (pure)
             sitemap.ts        # sitemap paths and files (pure)
             external-links.ts # external links and their screen reader note
             slugs.ts
         map/
             map.ts            # MapLibre setup, style, attribution
             markers.ts        # district and place markers
+            cards.ts          # copies of PlaceCard filled by the scripts
             tiles.ts          # tile loading for the visible area
             around-me.ts      # geolocation, list, follow mode
             search.ts         # address suggestions
@@ -398,6 +403,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 - **Tiles** (ADR-0015): `map/tiles.ts` computes the geohash cells of precision 6 covering the visible area (`lib/geohash.ts`), fetches the missing ones, keeps them in memory for the visit, and rebuilds the `places` source. Empty cells have no file: a 404 counts as an empty cell.
 - **Cards**: a click or a tap on a place marker opens a popup with `PlaceCard` content. Keyboard access to places goes through the "Around me" list, not the map (FS-SITE-8).
 - **Attribution**: IGN attribution always visible, in the language of the page.
+- **Readiness and failure**: the markers are added as soon as the style is loaded, without waiting for the tiles, so that a tile that never answers does not hold them back. The map failure of `pages/home-page.md` is shown when the style cannot be reached, when the browser cannot draw the map, or when tiles of the base map fail before any has loaded; it is hidden again as soon as one loads.
 
 ### Around me
 
@@ -482,7 +488,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 - WCAG 2.2 AA (FS-SITE-8). Keyboard navigation everywhere, visible focus (`style-guide.md`), skip link, correct `lang`.
 - The map container has an accessible name and a description pointing to the "Around me" list and the district list, which carry the same content.
-- The "Around me" list is an ordered list in an `aria-live="polite"` region that announces only the first result and the count when they change, not every distance update.
+- The "Around me" panel has a summary line, in an `aria-live="polite"` region, with the count and the nearest place ("3 lieux à moins de 500 m. Le plus proche : …"). It changes only when they change, so that distance updates are not announced. The list itself is an ordered list outside that region.
 - Facts lists are description lists (`<dl>`): kind, then text and source.
 - **External links**: any link to another site opens in a new tab, in templates and in Markdown content, and says so to screen readers: `aria-describedby` points to a hidden text, present once per page in `BaseLayout` and translated in `src/i18n/`.
 
@@ -500,9 +506,12 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 | Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
 | Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search. Any other test that reaches the network fails | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
-| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (tiles answered by a blank image, geocoding by fixtures) and Playwright's geolocation and offline emulation | yes |
+| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with `page.route` mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation | yes |
 
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
+- **Coverage variants** (ADR-0043): for AC-SITE-29, Playwright builds two more sites from the fixtures, written by `e2e/coverage-variants.ts`: the places of the 5th district only, and a place in each of the 20 districts. Each goes to its own directory, named by the `LIEUDIT_OUT_DIR` environment variable, and is served on its own port.
+- **No other host** (ADR-0043): Chromium resolves no host but `localhost`. The Géoplateforme is answered by `e2e/geoplateforme.ts` (`page.route`): a synthetic style from `e2e/fixtures/geoplateforme/`, empty vector tiles and glyphs, a blank image, and a geocoding fixture. Any other request fails.
+- **Map in e2e tests**: the home page puts its MapLibre map on the map container, as the `maplibre` property, so that the tests can read the markers drawn on the canvas.
 - **Traceability**: each test cites the acceptance criteria it covers: pytest in the docstring of the module, class or function; Vitest and Playwright at the start of the test title (`test('AC-SITE-08: lists the nearest places', ...)`).
 - `scripts/check_traceability.py` (standard library only) reads the criteria and their tags from `functional-specifications.md`, the steps of `implementation-plan.md` with their checkbox and `Delivers` list, and the citations of `pipeline/tests/`, `site/src/` and `site/e2e/`. It fails when a criterion is delivered by no step or by several, a step delivers an unknown ID, a `[test]`, `[e2e]` or `[live]` criterion of a checked step is not cited, a test cites an unknown ID, or a `[retired]` criterion is delivered or cited.
 - Live tests are skipped, with the reason, when the network is unavailable. The agents have no automated test: the evaluation set measures them (`writing-and-verification.md`, section 11).

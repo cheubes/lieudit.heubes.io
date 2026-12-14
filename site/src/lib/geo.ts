@@ -3,9 +3,17 @@ export interface Coordinates {
   lon: number;
 }
 
+/** Bounding box of Paris (data-model.md, section 7). */
+export const PARIS_BOUNDS = { south: 48.8, north: 48.91, west: 2.22, east: 2.47 };
+
+export const CARDINAL_DIRECTIONS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
+
+export type CardinalDirection = (typeof CARDINAL_DIRECTIONS)[number];
+
 const EARTH_RADIUS_IN_METERS = 6_371_008.8;
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+const toDegrees = (radians: number) => (radians * 180) / Math.PI;
 
 /** Great-circle distance (haversine). */
 export function distanceInMeters(from: Coordinates, to: Coordinates): number {
@@ -15,4 +23,67 @@ export function distanceInMeters(from: Coordinates, to: Coordinates): number {
     Math.sin(latitudeDelta / 2) ** 2 +
     Math.cos(toRadians(from.lat)) * Math.cos(toRadians(to.lat)) * Math.sin(longitudeDelta / 2) ** 2;
   return 2 * EARTH_RADIUS_IN_METERS * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/** Initial bearing of the great circle from `from` to `to`, in degrees clockwise from north, 0 to 360. */
+export function bearingInDegrees(from: Coordinates, to: Coordinates): number {
+  const fromLatitude = toRadians(from.lat);
+  const toLatitude = toRadians(to.lat);
+  const longitudeDelta = toRadians(to.lon - from.lon);
+  const y = Math.sin(longitudeDelta) * Math.cos(toLatitude);
+  const x =
+    Math.cos(fromLatitude) * Math.sin(toLatitude) -
+    Math.sin(fromLatitude) * Math.cos(toLatitude) * Math.cos(longitudeDelta);
+  return (toDegrees(Math.atan2(y, x)) + 360) % 360;
+}
+
+export function cardinalDirection(bearing: number): CardinalDirection {
+  const index = Math.round((((bearing % 360) + 360) % 360) / 45) % CARDINAL_DIRECTIONS.length;
+  return CARDINAL_DIRECTIONS[index] ?? 'n';
+}
+
+export function isInParis({ lat, lon }: Coordinates): boolean {
+  return (
+    lat >= PARIS_BOUNDS.south &&
+    lat <= PARIS_BOUNDS.north &&
+    lon >= PARIS_BOUNDS.west &&
+    lon <= PARIS_BOUNDS.east
+  );
+}
+
+export interface Nearby<T> {
+  place: T;
+  distance: number;
+  bearing: number;
+}
+
+/** The places within `radius` meters of `origin`, nearest first, at most `limit`. */
+export function nearestWithin<T extends Coordinates & { id: string }>(
+  origin: Coordinates,
+  places: Iterable<T>,
+  radius: number,
+  limit: number,
+): Nearby<T>[] {
+  const found: Nearby<T>[] = [];
+  for (const place of places) {
+    const distance = distanceInMeters(origin, place);
+    if (distance <= radius) found.push({ place, distance, bearing: bearingInDegrees(origin, place) });
+  }
+  found.sort((a, b) => a.distance - b.distance || a.place.id.localeCompare(b.place.id));
+  return found.slice(0, limit);
+}
+
+/** A ring of `steps` points around `center`, as [lon, lat] pairs, closed. */
+export function circleRing(center: Coordinates, radius: number, steps = 48): [number, number][] {
+  const latitudeRadius = toDegrees(radius / EARTH_RADIUS_IN_METERS);
+  const longitudeRadius = latitudeRadius / Math.cos(toRadians(center.lat));
+  const ring: [number, number][] = [];
+  for (let step = 0; step <= steps; step += 1) {
+    const angle = (2 * Math.PI * (step % steps)) / steps;
+    ring.push([
+      center.lon + longitudeRadius * Math.sin(angle),
+      center.lat + latitudeRadius * Math.cos(angle),
+    ]);
+  }
+  return ring;
 }

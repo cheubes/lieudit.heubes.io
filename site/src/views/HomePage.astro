@@ -1,6 +1,18 @@
 ---
-import { translate, type Language } from '../i18n';
+import Icon from '../components/Icon.astro';
+import PlaceCard from '../components/PlaceCard.astro';
+import { getDistrictSummaries } from '../content/queries';
+import {
+  districtOrdinal,
+  formatList,
+  interpolate,
+  localizePath,
+  translate,
+  translateCount,
+  type Language,
+} from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { PLACE_KINDS } from '../lib/map-data';
 
 interface Props {
   language: Language;
@@ -8,6 +20,17 @@ interface Props {
 
 const { language } = Astro.props;
 const introduction = translate(language, 'home.introduction');
+const districts = await getDistrictSummaries();
+const covered = districts.filter((district) => district.count > 0);
+const coverage =
+  covered.length < districts.length
+    ? interpolate(translate(language, 'coverage.districts'), {
+        districts: formatList(
+          language,
+          covered.map((district) => districtOrdinal(language, district.number)),
+        ),
+      })
+    : null;
 ---
 
 <BaseLayout
@@ -16,22 +39,580 @@ const introduction = translate(language, 'home.introduction');
   title={translate(language, 'home.title')}
   description={introduction}
 >
-  <div class="introduction">
-    <h1>{translate(language, 'site.name')}</h1>
-    <p>{introduction}</p>
+  <div class="home" data-coverage={coverage}>
+    <div class="introduction">
+      <h1>{translate(language, 'site.name')}</h1>
+      <p class="tagline">{introduction}</p>
+      {coverage && <p class="coverage">{coverage}</p>}
+    </div>
+
+    <div class="controls">
+      <button type="button" class="around-me" data-around-me data-state="idle">
+        <span class="icon-idle"><Icon name="locate" /></span>
+        <span class="icon-active"><Icon name="locate-fixed" /></span>
+        <span data-label>{translate(language, 'around-me.start')}</span>
+      </button>
+      <div class="search">
+        <label class="visually-hidden" for="search-input">{translate(language, 'search.label')}</label>
+        <span class="search-icon"><Icon name="search" /></span>
+        <input
+          id="search-input"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          spellcheck="false"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="search-suggestions"
+          placeholder={translate(language, 'search.placeholder')}
+        />
+        <ul
+          id="search-suggestions"
+          role="listbox"
+          aria-label={translate(language, 'search.suggestions')}
+          hidden
+        >
+        </ul>
+        <p class="search-status" role="status" data-search-status></p>
+      </div>
+    </div>
+
+    <div class="map-area">
+      <div
+        class="map"
+        data-map
+        role="region"
+        aria-label={translate(language, 'map.label')}
+        aria-describedby="map-description"
+      >
+      </div>
+      <p id="map-description" hidden>{translate(language, 'map.description')}</p>
+      <div class="map-failure" data-map-failure hidden>
+        <p>{translate(language, 'map.failure')}</p>
+        <a href="#districts">{translate(language, 'map.failure-link')}</a>
+      </div>
+      <button type="button" class="recenter" data-recenter hidden>
+        <Icon name="locate-fixed" />
+        {translate(language, 'around-me.recenter')}
+      </button>
+      <div class="scrim" data-sheet-scrim></div>
+    </div>
+
+    <section class="panel" data-panel data-sheet="peek" aria-labelledby="panel-title" hidden>
+      <button type="button" class="sheet-handle" data-sheet-handle aria-expanded="false" aria-controls="panel-body">
+        <span class="handle-bar"></span>
+        <span class="visually-hidden" data-label>{translate(language, 'around-me.expand')}</span>
+      </button>
+      <div class="panel-body" id="panel-body">
+        <h2 id="panel-title" data-panel-title>{translate(language, 'around-me.title')}</h2>
+        <p class="message" role="status" data-panel-message hidden></p>
+        <p class="north-note" data-north-note hidden>{translate(language, 'around-me.north')}</p>
+        <p class="summary" aria-live="polite" data-panel-summary></p>
+        <ol class="places" data-panel-list></ol>
+      </div>
+    </section>
   </div>
+
+  <section class="districts" id="districts" aria-labelledby="districts-title">
+    <h2 id="districts-title">{translate(language, 'home.districts-title')}</h2>
+    <ul>
+      {
+        districts.map((district) => (
+          <li>
+            <a href={localizePath(language, `/districts/${district.id}/`)}>
+              {language === 'fr' ? district.name_fr : district.name_en}
+            </a>
+            <span class="count">
+              {district.count > 0
+                ? translateCount(language, 'counts.places', district.count)
+                : translate(language, 'home.coming-soon')}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    PLACE_KINDS.map((kind) => (
+      <template data-card-template={kind}>
+        <PlaceCard language={language} place={{ kind, name: '', slug: '' }} teaser="" distance={0} bearing={0} />
+      </template>
+    ))
+  }
 </BaseLayout>
 
-<style>
-  .introduction {
-    display: grid;
-    gap: var(--space-3);
-    max-width: var(--width-text-page);
-    margin-inline: auto;
-    padding: var(--space-6) var(--space-4);
+<script>
+  import { LANGUAGES, type Language } from '../i18n';
+  import { parseDistrictSummaries, type DistrictSummary } from '../lib/map-data';
+  import { createAroundMe } from '../map/around-me';
+  import { createMap, watchBaseMap } from '../map/map';
+  import { addMarkers, MARKER_SOURCES } from '../map/markers';
+  import { createSearch } from '../map/search';
+  import { loadVisibleTiles, onPlacesLoaded } from '../map/tiles';
+
+  function element<T extends Element>(selector: string, type: new () => T): T {
+    const found = document.querySelector(selector);
+    if (!(found instanceof type)) throw new Error(`No ${selector} on the home page`);
+    return found;
   }
 
-  p {
+  async function loadDistricts(): Promise<DistrictSummary[]> {
+    try {
+      const response = await fetch('/data/districts.json');
+      return response.ok ? parseDistrictSummaries(await response.json()) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  const language: Language = LANGUAGES.find((each) => each === document.documentElement.lang) ?? 'fr';
+  const home = element('.home', HTMLElement);
+  const search = element('#search-input', HTMLInputElement);
+  const aroundMe = createAroundMe(
+    {
+      button: element('[data-around-me]', HTMLButtonElement),
+      panel: element('[data-panel]', HTMLElement),
+      title: element('[data-panel-title]', HTMLElement),
+      message: element('[data-panel-message]', HTMLElement),
+      northNote: element('[data-north-note]', HTMLElement),
+      summary: element('[data-panel-summary]', HTMLElement),
+      list: element('[data-panel-list]', HTMLOListElement),
+      recenter: element('[data-recenter]', HTMLButtonElement),
+      search,
+      coverage: home.dataset.coverage ?? null,
+    },
+    language,
+  );
+  createSearch(
+    {
+      input: search,
+      listbox: element('#search-suggestions', HTMLElement),
+      status: element('[data-search-status]', HTMLElement),
+    },
+    language,
+    ({ point, label }) => aroundMe.showAround(point, label),
+  );
+
+  const container = element('[data-map]', HTMLElement);
+  const failure = element('[data-map-failure]', HTMLElement);
+  const districts = await loadDistricts();
+  const districtId = /^#district=([a-z0-9-]+)$/.exec(window.location.hash)?.[1];
+  const district = districts.find((each) => each.id === districtId);
+  try {
+    const map = await createMap(
+      container,
+      language,
+      district && { lon: district.centroid[0], lat: district.centroid[1] },
+    );
+    watchBaseMap(map, MARKER_SOURCES, (reachable) => (failure.hidden = reachable));
+    const markers = addMarkers(map, language, districts);
+    onPlacesLoaded((places) => markers.setPlaces(places));
+    aroundMe.attachMap(map, markers);
+    loadVisibleTiles(map);
+    // The end-to-end tests read the markers drawn on the map through it.
+    Object.defineProperty(container, 'maplibre', { value: map });
+    container.dataset.ready = '';
+  } catch {
+    failure.hidden = false;
+  }
+</script>
+
+<style>
+  .home {
+    display: grid;
+    grid-template-areas:
+      'introduction'
+      'controls'
+      'map';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .introduction {
+    display: grid;
+    grid-area: introduction;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+
+  .tagline {
+    font-family: var(--font-heading);
     font-size: var(--font-size-lg);
+  }
+
+  .coverage {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .controls {
+    display: grid;
+    grid-area: controls;
+    gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .around-me {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: center;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) var(--space-5);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .around-me:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .around-me:disabled {
+    cursor: progress;
+  }
+
+  .around-me[data-state='active'] .icon-idle,
+  .around-me:not([data-state='active']) .icon-active {
+    display: none;
+  }
+
+  .around-me span {
+    display: inline-flex;
+  }
+
+  .search {
+    position: relative;
+  }
+
+  .search-icon {
+    position: absolute;
+    top: calc((var(--size-touch-target) - 20px) / 2);
+    left: var(--space-3);
+    display: inline-flex;
+    color: var(--color-text-muted);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) var(--space-3) var(--space-2) calc(var(--space-3) + 20px + var(--space-2));
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  [role='listbox'] {
+    position: absolute;
+    z-index: 3;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    left: 0;
+    margin: 0;
+    padding: var(--space-1) 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    list-style: none;
+  }
+
+  [role='listbox'] :global([role='option']) {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+  }
+
+  [role='listbox'] :global([role='option'][aria-selected='true']),
+  [role='listbox'] :global([role='option']:hover) {
+    background: var(--color-surface-sunken);
+  }
+
+  .search-status:empty {
+    display: none;
+  }
+
+  .search-status {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .map-area {
+    position: relative;
+    grid-area: map;
+    min-height: 60vh;
+    min-height: 60dvh;
+    overflow: hidden;
+  }
+
+  .map {
+    position: absolute;
+    inset: 0;
+    background: var(--color-surface-sunken);
+  }
+
+  .map-failure {
+    position: absolute;
+    inset: var(--space-4) var(--space-4) auto;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .map-failure[hidden],
+  .recenter[hidden],
+  .panel[hidden] {
+    display: none;
+  }
+
+  .recenter {
+    position: absolute;
+    top: var(--space-3);
+    left: var(--space-3);
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background: var(--color-scrim);
+  }
+
+  .home:has(.panel[data-sheet='full']:not([hidden])) .scrim {
+    display: block;
+  }
+
+  .panel {
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    grid-area: map;
+    align-self: end;
+    height: var(--sheet-height);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--color-surface);
+    box-shadow: 0 -2px 12px color-mix(in srgb, var(--color-text) 15%, transparent);
+    transition: height var(--duration-base) var(--ease-out);
+  }
+
+  .panel[data-sheet='peek'] {
+    --sheet-height: 15rem;
+  }
+
+  /* In viewport units, under the 60dvh of the map: a percentage would grow the map instead. */
+  .panel[data-sheet='half'] {
+    --sheet-height: 45dvh;
+  }
+
+  .panel[data-sheet='full'] {
+    --sheet-height: calc(60dvh - var(--space-7));
+  }
+
+  .panel[data-dragging] {
+    transition: none;
+  }
+
+  .sheet-handle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--size-touch-target);
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .handle-bar {
+    width: 40px;
+    height: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--color-border);
+  }
+
+  .panel-body {
+    display: grid;
+    flex: 1;
+    gap: var(--space-3);
+    align-content: start;
+    padding: 0 var(--space-4) var(--space-4);
+    overflow-y: auto;
+  }
+
+  .panel h2 {
+    font-size: var(--font-size-lg);
+  }
+
+  .message.warning {
+    color: var(--color-warning);
+  }
+
+  .summary {
+    font-size: var(--font-size-sm);
+  }
+
+  .summary:empty {
+    display: none;
+  }
+
+  .north-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .places {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .places :global(.card) {
+    border: 1px solid var(--color-border);
+    border-left-width: 4px;
+    border-left-color: var(--kind-color);
+  }
+
+  .districts {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--width-list-page);
+    margin-inline: auto;
+    padding: var(--space-6) var(--space-4) var(--space-7);
+  }
+
+  .districts h2 {
+    font-size: var(--font-size-xl);
+  }
+
+  .districts ul {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .districts li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    align-items: baseline;
+    justify-content: space-between;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .count {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  @media (min-width: 640px) {
+    .districts ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-6);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .home {
+      grid-template-areas:
+        'introduction map'
+        'controls map'
+        'panel map';
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-columns: 380px minmax(0, 1fr);
+      height: calc(100dvh - 4rem);
+      min-height: 36rem;
+    }
+
+    .map-area {
+      min-height: 0;
+    }
+
+    .panel {
+      grid-area: panel;
+      align-self: stretch;
+      height: auto;
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--color-border);
+      border-radius: 0;
+      box-shadow: none;
+      transition: none;
+    }
+
+    .sheet-handle,
+    .scrim {
+      display: none;
+    }
+
+    .home:has(.panel[data-sheet='full']:not([hidden])) .scrim {
+      display: none;
+    }
+
+    .districts ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel {
+      transition: none;
+    }
+  }
+</style>
+
+<style is:global>
+  .place-popup .maplibregl-popup-content {
+    padding: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--color-text) 18%, transparent);
+  }
+
+  .place-popup .maplibregl-popup-close-button {
+    z-index: 1;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    font-size: var(--font-size-xl);
+  }
+
+  .place-popup .card {
+    padding-right: var(--size-touch-target);
   }
 </style>

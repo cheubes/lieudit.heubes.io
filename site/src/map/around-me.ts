@@ -1,0 +1,385 @@
+import type { Map as MapLibreMap } from 'maplibre-gl';
+import {
+  interpolate,
+  translate,
+  translateCount,
+  type Language,
+  type TranslationKey,
+} from '../i18n';
+import { isInParis, nearestWithin, type Coordinates, type Nearby } from '../lib/geo';
+import { tilesAround, type PlaceSummary } from '../lib/map-data';
+import { placeCard, updateNearby } from './cards';
+import { CLOSE_ZOOM, moveTo, prefersReducedMotion, showParis } from './map';
+import type { Markers } from './markers';
+import { loadTiles } from './tiles';
+
+const RADIUS_IN_METERS = 500;
+const MAXIMUM_PLACES = 20;
+/** The list is drawn again when a distance changes by this much (technical-specifications.md). */
+const DISTANCE_STEP_IN_METERS = 10;
+const HEADING_STEP_IN_DEGREES = 5;
+/** From this width, the panel is beside the map, not over it (style-guide.md, breakpoints). */
+const SIDE_PANEL_QUERY = '(min-width: 1024px)';
+
+export interface AroundMeElements {
+  button: HTMLButtonElement;
+  panel: HTMLElement;
+  title: HTMLElement;
+  message: HTMLElement;
+  northNote: HTMLElement;
+  summary: HTMLElement;
+  list: HTMLOListElement;
+  recenter: HTMLButtonElement;
+  search: HTMLInputElement;
+  /** The line that names the districts covered, while some are not. */
+  coverage: string | null;
+}
+
+export interface AroundMe {
+  attachMap(map: MapLibreMap, markers: Markers): void;
+  /** The list around an address, without following any position. */
+  showAround(point: Coordinates, address: string): void;
+}
+
+type ButtonState = 'idle' | 'locating' | 'active';
+
+const BUTTON_LABELS = {
+  idle: 'around-me.start',
+  locating: 'around-me.locating',
+  active: 'around-me.stop',
+} as const satisfies Record<ButtonState, TranslationKey>;
+
+type SheetHeight = 'peek' | 'half' | 'full';
+
+const SHEET_HEIGHTS: SheetHeight[] = ['peek', 'half', 'full'];
+
+/** The heading of the device, in degrees from north, when it gives one. */
+function headingOf(event: Event): number | null {
+  if (!(event instanceof DeviceOrientationEvent)) return null;
+  const compass: unknown = Reflect.get(event, 'webkitCompassHeading');
+  if (typeof compass === 'number') return compass;
+  if (event.absolute && event.alpha !== null) return (360 - event.alpha) % 360;
+  return null;
+}
+
+/** On iOS, the heading needs a permission, asked within the reader's tap. */
+async function askOrientationPermission(): Promise<boolean> {
+  if (typeof DeviceOrientationEvent === 'undefined') return false;
+  const request: unknown = Reflect.get(DeviceOrientationEvent, 'requestPermission');
+  if (typeof request !== 'function') return true;
+  try {
+    const result: unknown = await request.call(DeviceOrientationEvent);
+    return result === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * "Around me" (technical-specifications.md, "Around me"). The position lives in this closure only:
+ * it is never stored, put in the URL or sent (ADR-0017).
+ */
+export function createAroundMe(elements: AroundMeElements, language: Language): AroundMe {
+  const { button, panel, title, message, northNote, summary, list, recenter, search } = elements;
+  let map: MapLibreMap | null = null;
+  let markers: Markers | null = null;
+  let watchId: number | null = null;
+  let position: Coordinates | null = null;
+  let following = false;
+  let heading: number | null = null;
+  let request = 0;
+  /** `null` until the first list of a search or of a start is drawn. */
+  let shown: Nearby<PlaceSummary>[] | null = null;
+  let announced = '';
+  const cards = new Map<string, HTMLElement>();
+
+  const setButton = (state: ButtonState) => {
+    button.disabled = state === 'locating';
+    button.dataset.state = state;
+    const label = button.querySelector('[data-label]');
+    if (label) label.textContent = translate(language, BUTTON_LABELS[state]);
+  };
+
+  /** The bottom sheet covers the bottom of the map: the map centers above it. */
+  const center = (point: Coordinates, zoom?: number) => {
+    if (!map) return;
+    const covered = !panel.hidden && !window.matchMedia(SIDE_PANEL_QUERY).matches;
+    moveTo(map, point, zoom, covered ? panel.offsetHeight : 0);
+  };
+
+  const showMessage = (text: string, warning = false) => {
+    message.textContent = text;
+    message.hidden = text === '';
+    message.classList.toggle('warning', warning);
+  };
+
+  const clearList = () => {
+    request += 1;
+    shown = null;
+    announced = '';
+    cards.clear();
+    list.replaceChildren();
+    summary.textContent = '';
+  };
+
+  const openPanel = (text: string) => {
+    title.textContent = text;
+    if (!panel.hidden) return;
+    setSheetHeight(panel, 'peek', language);
+    panel.hidden = false;
+    // On a phone, the bottom sheet lies at the bottom of the map, which may be below the fold.
+    if (!window.matchMedia(SIDE_PANEL_QUERY).matches) {
+      panel.scrollIntoView({ block: 'end', behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    }
+  };
+
+  const render = (nearby: Nearby<PlaceSummary>[]) => {
+    shown = nearby;
+    const items = nearby.map((entry) => {
+      let card = cards.get(entry.place.id);
+      if (card) updateNearby(card, language, entry, heading);
+      else {
+        card = placeCard(entry.place, language, entry);
+        updateNearby(card, language, entry, heading);
+        cards.set(entry.place.id, card);
+      }
+      const item = card.parentElement ?? document.createElement('li');
+      item.replaceChildren(card);
+      return item;
+    });
+    list.replaceChildren(...items);
+
+    const [first] = nearby;
+    if (first) {
+      showMessage('');
+      // Announced only when the count or the nearest place changes, not at each step.
+      const key = `${nearby.length} ${first.place.id}`;
+      if (key !== announced) {
+        announced = key;
+        summary.textContent = interpolate(translate(language, 'around-me.found'), {
+          places: translateCount(language, 'counts.places', nearby.length),
+          name: first.place.name,
+        });
+      }
+    } else {
+      announced = '';
+      summary.textContent = '';
+      showMessage(
+        [translate(language, 'around-me.empty'), elements.coverage].filter(Boolean).join(' '),
+      );
+    }
+  };
+
+  const changed = (nearby: Nearby<PlaceSummary>[], before: Nearby<PlaceSummary>[] | null) =>
+    before === null ||
+    nearby.length !== before.length ||
+    nearby.some((entry, index) => {
+      const previous = before[index];
+      return (
+        previous?.place.id !== entry.place.id ||
+        Math.abs(previous.distance - entry.distance) >= DISTANCE_STEP_IN_METERS
+      );
+    });
+
+  const updateList = async (origin: Coordinates) => {
+    const current = (request += 1);
+    const places = await loadTiles(tilesAround(origin));
+    if (current !== request) return;
+    const nearby = nearestWithin(origin, places, RADIUS_IN_METERS, MAXIMUM_PLACES);
+    if (changed(nearby, shown)) render(nearby);
+  };
+
+  const onOrientation = (event: Event) => {
+    const value = headingOf(event);
+    if (value === null) return;
+    if (heading !== null && Math.abs(value - heading) < HEADING_STEP_IN_DEGREES) return;
+    heading = value;
+    northNote.hidden = true;
+    for (const entry of shown ?? []) {
+      const card = cards.get(entry.place.id);
+      if (card) updateNearby(card, language, entry, heading);
+    }
+  };
+
+  const stopOrientation = () => {
+    window.removeEventListener('deviceorientationabsolute', onOrientation);
+    window.removeEventListener('deviceorientation', onOrientation);
+    heading = null;
+  };
+
+  const stopWatching = () => {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    position = null;
+    following = false;
+    recenter.hidden = true;
+    markers?.setPosition(null);
+    stopOrientation();
+    setButton('idle');
+  };
+
+  const stop = () => {
+    stopWatching();
+    clearList();
+    showMessage('');
+    panel.hidden = true;
+    map?.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
+  };
+
+  const onPosition = ({ coords }: GeolocationPosition) => {
+    const next = { lat: coords.latitude, lon: coords.longitude };
+    if (!isInParis(next)) {
+      stopWatching();
+      clearList();
+      openPanel(translate(language, 'around-me.title'));
+      northNote.hidden = true;
+      showMessage(translate(language, 'around-me.outside'), true);
+      if (map) showParis(map);
+      return;
+    }
+    const first = position === null;
+    position = next;
+    if (first) {
+      following = true;
+      setButton('active');
+      openPanel(translate(language, 'around-me.title'));
+      northNote.hidden = heading !== null;
+    }
+    markers?.setPosition(next, coords.accuracy);
+    if (following) center(next, first ? CLOSE_ZOOM : undefined);
+    void updateList(next);
+  };
+
+  const showUnavailable = () => {
+    stopWatching();
+    clearList();
+    openPanel(translate(language, 'around-me.title'));
+    northNote.hidden = true;
+    showMessage(translate(language, 'around-me.unavailable'), true);
+    search.focus();
+  };
+
+  const onError = (error: GeolocationPositionError) => {
+    // A moment without a new position leaves the list as it is.
+    if (position !== null && error.code !== error.PERMISSION_DENIED) return;
+    showUnavailable();
+  };
+
+  const start = () => {
+    void askOrientationPermission().then((granted) => {
+      if (!granted || watchId === null) return;
+      window.addEventListener('deviceorientationabsolute', onOrientation);
+      window.addEventListener('deviceorientation', onOrientation);
+    });
+    clearList();
+    showMessage('');
+    setButton('locating');
+    if (!('geolocation' in navigator)) {
+      showUnavailable();
+      return;
+    }
+    watchId = navigator.geolocation.watchPosition(onPosition, onError, {
+      enableHighAccuracy: true,
+    });
+  };
+
+  setupSheet(panel, language);
+  button.addEventListener('click', () => {
+    if (button.dataset.state === 'active') stop();
+    else start();
+  });
+  recenter.addEventListener('click', () => {
+    following = true;
+    recenter.hidden = true;
+    if (position) center(position);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && watchId !== null) stop();
+  });
+  window.addEventListener('pagehide', () => {
+    if (watchId !== null) stop();
+  });
+
+  return {
+    attachMap(attached, attachedMarkers) {
+      map = attached;
+      markers = attachedMarkers;
+      map.on('dragstart', () => {
+        if (!following) return;
+        following = false;
+        recenter.hidden = false;
+      });
+    },
+    showAround(point, address) {
+      stopWatching();
+      clearList();
+      showMessage('');
+      openPanel(interpolate(translate(language, 'around-me.title-address'), { address }));
+      northNote.hidden = false;
+      center(point, CLOSE_ZOOM);
+      void updateList(point);
+    },
+  };
+}
+
+function setSheetHeight(panel: HTMLElement, height: SheetHeight, language: Language): void {
+  panel.dataset.sheet = height;
+  const handle = panel.querySelector('[data-sheet-handle]');
+  if (!handle) return;
+  handle.setAttribute('aria-expanded', String(height !== 'peek'));
+  const label = handle.querySelector('[data-label]');
+  if (label) {
+    label.textContent = translate(language, height === 'full' ? 'around-me.collapse' : 'around-me.expand');
+  }
+}
+
+/**
+ * The bottom sheet of the mobile layout: its handle goes through the three heights when pressed,
+ * and drags the sheet to the nearest of them (style-guide.md, "Around me" button and panel).
+ */
+function setupSheet(panel: HTMLElement, language: Language): void {
+  const handle = panel.querySelector('[data-sheet-handle]');
+  const scrim = document.querySelector('[data-sheet-scrim]');
+  if (!(handle instanceof HTMLElement)) return;
+  let drag: { startY: number; startHeight: number; moved: boolean } | null = null;
+
+  const next = () => {
+    const index = Math.max(0, SHEET_HEIGHTS.findIndex((height) => height === panel.dataset.sheet));
+    setSheetHeight(panel, SHEET_HEIGHTS[(index + 1) % SHEET_HEIGHTS.length] ?? 'peek', language);
+  };
+
+  handle.addEventListener('click', () => {
+    if (drag?.moved) return;
+    next();
+  });
+  scrim?.addEventListener('click', () => setSheetHeight(panel, 'peek', language));
+  handle.addEventListener('pointerdown', (event) => {
+    drag = { startY: event.clientY, startHeight: panel.getBoundingClientRect().height, moved: false };
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const offset = drag.startY - event.clientY;
+    if (Math.abs(offset) < 6 && !drag.moved) return;
+    drag.moved = true;
+    panel.dataset.dragging = '';
+    panel.style.height = `${Math.max(0, drag.startHeight + offset)}px`;
+  });
+  handle.addEventListener('pointerup', () => {
+    if (!drag?.moved) {
+      drag = null;
+      return;
+    }
+    const height = panel.getBoundingClientRect().height;
+    panel.style.height = '';
+    delete panel.dataset.dragging;
+    // The heights each state gives, measured by setting it for a moment.
+    const nearest = SHEET_HEIGHTS.map((state) => {
+      panel.dataset.sheet = state;
+      return { state, distance: Math.abs(panel.getBoundingClientRect().height - height) };
+    }).sort((a, b) => a.distance - b.distance)[0];
+    setSheetHeight(panel, nearest?.state ?? 'peek', language);
+    // The click that follows the drag must not move the sheet again.
+    setTimeout(() => (drag = null));
+  });
+}

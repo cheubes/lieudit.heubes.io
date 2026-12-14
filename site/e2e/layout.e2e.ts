@@ -40,7 +40,7 @@ test('pages load their fonts and icons from the site only, without any error', a
     if (message.type() === 'error') problems.push(message.text());
   });
 
-  await page.goto('/');
+  await page.goto('/about/');
   const families = await page.evaluate(async () => {
     await document.fonts.ready;
     return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family);

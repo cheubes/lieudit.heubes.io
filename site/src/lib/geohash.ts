@@ -54,6 +54,21 @@ export function geohashBounds(hash: string): Bounds {
   return { south: latitude.low, north: latitude.high, west: longitude.low, east: longitude.high };
 }
 
+/** The cells of `precision` that cover `area`, row by row from the south-west. */
+export function geohashesCovering(area: Bounds, precision: number): string[] {
+  const corner = geohashBounds(encodeGeohash(area.south, area.west, precision));
+  const height = corner.north - corner.south;
+  const width = corner.east - corner.west;
+  const hashes: string[] = [];
+  // Cells are walked by their centers, so that rounding never lands on a shared edge.
+  for (let lat = corner.south + height / 2; lat - height / 2 < area.north; lat += height) {
+    for (let lon = corner.west + width / 2; lon - width / 2 < area.east; lon += width) {
+      hashes.push(encodeGeohash(lat, lon, precision));
+    }
+  }
+  return hashes;
+}
+
 /** The eight cells around `hash`, of the same precision, clockwise from the north. */
 export function geohashNeighbors(hash: string): string[] {
   const { south, north, west, east } = geohashBounds(hash);

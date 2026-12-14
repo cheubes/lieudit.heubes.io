@@ -1,0 +1,367 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { COVERAGE_VARIANTS } from '../playwright.config';
+import { GEOPLATEFORME, mockGeoplateforme } from './geoplateforme';
+
+/** A position in the 5th district, a few meters from the Hôtel de la Girafe. */
+const POSITION = { latitude: 48.8462, longitude: 2.344 };
+const LYON = { latitude: 45.764, longitude: 4.8357 };
+/** In Paris, more than 500 m from any place of the fixtures. */
+const FAR_FROM_PLACES = { latitude: 48.83, longitude: 2.25 };
+
+interface MapHandle {
+  getCenter(): { lng: number; lat: number };
+  getZoom(): number;
+  loaded(): boolean;
+  jumpTo(options: { center: [number, number]; zoom: number }): void;
+  once(event: string, listener: () => void): void;
+  project(point: [number, number]): { x: number; y: number };
+  queryRenderedFeatures(options: { layers: string[] }): { properties: Record<string, unknown> }[];
+}
+
+type WithMap = HTMLElement & { maplibre: MapHandle };
+
+const mapOf = (page: Page) => page.locator('[data-map][data-ready]');
+
+async function openHome(page: Page, path = '/'): Promise<Locator> {
+  await page.goto(path);
+  const map = mapOf(page);
+  await expect(map).toBeAttached();
+  return map;
+}
+
+/** The IDs of the features of `layers` drawn on the map, once it has stopped moving. */
+function renderedIds(map: Locator, layers: string[]): Promise<string[]> {
+  return map.evaluate(
+    (element: WithMap, names) =>
+      new Promise<string[]>((resolve) => {
+        const { maplibre } = element;
+        const read = () =>
+          resolve(
+            maplibre
+              .queryRenderedFeatures({ layers: names })
+              .map((feature) => `${String(feature.properties.id)}:${String(feature.properties.count ?? '')}`)
+              .sort(),
+          );
+        if (maplibre.loaded()) read();
+        else maplibre.once('idle', read);
+      }),
+    layers,
+  );
+}
+
+const centerOf = (map: Locator) =>
+  map.evaluate((element: WithMap) => {
+    const { lat, lng } = element.maplibre.getCenter();
+    return { lat, lon: lng, zoom: element.maplibre.getZoom() };
+  });
+
+const aroundMeList = (page: Page) => page.locator('[data-panel-list] > li');
+
+test.describe('home page map', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockGeoplateforme(page);
+  });
+
+  test('AC-SITE-07: shows district markers with their counts, then the places of the visible tiles', async ({
+    page,
+  }) => {
+    const tiles: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/data/tiles/')) tiles.push(new URL(request.url()).pathname);
+    });
+    const map = await openHome(page);
+
+    expect(await renderedIds(map, ['district-circles'])).toEqual(['paris-04:1', 'paris-05:3']);
+    expect(await renderedIds(map, ['places'])).toEqual([]);
+    expect(tiles).toEqual([]);
+
+    await map.evaluate((element: WithMap) =>
+      element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+    );
+    await expect.poll(() => renderedIds(map, ['places'])).toEqual([
+      'mh-pa99000001:',
+      'plaque-9001:',
+      'street-90001:',
+    ]);
+    expect(await renderedIds(map, ['district-circles'])).toEqual([]);
+    expect(tiles).toContain('/data/tiles/u09tvk.json');
+    expect(tiles).not.toContain('/data/tiles/u09tvt.json');
+  });
+
+  test('a place marker opens its card, which Escape closes', async ({ page }) => {
+    const map = await openHome(page);
+    await map.evaluate((element: WithMap) =>
+      element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+    );
+    await expect.poll(() => renderedIds(map, ['places'])).toHaveLength(3);
+
+    const point = await map.evaluate((element: WithMap) =>
+      element.maplibre.project([2.34412, 48.84621]),
+    );
+    const box = await map.boundingBox();
+    await page.mouse.click((box?.x ?? 0) + point.x, (box?.y ?? 0) + point.y);
+    const popup = page.locator('.place-popup');
+    await expect(popup.getByRole('link', { name: 'Hôtel de la Girafe' })).toHaveAttribute(
+      'href',
+      '/places/hotel-de-la-girafe-pa99000001/',
+    );
+    await expect(popup).toContainText('Un marchand de plumes');
+
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+  });
+
+  test('a click on a district marker zooms to the district, and #district starts on it', async ({
+    page,
+  }) => {
+    const map = await openHome(page);
+    const point = await map.evaluate((element: WithMap) =>
+      element.maplibre.project([2.351, 48.844]),
+    );
+    const box = await map.boundingBox();
+    await page.mouse.click((box?.x ?? 0) + point.x, (box?.y ?? 0) + point.y);
+    await expect.poll(async () => (await centerOf(map)).zoom).toBeGreaterThanOrEqual(15);
+
+    const started = await openHome(page, '/en/#district=paris-05');
+    const { lat, lon, zoom } = await centerOf(started);
+    expect(lat).toBeCloseTo(48.844, 3);
+    expect(lon).toBeCloseTo(2.351, 3);
+    expect(zoom).toBe(15);
+  });
+
+  test('when the map style is unreachable, a message leads to the list of districts', async ({
+    page,
+  }) => {
+    await page.unrouteAll();
+    await mockGeoplateforme(page, { failStyle: true });
+    await page.goto('/');
+
+    await expect(page.getByText("La carte ne peut pas s'afficher.")).toBeVisible();
+    await page.getByRole('link', { name: 'Aller à la liste des arrondissements' }).click();
+    await expect(page).toHaveURL(/#districts$/);
+  });
+});
+
+test.describe('around me, with a position in Paris', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  test('AC-SITE-08: lists the nearest places within 500 m, with distance and direction, and centers the map', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    const map = await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+    const items = aroundMeList(page);
+    await expect(items.getByRole('heading')).toHaveText([
+      'Hôtel de la Girafe',
+      'Zélie Martin',
+      'Rue Imaginaire',
+    ]);
+    await expect(items.locator('[data-card-distance]')).toHaveText(['10 m', '80 m', '90 m']);
+    await expect(items.locator('[data-card-direction]')).toHaveText(['est', 'nord-est', 'est']);
+    await expect(page.getByText('Les flèches sont orientées par rapport au nord.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Arrêter' })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const { lat, lon } = await centerOf(map);
+        return Math.abs(lat - POSITION.latitude) + Math.abs(lon - POSITION.longitude);
+      })
+      .toBeLessThan(0.0001);
+
+    await page.getByRole('button', { name: 'Arrêter' }).click();
+    await expect(page.locator('[data-panel]')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeVisible();
+  });
+
+  test('AC-SITE-16: the position is neither stored, nor in the URL, nor in any request', async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`));
+    await mockGeoplateforme(page);
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(aroundMeList(page)).toHaveCount(3);
+
+    const traces = ['48.846', '2.344', '48,846', '2,344'];
+    const stored = await page.evaluate(async () => {
+      const cached: string[] = [];
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        cached.push(name, ...(await cache.keys()).map((request) => request.url));
+      }
+      const databases = (await indexedDB.databases()).map((database) => database.name ?? '');
+      return [
+        JSON.stringify({ ...localStorage }),
+        JSON.stringify({ ...sessionStorage }),
+        document.cookie,
+        window.location.href,
+        ...databases,
+        ...cached,
+      ].join('\n');
+    });
+    for (const trace of traces) {
+      expect(stored).not.toContain(trace);
+      expect(requests.filter((request) => request.includes(trace))).toEqual([]);
+    }
+  });
+});
+
+test.describe('around me, without a position in Paris', () => {
+  test('AC-SITE-09: a refused position gives a message and moves the focus to the address search', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.push(error.message));
+    await mockGeoplateforme(page);
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+    await expect(
+      page.getByText("Votre position n'est pas disponible. Cherchez une adresse à la place."),
+    ).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Chercher une adresse' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeEnabled();
+    expect(errors).toEqual([]);
+  });
+
+  test.describe('outside Paris', () => {
+    test.use({ geolocation: LYON, permissions: ['geolocation'] });
+
+    test('AC-SITE-10: a position outside Paris gives a message, and the map shows Paris', async ({
+      page,
+    }) => {
+      await mockGeoplateforme(page);
+      const map = await openHome(page);
+      await map.evaluate((element: WithMap) =>
+        element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+      );
+
+      await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+      await expect(page.getByText("Lieu-dit ne couvre que Paris pour l'instant.")).toBeVisible();
+      await expect.poll(async () => (await centerOf(map)).zoom).toBeLessThan(13);
+      const { lat, lon } = await centerOf(map);
+      expect(lat).toBeGreaterThan(48.8);
+      expect(lat).toBeLessThan(48.91);
+      expect(lon).toBeGreaterThan(2.22);
+      expect(lon).toBeLessThan(2.47);
+    });
+  });
+});
+
+test('AC-SITE-13: picking an address centers the map on it and lists the nearest places', async ({
+  page,
+}) => {
+  const searches = await mockGeoplateforme(page);
+  const map = await openHome(page);
+  const field = page.getByRole('combobox', { name: 'Chercher une adresse' });
+
+  await field.fill('3 rue Imag');
+  const options = page.getByRole('option');
+  await expect(options).toHaveText(['3 Rue Imaginaire 75005 Paris', 'Fontaine Inventée']);
+  await field.press('ArrowDown');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await field.press('Enter');
+
+  await expect(field).toHaveValue('3 Rue Imaginaire 75005 Paris');
+  await expect(page.getByRole('heading', { name: 'Autour de 3 Rue Imaginaire 75005 Paris' })).toBeVisible();
+  const items = aroundMeList(page);
+  await expect(items.getByRole('heading')).toHaveText([
+    'Hôtel de la Girafe',
+    'Zélie Martin',
+    'Rue Imaginaire',
+  ]);
+  await expect(items.locator('[data-card-distance]')).toHaveText(['10 m', '70 m', '80 m']);
+  await expect
+    .poll(async () => {
+      const { lat, lon } = await centerOf(map);
+      return Math.abs(lat - 48.8462) + Math.abs(lon - 2.3442);
+    })
+    .toBeLessThan(0.0001);
+
+  const url = new URL(searches.at(-1)?.url() ?? '');
+  expect(`${url.origin}${url.pathname}`).toBe(`${GEOPLATEFORME}/geocodage/search`);
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    autocomplete: '1',
+    index: 'address,poi',
+    citycode: '75056',
+    limit: '5',
+    q: '3 rue Imag',
+  });
+});
+
+test.describe('hosts', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  test('AC-SITE-15: the home page reaches only its own origin and the Géoplateforme', async ({
+    page,
+    baseURL,
+  }) => {
+    const hosts = new Set<string>();
+    page.on('request', (request) => hosts.add(new URL(request.url()).origin));
+    await mockGeoplateforme(page);
+    const map = await openHome(page);
+
+    await map.evaluate((element: WithMap) =>
+      element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+    );
+    await expect.poll(() => renderedIds(map, ['places'])).toHaveLength(3);
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(aroundMeList(page)).toHaveCount(3);
+    await page.getByRole('combobox', { name: 'Chercher une adresse' }).fill('3 rue Imag');
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await page.goto('/places/hotel-de-la-girafe-pa99000001/');
+
+    expect([...hosts].sort()).toEqual([baseURL, GEOPLATEFORME].sort());
+  });
+});
+
+test.describe('coverage', () => {
+  test.use({ geolocation: FAR_FROM_PLACES, permissions: ['geolocation'] });
+
+  test('AC-SITE-29: with places in one district, the home page and "Around me" name it', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    await page.goto(`${COVERAGE_VARIANTS['one-district']}/`);
+
+    await expect(page.getByText("Arrondissements couverts pour l'instant : 5e.")).toBeVisible();
+    const districts = page.locator('#districts li');
+    await expect(districts).toHaveCount(20);
+    await expect(districts.filter({ hasText: 'Bientôt' })).toHaveCount(19);
+    await expect(
+      districts.filter({ has: page.getByRole('link', { name: '5e arrondissement', exact: true }) }),
+    ).toContainText('3 lieux');
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(page.locator('[data-panel-message]')).toHaveText(
+      "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer. Arrondissements couverts pour l'instant : 5e.",
+    );
+
+    await page.goto(`${COVERAGE_VARIANTS['one-district']}/en/`);
+    await expect(page.getByText('Districts covered so far: 5th.')).toBeVisible();
+    await expect(page.locator('#districts li').filter({ hasText: 'Coming soon' })).toHaveCount(19);
+  });
+
+  test('AC-SITE-29: with places in the 20 districts, no coverage text appears', async ({ page }) => {
+    await mockGeoplateforme(page);
+    await page.goto(`${COVERAGE_VARIANTS['all-districts']}/`);
+
+    await expect(page.locator('#districts li')).toHaveCount(20);
+    await expect(page.getByText('Bientôt')).toHaveCount(0);
+    await expect(page.getByText('Arrondissements couverts')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(page.locator('[data-panel-message]')).toHaveText(
+      'Aucun lieu à moins de 500 m. Déplacez la carte pour explorer.',
+    );
+  });
+});

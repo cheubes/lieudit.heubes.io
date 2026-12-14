@@ -12,7 +12,50 @@
   },
   "home": {
     "title": "Les histoires cachées de Paris",
-    "introduction": "Les histoires cachées des lieux de Paris, racontées à partir des sources publiques."
+    "introduction": "Les histoires cachées des lieux de Paris, racontées à partir des sources publiques.",
+    "districts-title": "Les arrondissements",
+    "coming-soon": "Bientôt"
+  },
+  "around-me": {
+    "start": "Autour de moi",
+    "locating": "Localisation …",
+    "stop": "Arrêter",
+    "recenter": "Recentrer",
+    "title": "Autour de moi",
+    "title-address": "Autour de {address}",
+    "found": "{places} à moins de 500 m. Le plus proche : {name}.",
+    "empty": "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer.",
+    "unavailable": "Votre position n'est pas disponible. Cherchez une adresse à la place.",
+    "outside": "Lieu-dit ne couvre que Paris pour l'instant.",
+    "north": "Les flèches sont orientées par rapport au nord.",
+    "expand": "Agrandir la liste",
+    "collapse": "Réduire la liste"
+  },
+  "directions": {
+    "n": "nord",
+    "ne": "nord-est",
+    "e": "est",
+    "se": "sud-est",
+    "s": "sud",
+    "sw": "sud-ouest",
+    "w": "ouest",
+    "nw": "nord-ouest"
+  },
+  "search": {
+    "label": "Chercher une adresse",
+    "placeholder": "Une adresse à Paris",
+    "suggestions": "Adresses proposées",
+    "no-results": "Aucune adresse trouvée à Paris."
+  },
+  "map": {
+    "label": "Carte de Paris",
+    "description": "Les lieux de la carte sont aussi dans la liste \"Autour de moi\" et dans la liste des arrondissements, sous la carte.",
+    "failure": "La carte ne peut pas s'afficher. La liste des arrondissements reste disponible.",
+    "failure-link": "Aller à la liste des arrondissements",
+    "attribution": "Fond de carte : IGN, Géoplateforme",
+    "zoom-in": "Zoom avant",
+    "zoom-out": "Zoom arrière",
+    "close": "Fermer"
   },
   "footer": {
     "label": "Informations sur le site",

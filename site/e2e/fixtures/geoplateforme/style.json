@@ -1,0 +1,29 @@
+{
+  "version": 8,
+  "name": "Synthetic Plan IGN",
+  "glyphs": "https://data.geopf.fr/annexes/ressources/vectorTiles/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "plan_ign": {
+      "type": "vector",
+      "tiles": ["https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf"],
+      "maxzoom": 18
+    }
+  },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#FFFFFF" } },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "plan_ign",
+      "source-layer": "hydro_surf",
+      "paint": { "fill-color": "#CFCFCF" }
+    },
+    {
+      "id": "street-names",
+      "type": "symbol",
+      "source": "plan_ign",
+      "source-layer": "toponyme_routier_odonyme_lin",
+      "layout": { "text-field": ["get", "texte"], "text-font": ["Source Sans Pro Regular"] }
+    }
+  ]
+}

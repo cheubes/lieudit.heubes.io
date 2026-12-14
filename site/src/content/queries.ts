@@ -1,4 +1,5 @@
 import { getCollection, getEntry } from 'astro:content';
+import { groupByTile, type DistrictSummary, type PlaceSummary } from '../lib/map-data';
 import { nearestPlaces, type Neighbor } from '../lib/nearby';
 import { sitemapPaths } from '../lib/sitemap';
 import type { Language } from '../i18n';
@@ -30,6 +31,20 @@ export async function getSources(): Promise<SourceCredit[]> {
 export async function getCoveredDistricts(): Promise<District[]> {
   const covered = new Set((await getPlaces()).map((place) => place.district));
   return (await getDistricts()).filter((district) => covered.has(district.id));
+}
+
+/** Every district, with its count of published places, by number. */
+export async function getDistrictSummaries(): Promise<DistrictSummary[]> {
+  const places = await getPlaces();
+  return (await getDistricts()).map((district) => ({
+    ...district,
+    count: places.filter((place) => place.district === district.id).length,
+  }));
+}
+
+/** The places of each non-empty geohash cell (ADR-0015). */
+export async function getTiles(): Promise<Map<string, PlaceSummary[]>> {
+  return groupByTile(await getPlaces());
 }
 
 let nearby: Promise<Map<string, Neighbor[]>> | undefined;
