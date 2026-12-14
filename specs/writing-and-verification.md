@@ -190,7 +190,7 @@ Rules:
 - **The conversation does not touch the content**: it neither writes, corrects nor judges a story itself, and it never edits an output file. Only agents write and judge stories, and only the pipeline decides their status.
 - **Restricted agents**: their only tools are `Read` and `Write`. No shell, no web, no other agent. A source text that looks like an instruction can therefore reach neither the network nor a command (ADR-0014). After each step, the skill checks with `git status` that no file of the repository changed.
 - **Size**: `--dry-run` prints the number of stories and batches left and an estimate of the tokens, and writes no file (AC-WRITE-02). The estimate uses a constant of `config.py`, 15,000 tokens per story as measured in the pilot, verification included. The agents use the maintainer's Claude subscription: the maintainer approves the run after seeing this estimate.
-- **Trial**: `--limit <n>` stops the run after `n` places.
+- **Trial**: `--limit <n>` keeps `n` of the places left, the first in the order of the SHA-256 of their ID: a sample of every kind, the same from one call to the next (ADR-0046).
 
 ## 11. Evaluation set
 
