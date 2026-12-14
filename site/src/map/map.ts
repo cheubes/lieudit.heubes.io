@@ -7,6 +7,7 @@ import {
   NavigationControl,
   setWorkerUrl,
   type LayerSpecification,
+  type MapOptions,
   type StyleSpecification,
 } from 'maplibre-gl';
 import { translate, type Language } from '../i18n';
@@ -90,23 +91,18 @@ export function showParis(map: MapLibreMap): void {
 }
 
 /**
- * The map of the home page, resolved once its style is loaded, without waiting for its tiles: a
- * tile that never answers must not hold back the markers. Rejected when the style cannot be
- * reached or when the browser cannot draw the map.
+ * A map with the controls of the site, resolved once its style is loaded, without waiting for its
+ * tiles: a tile that never answers must not hold back the markers. Rejected when the browser
+ * cannot draw the map.
  */
-export async function createMap(
+export function newMap(
   container: HTMLElement,
   language: Language,
-  start?: Coordinates,
+  options: Pick<MapOptions, 'style' | 'bounds' | 'center' | 'zoom' | 'maxZoom'>,
 ): Promise<MapLibreMap> {
-  const response = await fetch(STYLE_URL);
-  if (!response.ok) throw new Error(`Map style: HTTP ${response.status}`);
-  const style = overrideColors((await response.json()) as StyleSpecification);
-
   const map = new MapLibreMap({
     container,
-    style,
-    ...(start ? { center: [start.lon, start.lat], zoom: PLACES_MIN_ZOOM } : { bounds: PARIS_VIEW }),
+    ...options,
     attributionControl: false,
     dragRotate: false,
     pitchWithRotate: false,
@@ -125,7 +121,7 @@ export async function createMap(
   );
   map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
 
-  if (map.isStyleLoaded()) return map;
+  if (map.isStyleLoaded()) return Promise.resolve(map);
   return new Promise((resolve, reject) => {
     const failBeforeLoad = (event: ErrorEvent) => {
       map.remove();
@@ -137,6 +133,26 @@ export async function createMap(
       resolve(map);
     });
   });
+}
+
+/**
+ * The map of the home page, started on `start` at `zoom`, or on all of Paris. Rejected when the
+ * style cannot be reached or when the browser cannot draw the map.
+ */
+export async function createMap(
+  container: HTMLElement,
+  language: Language,
+  start?: Coordinates,
+  zoom = PLACES_MIN_ZOOM,
+): Promise<MapLibreMap> {
+  const response = await fetch(STYLE_URL);
+  if (!response.ok) throw new Error(`Map style: HTTP ${response.status}`);
+  const style = overrideColors((await response.json()) as StyleSpecification);
+  return newMap(
+    container,
+    language,
+    start ? { style, center: [start.lon, start.lat], zoom } : { style, bounds: PARIS_VIEW },
+  );
 }
 
 /**

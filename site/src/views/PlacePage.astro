@@ -11,6 +11,7 @@ import { getMeta } from '../content/queries';
 import { formatDate, interpolate, localizePath, translate, type Language } from '../i18n';
 import { EXTERNAL_LINK_NOTE_ID } from '../lib/external-links';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import type { HistoricalLayerId } from '../map/history';
 
 interface Props {
   language: Language;
@@ -20,6 +21,7 @@ interface Props {
 }
 
 const ISSUE_FORM_URL = 'https://github.com/cheubes/lieudit.heubes.io/issues/new';
+const HISTORICAL_LAYERS: HistoricalLayerId[] = ['today', 'aerial-1950', 'etat-major'];
 
 const { language, place, district, nearby } = Astro.props;
 const { updated_at: updatedAt } = await getMeta();
@@ -28,6 +30,8 @@ const districtName = language === 'fr' ? district.name_fr : district.name_en;
 const path = `/places/${place.slug}/`;
 const site = Astro.site ?? new URL('https://lieudit.heubes.io');
 const pageUrl = new URL(localizePath(language, path), site).href;
+
+const homeMapPath = `${localizePath(language, '/')}#place=${place.lat},${place.lon}`;
 
 const reportUrl = new URL(ISSUE_FORM_URL);
 reportUrl.searchParams.set('template', 'story-error.yml');
@@ -83,6 +87,37 @@ const structuredData = {
     }
     <AiNote language={language} />
 
+    <section
+      aria-labelledby="history"
+      data-history
+      data-lat={place.lat}
+      data-lon={place.lon}
+      data-kind={place.kind}
+    >
+      <h2 id="history">{translate(language, 'history.title')}</h2>
+      <div class="map-area">
+        <div class="map" data-map role="region" aria-label={translate(language, 'history.label')}>
+        </div>
+        <p class="map-message no-script">
+          {translate(language, 'history.no-script')}{' '}
+          <a href={homeMapPath}>{translate(language, 'history.no-script-link')}</a>
+        </p>
+        <p class="map-message" data-map-failure hidden>{translate(language, 'history.failure')}</p>
+      </div>
+      <fieldset class="layers" data-layers hidden>
+        <legend class="visually-hidden">{translate(language, 'history.layers')}</legend>
+        {
+          HISTORICAL_LAYERS.map((layer) => (
+            <label>
+              <input type="radio" name="historical-layer" value={layer} checked={layer === 'today'} />
+              <span>{translate(language, `history.${layer}.name`)}</span>
+              <span class="dates">{translate(language, `history.${layer}.dates`)}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+    </section>
+
     {
       nearby.length > 0 && (
         <section aria-labelledby="nearby">
@@ -115,6 +150,26 @@ const structuredData = {
     </footer>
   </article>
 </BaseLayout>
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-history]');
+  if (section) {
+    // The map script is loaded only when the map comes into view (technical-specifications.md).
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        import('../map/history')
+          .then(({ showPlaceMap }) => showPlaceMap(section))
+          .catch(() => {
+            section.querySelector('[data-map-failure]')?.removeAttribute('hidden');
+          });
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(section);
+  }
+</script>
 
 <style>
   .page {
@@ -170,6 +225,105 @@ const structuredData = {
     display: grid;
     gap: var(--space-2);
     margin-top: var(--space-4);
+  }
+
+  .map-area {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-sunken);
+  }
+
+  .map {
+    position: absolute;
+    inset: 0;
+  }
+
+  .map-message {
+    position: absolute;
+    inset: var(--space-4) var(--space-4) auto;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .map-message[hidden],
+  .layers[hidden] {
+    display: none;
+  }
+
+  /* Rather than <noscript>, which browsers driven by Playwright do not render without JavaScript. */
+  .no-script {
+    display: none;
+  }
+
+  @media (scripting: none) {
+    .no-script {
+      display: block;
+    }
+  }
+
+  .layers {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .layers label {
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-heading);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .layers label + label {
+    border-left: 1px solid var(--color-border);
+  }
+
+  .layers label:first-of-type {
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+  }
+
+  .layers label:last-of-type {
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  }
+
+  .layers label:has(:checked) {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .layers label:has(:focus-visible) {
+    z-index: 1;
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .layers input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .dates {
+    font-size: var(--font-size-xs);
+  }
+
+  @media (min-width: 1024px) {
+    .map-area {
+      aspect-ratio: 3 / 2;
+    }
   }
 
   .report {
