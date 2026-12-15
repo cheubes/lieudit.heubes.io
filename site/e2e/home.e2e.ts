@@ -232,6 +232,29 @@ test.describe('around me, when the tiles around the position cannot be fetched',
   });
 });
 
+test.describe('around me, on a phone', () => {
+  const SCREEN = { width: 390, height: 844 };
+  test.use({ viewport: SCREEN, geolocation: POSITION, permissions: ['geolocation'] });
+
+  test('the map fills the screen, the sheet shows the first card, and its close button stops', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+    await expect(aroundMeList(page).first()).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.locator('[data-map]').evaluate((map) => map.getBoundingClientRect().height),
+    ).toBe(SCREEN.height);
+
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    await expect(page.locator('[data-panel]')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeFocused();
+  });
+});
+
 test.describe('around me, while the position is awaited', () => {
   /** Playwright's emulation always answers: a stub stands for a position that never comes. */
   async function stubGeolocation(page: Page, answer: 'never' | 'timeout'): Promise<void> {

@@ -35,6 +35,8 @@ export interface AroundMeElements {
   summary: HTMLElement;
   list: HTMLOListElement;
   recenter: HTMLButtonElement;
+  /** Stops "Around me" and closes the panel, as the button does. */
+  close: HTMLButtonElement;
   search: HTMLInputElement;
   /** The line that names the districts covered, while some are not. */
   coverage: string | null;
@@ -310,6 +312,11 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   button.addEventListener('click', () => {
     if (button.dataset.state === 'idle') start();
     else stop();
+  });
+  elements.close.addEventListener('click', () => {
+    stop();
+    // The panel and the focus with it are gone.
+    button.focus();
   });
   recenter.addEventListener('click', () => {
     following = true;

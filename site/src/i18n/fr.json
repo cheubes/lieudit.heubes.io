@@ -32,7 +32,8 @@
     "outside": "Lieu-dit ne couvre que Paris pour l'instant.",
     "north": "Les flèches sont orientées par rapport au nord.",
     "expand": "Agrandir la liste",
-    "collapse": "Réduire la liste"
+    "collapse": "Réduire la liste",
+    "close": "Fermer"
   },
   "directions": {
     "n": "nord",

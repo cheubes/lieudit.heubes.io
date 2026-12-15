@@ -32,7 +32,8 @@
     "outside": "Lieu-dit only covers Paris for now.",
     "north": "Arrows are relative to north.",
     "expand": "Expand the list",
-    "collapse": "Collapse the list"
+    "collapse": "Collapse the list",
+    "close": "Close"
   },
   "directions": {
     "n": "north",
