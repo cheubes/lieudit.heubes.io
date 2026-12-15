@@ -214,6 +214,24 @@ test.describe('around me, with more places within 500 m than the list shows', ()
   });
 });
 
+test.describe('around me, when the tiles around the position cannot be fetched', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  test('the panel says that the places could not be loaded, not that there are none', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    await page.route('**/data/tiles/*.json', (route) => route.abort('internetdisconnected'));
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+    await expect(page.getByText("Les lieux de cette zone n'ont pas pu être chargés.")).toBeVisible();
+    await expect(page.getByText('Aucun lieu à moins de 500 m', { exact: false })).toHaveCount(0);
+    await expect(aroundMeList(page)).toHaveCount(0);
+  });
+});
+
 test.describe('around me, while the position is awaited', () => {
   /** Playwright's emulation always answers: a stub stands for a position that never comes. */
   async function stubGeolocation(page: Page, answer: 'never' | 'timeout'): Promise<void> {

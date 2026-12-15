@@ -38,7 +38,7 @@ Behavior of FS-SITE-3 and "Around me" in `technical-specifications.md`.
 | Active, nothing within 500 m | "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer." / "No place within 500 m. Move the map to explore." While some districts are not covered, followed by the line that names those covered |
 | Refused or unavailable | "Votre position n'est pas disponible. Cherchez une adresse à la place." / "Your position is not available. Search for an address instead." Focus moves to the search field (AC-SITE-09) |
 | Outside Paris | "Lieu-dit ne couvre que Paris pour l'instant." / "Lieu-dit only covers Paris for now." Map on Paris (AC-SITE-10) |
-| Offline | The list uses the tiles already loaded, with the offline notice (AC-SITE-17) |
+| Offline | The list uses the tiles already loaded, with the offline notice (AC-SITE-17). When no place is found and a tile around the position could not be loaded: "Les lieux de cette zone n'ont pas pu être chargés." / "The places of this area could not be loaded.", instead of the message of an empty area |
 
 ## Address search
 
