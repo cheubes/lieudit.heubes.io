@@ -46,6 +46,22 @@ test.describe('place page map', () => {
     await mockGeoplateforme(page);
   });
 
+  test('the zoom buttons are 44 px and take the focus outline of the site', async ({ page }) => {
+    await openPlaceMap(page);
+    const zoomIn = page.getByRole('button', { name: 'Zoom avant' });
+
+    // Back from the next button, so that the focus comes from the keyboard.
+    await zoomIn.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(zoomIn).toBeFocused();
+    expect(await zoomIn.boundingBox()).toMatchObject({ width: 44, height: 44 });
+    await expect(zoomIn).toHaveCSS('outline-style', 'solid');
+    await expect(zoomIn).toHaveCSS('outline-width', '3px');
+    await expect(zoomIn).toHaveCSS('box-shadow', 'none');
+  });
+
   test('AC-SITE-14: the control switches between the layers, shows their names and dates, and works with the keyboard', async ({
     page,
   }) => {
