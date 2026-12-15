@@ -91,6 +91,25 @@ test('AC-SITE-17: offline, a visited place page reloads, the home page loads and
   await expect(offlineNotice(page)).toBeVisible();
 });
 
+test('AC-SITE-17: offline, the place page a reader landed on first reloads with its styles', async ({
+  page,
+  context,
+}) => {
+  await mockGeoplateforme(page);
+  await openControlled(page, PLACE_PAGE);
+  const styles = await page.evaluate(() => document.styleSheets.length);
+  await expect
+    .poll(() => page.evaluate((path) => caches.match(path).then(Boolean), PLACE_PAGE))
+    .toBe(true);
+
+  await context.setOffline(true);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hôtel de la Girafe');
+  await expect(offlineNotice(page)).toBeVisible();
+  expect(await page.evaluate(() => document.styleSheets.length)).toBe(styles);
+});
+
 test('offline, a page never opened gives the offline page of its language', async ({
   page,
   context,
