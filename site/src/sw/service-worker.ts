@@ -22,6 +22,8 @@ const CACHES = {
 const GEOPLATEFORME = 'https://data.geopf.fr';
 const MAP_CACHE_MAX_ENTRIES = 2000;
 const NETWORK_TIMEOUT_MS = 3000;
+/** The hashed CSS and JS that a page loads from its HTML. */
+const PAGE_ASSET = /\/_astro\/[\w.-]+\.(?:css|js|mjs)/g;
 /** Set on the root element of a page served from the cache, for the offline notice. */
 const FROM_CACHE_ATTRIBUTE = 'data-from-cache';
 /** Entries are keyed by URL only: a `Vary: Origin` must not hide them from module scripts and fonts. */
@@ -46,9 +48,38 @@ self.addEventListener('activate', (event) => {
       }
       // The first visit is cached too, without waiting for a reload.
       await self.clients.claim();
+      const windows = await self.clients.matchAll({ type: 'window' });
+      await Promise.all(windows.map((client) => storeOpenPage(new URL(client.url))));
     })(),
   );
 });
+
+/**
+ * Stores a page opened before the worker existed, with the hashed files its HTML loads: the
+ * reader may land on any page, and only the shell pages are precached.
+ */
+async function storeOpenPage(url: URL): Promise<void> {
+  if (url.origin !== self.location.origin) return;
+  const key = pageKey(url);
+  if (await caches.match(key, MATCH)) return;
+  try {
+    // The copy the browser already holds, if any: what the reader sees, without a new download.
+    const response = await fetch(key, { cache: 'force-cache' });
+    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) return;
+    const html = await response.clone().text();
+    await store(CACHES.pages, key, response);
+    const assets = new Set(html.match(PAGE_ASSET));
+    await Promise.all(
+      [...assets].map(async (path) => {
+        if (await caches.match(path, MATCH)) return;
+        const asset = await fetch(path, { cache: 'force-cache' });
+        if (asset.ok) await store(CACHES.assets, path, asset);
+      }),
+    );
+  } catch {
+    // Offline at activation: the page is stored at its next online visit.
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
