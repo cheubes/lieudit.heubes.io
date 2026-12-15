@@ -6,6 +6,6 @@
 | [Plaques commémoratives](https://opendata.paris.fr/explore/dataset/plaques_commemoratives/) | Ville de Paris | ODbL 1.0 | 2026-12-11 |
 | [Dénominations des voies actuelles](https://opendata.paris.fr/explore/dataset/denominations-emprises-voies-actuelles/) | Ville de Paris | ODbL 1.0 | 2026-12-11 |
 | [Dénominations caduques des voies](https://opendata.paris.fr/explore/dataset/denominations-des-voies-caduques/) | Ville de Paris | ODbL 1.0 | 2026-12-11 |
-| [Wikidata](https://www.wikidata.org/) | Wikimedia | CC0 1.0 | 2026-12-11 |
+| [Wikidata](https://www.wikidata.org/) | Wikimedia | CC0 1.0 | 2026-12-15 |
 
 The names and the centers of the districts come from [Arrondissements de Paris](https://opendata.paris.fr/explore/dataset/arrondissements/), Ville de Paris, ODbL 1.0.
