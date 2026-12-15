@@ -106,7 +106,13 @@ const coverage =
         <span class="visually-hidden" data-label>{translate(language, 'around-me.expand')}</span>
       </button>
       <div class="panel-body" id="panel-body">
-        <h2 id="panel-title" data-panel-title>{translate(language, 'around-me.title')}</h2>
+        <div class="panel-header">
+          <h2 id="panel-title" data-panel-title>{translate(language, 'around-me.title')}</h2>
+          <button type="button" class="close" data-panel-close>
+            <Icon name="x" />
+            <span class="visually-hidden">{translate(language, 'around-me.close')}</span>
+          </button>
+        </div>
         <p class="message" role="status" data-panel-message hidden></p>
         <p class="north-note" data-north-note hidden>{translate(language, 'around-me.north')}</p>
         <p class="summary" aria-live="polite" data-panel-summary></p>
@@ -182,6 +188,7 @@ const coverage =
       summary: element('[data-panel-summary]', HTMLElement),
       list: element('[data-panel-list]', HTMLOListElement),
       recenter: element('[data-recenter]', HTMLButtonElement),
+      close: element('[data-panel-close]', HTMLButtonElement),
       search,
       coverage: home.dataset.coverage ?? null,
     },
@@ -428,17 +435,24 @@ const coverage =
     transition: height var(--duration-base) var(--ease-out);
   }
 
-  .panel[data-sheet='peek'] {
-    --sheet-height: 15rem;
+  /* While the panel is open, the map fills the screen, so that the sheet has room over it. */
+  .home:has(.panel:not([hidden])) .map-area {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
-  /* In viewport units, under the 60dvh of the map: a percentage would grow the map instead. */
+  /* The title, the summary and the first card. */
+  .panel[data-sheet='peek'] {
+    --sheet-height: min(30rem, 70dvh);
+  }
+
+  /* In viewport units, like the map: a percentage would grow the map instead. */
   .panel[data-sheet='half'] {
-    --sheet-height: 45dvh;
+    --sheet-height: 80dvh;
   }
 
   .panel[data-sheet='full'] {
-    --sheet-height: calc(60dvh - var(--space-7));
+    --sheet-height: calc(100dvh - var(--space-7));
   }
 
   .panel[data-dragging] {
@@ -474,8 +488,30 @@ const coverage =
     overflow-y: auto;
   }
 
+  .panel-header {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+  }
+
   .panel h2 {
     font-size: var(--font-size-lg);
+  }
+
+  .close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    margin-right: calc(-1 * var(--space-3));
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
   }
 
   .message.warning {
@@ -566,7 +602,8 @@ const coverage =
       min-height: 36rem;
     }
 
-    .map-area {
+    .map-area,
+    .home:has(.panel:not([hidden])) .map-area {
       min-height: 0;
     }
 

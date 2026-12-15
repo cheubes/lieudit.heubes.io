@@ -40,6 +40,8 @@ Behavior of FS-SITE-3 and "Around me" in `technical-specifications.md`.
 | Outside Paris | "Lieu-dit ne couvre que Paris pour l'instant." / "Lieu-dit only covers Paris for now." Map on Paris (AC-SITE-10) |
 | Offline | The list uses the tiles already loaded, with the offline notice (AC-SITE-17). When no place is found and a tile around the position could not be loaded: "Les lieux de cette zone n'ont pas pu être chargés." / "The places of this area could not be loaded.", instead of the message of an empty area |
 
+The close button of the panel stops "Around me", as the button does, or closes the list of an address, and moves the focus to the "Around me" button.
+
 ## Address search
 
 As in "Address search" (`technical-specifications.md`). Choosing a suggestion fills the same panel as "Around me", titled "Autour de {address}" / "Around {address}", without following any position.
@@ -51,5 +53,5 @@ As in "Address search" (`technical-specifications.md`). Choosing a suggestion fi
 
 ## Responsive
 
-- Mobile: introduction, buttons, map, bottom sheet over the map, district list below.
+- Mobile: introduction, buttons, map, bottom sheet over the map, district list below. While the panel is open, the map fills the height of the screen and the page scrolls to it (ADR-0051).
 - From 1024 px: side panel of 380 px on the left (introduction, buttons, search, list), map on the rest of the width, district list below.
