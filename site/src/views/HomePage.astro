@@ -50,7 +50,9 @@ const coverage =
       <button type="button" class="around-me" data-around-me data-state="idle">
         <span class="icon-idle"><Icon name="locate" /></span>
         <span class="icon-active"><Icon name="locate-fixed" /></span>
+        <span class="icon-locating"><Icon name="x" /></span>
         <span data-label>{translate(language, 'around-me.start')}</span>
+        <span class="cancel visually-hidden">{translate(language, 'around-me.cancel')}</span>
       </button>
       <div class="search">
         <label class="visually-hidden" for="search-input">{translate(language, 'search.label')}</label>
@@ -277,12 +279,10 @@ const coverage =
     background: var(--color-accent-hover);
   }
 
-  .around-me:disabled {
-    cursor: progress;
-  }
-
-  .around-me[data-state='active'] .icon-idle,
-  .around-me:not([data-state='active']) .icon-active {
+  .around-me:not([data-state='idle']) .icon-idle,
+  .around-me:not([data-state='active']) .icon-active,
+  .around-me:not([data-state='locating']) .icon-locating,
+  .around-me:not([data-state='locating']) .cancel {
     display: none;
   }
 

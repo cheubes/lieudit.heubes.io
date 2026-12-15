@@ -33,7 +33,7 @@ Behavior of FS-SITE-3 and "Around me" in `technical-specifications.md`.
 | State | Display |
 |---|---|
 | Idle | Button "Autour de moi" / "Around me" |
-| Waiting for the position | Button disabled with "Localisation …" / "Locating…" |
+| Waiting for the position | Button "Localisation …" / "Locating…" with the `x` icon. It keeps the focus, and activating it cancels the request and returns to Idle (ADR-0050). No position after 15 s: as "Refused or unavailable" |
 | Active, places found | List of up to 20 places within 500 m, nearest first; the map follows the position until the reader pans it, then a "Recentrer" / "Recenter" button appears |
 | Active, nothing within 500 m | "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer." / "No place within 500 m. Move the map to explore." While some districts are not covered, followed by the line that names those covered |
 | Refused or unavailable | "Votre position n'est pas disponible. Cherchez une adresse à la place." / "Your position is not available. Search for an address instead." Focus moves to the search field (AC-SITE-09) |

@@ -176,6 +176,56 @@ test.describe('around me, with a position in Paris', () => {
   });
 });
 
+test.describe('around me, while the position is awaited', () => {
+  /** Playwright's emulation always answers: a stub stands for a position that never comes. */
+  async function stubGeolocation(page: Page, answer: 'never' | 'timeout'): Promise<void> {
+    await page.addInitScript((answer) => {
+      navigator.geolocation.watchPosition = (_success, error, options) => {
+        // At once rather than after the timeout asked, which only has to be there.
+        if (answer === 'timeout' && options?.timeout !== undefined) {
+          setTimeout(() => error?.({ code: 3, PERMISSION_DENIED: 1, TIMEOUT: 3 } as never), 0);
+        }
+        Reflect.set(window, 'timeout', options?.timeout);
+        return 1;
+      };
+      navigator.geolocation.clearWatch = () => Reflect.set(window, 'cleared', true);
+    }, answer);
+  }
+
+  test('the button keeps the focus and cancels the request', async ({ page }) => {
+    await mockGeoplateforme(page);
+    await stubGeolocation(page, 'never');
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).focus();
+    await page.keyboard.press('Enter');
+    const locating = page.getByRole('button', { name: 'Localisation … Annuler' });
+    await expect(locating).toBeFocused();
+    expect(await page.evaluate(() => Reflect.get(window, 'timeout'))).toBe(15_000);
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeFocused();
+    expect(await page.evaluate(() => Reflect.get(window, 'cleared'))).toBe(true);
+    await expect(page.locator('[data-panel]')).toBeHidden();
+  });
+
+  test('a position that does not come in time gives the message of an unavailable position', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    await stubGeolocation(page, 'timeout');
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+    await expect(
+      page.getByText("Votre position n'est pas disponible. Cherchez une adresse à la place."),
+    ).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Chercher une adresse' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeVisible();
+  });
+});
+
 test.describe('around me, with a position in Paris and the service worker', () => {
   test.use({ geolocation: POSITION, permissions: ['geolocation'], serviceWorkers: 'allow' });
 

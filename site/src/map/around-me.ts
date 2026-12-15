@@ -18,6 +18,11 @@ const MAXIMUM_PLACES = 20;
 /** The list is drawn again when a distance changes by this much (technical-specifications.md). */
 const DISTANCE_STEP_IN_METERS = 10;
 const HEADING_STEP_IN_DEGREES = 5;
+/**
+ * Browsers count it from the permission, not from the tap: a prompt left unanswered waits for the
+ * reader to cancel.
+ */
+const POSITION_TIMEOUT_IN_MS = 15_000;
 /** From this width, the panel is beside the map, not over it (style-guide.md, breakpoints). */
 const SIDE_PANEL_QUERY = '(min-width: 1024px)';
 
@@ -94,7 +99,6 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   const cards = new Map<string, HTMLElement>();
 
   const setButton = (state: ButtonState) => {
-    button.disabled = state === 'locating';
     button.dataset.state = state;
     const label = button.querySelector('[data-label]');
     if (label) label.textContent = translate(language, BUTTON_LABELS[state]);
@@ -280,13 +284,14 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     }
     watchId = navigator.geolocation.watchPosition(onPosition, onError, {
       enableHighAccuracy: true,
+      timeout: POSITION_TIMEOUT_IN_MS,
     });
   };
 
   setupSheet(panel, language);
   button.addEventListener('click', () => {
-    if (button.dataset.state === 'active') stop();
-    else start();
+    if (button.dataset.state === 'idle') start();
+    else stop();
   });
   recenter.addEventListener('click', () => {
     following = true;

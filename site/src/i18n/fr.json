@@ -19,6 +19,7 @@
   "around-me": {
     "start": "Autour de moi",
     "locating": "Localisation …",
+    "cancel": "Annuler",
     "stop": "Arrêter",
     "recenter": "Recentrer",
     "title": "Autour de moi",
