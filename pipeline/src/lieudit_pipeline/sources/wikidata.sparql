@@ -81,10 +81,144 @@ SELECT DISTINCT ?item ?value ?death ?start ?end WHERE {
   OPTIONAL { ?value wdt:P570 ?death }
 }
 
+## namesakes
+# The humans that an item of Paris is named after, and what they were (ADR-0048).
+SELECT DISTINCT ?item ?value ?gender WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?value .
+  ?value wdt:P31 wd:Q5 .
+  OPTIONAL { ?value wdt:P21 ?gender }
+}
+
+## namesake_P569
+SELECT DISTINCT ?person ?time ?precision ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; p:P569 ?statement .
+  ?statement a wikibase:BestRank ; psv:P569 ?node .
+  ?node wikibase:timeValue ?time ; wikibase:timePrecision ?precision .
+  OPTIONAL { ?person wdt:P19 ?value }
+}
+
+## namesake_P570
+SELECT DISTINCT ?person ?time ?precision ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; p:P570 ?statement .
+  ?statement a wikibase:BestRank ; psv:P570 ?node .
+  ?node wikibase:timeValue ?time ; wikibase:timePrecision ?precision .
+  OPTIONAL { ?person wdt:P20 ?value }
+}
+
+## namesake_P106
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P106 ?value .
+}
+
+## namesake_P101
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P101 ?value .
+}
+
+## namesake_P69
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P69 ?value .
+}
+
+## namesake_P108
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P108 ?value .
+}
+
+## namesake_P39
+SELECT DISTINCT ?person ?value ?start ?end WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; p:P39 ?statement .
+  ?statement a wikibase:BestRank ; ps:P39 ?value .
+  OPTIONAL { ?statement pq:P580 ?start }
+  OPTIONAL { ?statement pq:P582 ?end }
+}
+
+## namesake_P166
+SELECT DISTINCT ?person ?value ?time ?precision WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; p:P166 ?statement .
+  ?statement a wikibase:BestRank ; ps:P166 ?value .
+  OPTIONAL {
+    ?statement pqv:P585 ?node .
+    ?node wikibase:timeValue ?time ; wikibase:timePrecision ?precision .
+  }
+}
+
+## namesake_P463
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P463 ?value .
+}
+
+## namesake_P800
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P800 ?value .
+}
+
+## namesake_P26
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P26 ?value .
+}
+
+## namesake_P40
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P40 ?value .
+}
+
+## namesake_P22
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P22 ?value .
+}
+
+## namesake_P25
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P25 ?value .
+}
+
+## namesake_P3373
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P3373 ?value .
+}
+
+## namesake_P737
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P737 ?value .
+}
+
+## namesake_P802
+SELECT DISTINCT ?person ?value WHERE {
+  ?item wdt:P131/wdt:P131* wd:Q90 ; wdt:P138 ?person .
+  ?person wdt:P31 wd:Q5 ; wdt:P802 ?value .
+}
+
 ## labels
 SELECT ?value ?label ?language WHERE {
   VALUES ?value { %VALUES% }
-  ?value rdfs:label ?label .
-  BIND(LANG(?label) AS ?language)
-  FILTER(?language IN ("fr", "mul"))
+  {
+    ?value rdfs:label ?label .
+    BIND(LANG(?label) AS ?language)
+    FILTER(?language IN ("fr", "mul"))
+  } UNION {
+    ?value wdt:P2521 ?label .
+    FILTER(LANG(?label) = "fr")
+    BIND("female" AS ?language)
+  } UNION {
+    ?value wdt:P3321 ?label .
+    FILTER(LANG(?label) = "fr")
+    BIND("male" AS ?language)
+  }
 }

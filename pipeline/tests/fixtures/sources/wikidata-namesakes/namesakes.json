@@ -1,0 +1,47 @@
+{
+  "head": {
+    "vars": []
+  },
+  "results": {
+    "bindings": [
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990002"
+        },
+        "value": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990012"
+        },
+        "gender": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581072"
+        }
+      },
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990001"
+        },
+        "value": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990014"
+        },
+        "gender": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        }
+      },
+      {
+        "item": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990099"
+        },
+        "value": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990015"
+        }
+      }
+    ]
+  }
+}

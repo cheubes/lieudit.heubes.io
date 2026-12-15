@@ -250,7 +250,7 @@ Every source is downloaded as a full export (FS-PIPE-1). Endpoints, fields and c
 | `paris-streets` | Dénominations des emprises des voies actuelles (`denominations-emprises-voies-actuelles`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | `street` places: identifier, name, footprint, naming date, origin of the name, history. 6,626 records |
 | `paris-streets-former` | Dénominations caduques des voies (`denominations-des-voies-caduques`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | CSV | `former-name` facts linked to current streets. 9,110 records, without geometry: vanished streets give no place |
 | `paris-districts` | Arrondissements (`arrondissements`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | District polygons and names. 20 records |
-| `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org` (section 5, "Wikidata") | SPARQL JSON results | Facts added to monuments and to current streets. No place (ADR-0028) |
+| `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org` (section 5, "Wikidata") | SPARQL JSON results | Facts added to monuments and to current streets, and about the persons a street is named after (ADR-0048). No place (ADR-0028) |
 
 Opendatasoft exports are at `https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/<dataset id>/exports/<geojson|csv>`.
 
@@ -263,7 +263,7 @@ Fields read, and what the adapters must handle:
 
 Adapters (`sources/*.py`) share one protocol: `download(client, dest) -> ManifestEntry` and `records(path) -> Iterator[SourceRecord]`. A `SourceRecord` holds the source ID, the record ID, the raw fields the adapter reads, and nothing else.
 
-Requests send a descriptive `User-Agent` (`lieudit.heubes.io/<version> (+<repository URL>)`), as Wikimedia requires. Timeout: 120 s for exports. No retry inside a run, except for Wikidata (section 5, ADR-0034): a failed download fails `fetch` for that source, and the others go on (AC-PIPE-02).
+Requests send a descriptive `User-Agent` (`lieudit.heubes.io/<version> (+<repository URL>)`), as Wikimedia requires. Timeout: 120 s for exports. No retry inside a run, except for Wikidata (section 5, ADR-0034, ADR-0049): a failed download fails `fetch` for that source, and the others go on (AC-PIPE-02).
 
 A download is accepted only once its adapter has read it whole, and found at least one record and every field it needs: a truncated or changed file is a failed download. The files are written beside the previous ones and take their place at the end; a second download on the same day replaces the first.
 
@@ -313,22 +313,25 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 
 ### Wikidata
 
-Wikidata only adds facts to places the other sources created (ADR-0028). Two sets of items, whose queries are kept in `sources/wikidata.sparql` (the endpoint cannot select the streets by class in time: the adapter reads the classes of every item, and keeps the streets):
+Wikidata only adds facts to places the other sources created (ADR-0028). Three sets of items, whose queries are kept in `sources/wikidata.sparql` (the endpoint cannot select the streets by class in time: the adapter reads the classes of every item, and keeps the streets):
 
 1. Items located in Paris (`wdt:P131*` Q90) carrying a Mérimée reference (P380), with the properties below.
 2. Items located in Paris, with coordinates (P625) and a French label, without P380, instance of a street class: rue (Q79007), place (Q174782), avenue (Q7543083), boulevard (Q54114), voie de communication (Q83620), passage (Q13634881, Q1320830), allée (Q207934), impasse (Q12731), villa (Q3558430), cité (Q15070223), quai (Q3840711, Q828909), route (Q34442), route privée (Q703941), cour (Q17383262, Q309250), cours (Q16544740), chemin (Q5004679), sentier (Q628179), ruelle (Q1251403), rue piétonne (Q62685721), promenade (Q787113), esplanade (Q88372), parvis (Q283977), square-jardin (Q2026833), carrefour (Q285783), rond-point (Q1529), galerie (Q164419), escalier (Q12511, Q16634966), pont (Q12280), passerelle (Q1068842, Q1361100).
+3. Humans (P31 Q5) that an item located in Paris names in P138, with the namesake properties below (ADR-0048). Their facts join the `street` place that this item is attached to; those of an item attached to no street are dropped (AC-PIPE-18).
 
 An item of the second set is attached to the current street that has its name (accents, case, punctuation and a final parenthesis such as "(Paris)" ignored) and whose footprint is within 100 m of its coordinates; when several have it, to the nearest. The distance sets apart the homonyms: the vanished rue de Reims of the 5th district is not the one of the 13th. Other items are dropped with the reason. The class keeps out the metro stations, which have street names too. In the proof of concept, 6,245 items were attached, and gave 482 residents to 346 streets.
 
 Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition; for streets only), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after; for a street, only when `paris-streets` gives no origin of the name), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. P576 is not read for monuments: it can be the end of an institution, not of its building (the Institut du Radium, whose building was listed in 2025, "ended" in 1978). Labels are taken in French. Each statement gives one fact through its template. Wikipedia article text is never read (ADR-0006).
 
+Namesake properties, read for the humans of the third set whatever origin `paris-streets` gives, and without any date of death required (ADR-0048): P569 (birth, with the place of birth P19), P570 (death, with the place of death P20), P106 (occupation), P101 (field of work), P69 (educated at), P108 (employer), P39 (position held, with P580 and P582), P166 (award received, with P585), P463 (member of), P800 (notable work), P26 (spouse), P40 (child), P22 (father), P25 (mother), P3373 (sibling), P737 (influenced by) and P802 (student). Each statement gives one narrative fact of kind `namesake`, sourced to the person's item, whose template names the person: "Naissance de Marie Curie : 7 novembre 1867, Varsovie", "Activité de Marie Curie : physicienne", "Élève de Pierre Curie : Paul Langevin". The values of P106 and P39 take the French female form (P2521) of their label when the person is a woman (P21 is Q6581072 or Q1052281), and its French male form (P3321) when the person is a man (P21 is Q6581097 or Q2449503), when the value has one: "physicienne" for Marie Curie, "physicien" for Pierre Curie, where the label is "physicien ou physicienne". These forms are read with the labels. Otherwise the French label is kept (AC-PIPE-19).
+
 Constraints of the endpoint, met during the proof of concept:
 
 - A query has 60 s to run, and one query reading every property exceeds it. Each property is read by its own query, one at a time.
-- A query that runs out of time can answer HTTP 200 with a truncated JSON document: a response that does not parse is a failed download (AC-PIPE-02).
+- A query that runs out of time can answer HTTP 200 with a truncated JSON document, and the endpoint also cuts short, for a moment, queries that run in a few seconds: a response that does not parse is a failed attempt.
 - Looking up the labels of the values inside a property query makes it too slow: they are read last, by batches of 1,000 values.
-- Too many queries in a row get HTTP 429: the adapter waits 2 s between two of them. A full download takes 3 to 5 minutes.
-- The endpoint refuses about one query in 35 for a moment, even a tiny one, with HTTP 502. A query that gets HTTP 429, 502, 503 or 504 is sent again after 15 s, twice at most (ADR-0034). Any other error, and a truncated answer, fail at once.
+- Too many queries in a row get HTTP 429: the adapter waits 2 s between two of them. A full download takes about 9 minutes, labels included (8 min 20 s on 2026-12-15).
+- The endpoint refuses about one query in 35 for a moment, even a tiny one, with HTTP 502, and now and then resets the connection. A query that gets HTTP 429, 502, 503 or 504, a truncated answer or a broken connection is sent again after 15 s, twice at most (ADR-0034, ADR-0049). Any other HTTP error fails at once, and so does the third failed attempt (AC-PIPE-02).
 - Some labels exist only in the `mul` language: it is read when the French label is missing.
 
 ### Eligibility and exclusions

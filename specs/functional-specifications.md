@@ -66,7 +66,7 @@ A text guide to the invisible heritage of Paris. Wherever the reader stands, or 
 
 ### FS-CONTENT-1: places
 
-A place is a point of Paris with a story: a protected building, a commemorative plaque, or a street, with its current and former names (`data-model.md`, "Place"). Wikidata adds facts to monuments and streets, and creates no place of its own (ADR-0028). Each place belongs to one district (arrondissement).
+A place is a point of Paris with a story: a protected building, a commemorative plaque, or a street, with its current and former names (`data-model.md`, "Place"). Wikidata adds facts to monuments and streets, among them who the persons a street is named after were (ADR-0048), and creates no place of its own (ADR-0028). Each place belongs to one district (arrondissement).
 
 ### FS-CONTENT-2: facts
 
@@ -234,6 +234,8 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-15** [test] Given a Wikidata item that is a street, with the name of a current street and coordinates within 100 m of its footprint, when `build` runs, then its facts join that `street` place; given the same name farther away, another class or no matching name, then the item is dropped with the reason and no place is created.
 - **AC-PIPE-16** [test] Given published districts, when `export` runs for another district, then the places, facts and stories of the others are unchanged, and no story of an unexported district is written.
 - **AC-PIPE-17** [test] Given a person that Mérimée links to a monument, when `build` runs, then a fact names them only if the list of validated persons holds that person for that record; otherwise no fact is created and the reason is recorded.
+- **AC-PIPE-18** [test] Given a Wikidata street item attached to a `street` place, naming in P138 a human and a non-human, when `build` runs, then each statement of the human among the namesake properties gives one narrative `namesake` fact of the street, beginning with the person's name and sourced to the person's item, whether or not `paris-streets` gives an origin of the name; the non-human gives none; given an item that is not attached to a street, then its namesakes give no fact.
+- **AC-PIPE-19** [test] Given a namesake who is a woman, or a man, and an occupation or position that has a French female form, or male form, then the fact uses the form of the namesake's gender; given a value without that form, or a namesake whose gender is neither, then the fact uses the French label.
 
 ### Writing and verification
 

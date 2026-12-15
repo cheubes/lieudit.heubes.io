@@ -55,6 +55,7 @@ class FactKind(StrEnum):
     PROTECTION = "protection"
     EVENT = "event"
     PERSON = "person"
+    NAMESAKE = "namesake"
     INSCRIPTION = "inscription"
     HISTORY = "history"
     DESCRIPTION = "description"

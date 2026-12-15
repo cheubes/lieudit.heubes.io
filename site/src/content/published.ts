@@ -16,6 +16,7 @@ export const FACT_KINDS = [
   'protection',
   'event',
   'person',
+  'namesake',
   'inscription',
   'history',
   'description',

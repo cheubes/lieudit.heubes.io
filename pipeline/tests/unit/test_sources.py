@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx2
 import pytest
-from fakes import SOURCES, FakeWeb, labelled_values, query_name, serve
+from fakes import SOURCES, Answer, FakeWeb, labelled_values, query_name, serve
 
 from lieudit_pipeline.sources import ADAPTERS
 from lieudit_pipeline.sources.base import SourceFormatError, SourceRecord
@@ -150,6 +150,48 @@ def test_wikidata_stops_at_a_truncated_answer(tmp_path: Path) -> None:
     assert query_name(web.requests[-1]) == "P84"
 
 
+def test_wikidata_namesakes_are_records_that_their_items_list(tmp_path: Path) -> None:
+    """AC-PIPE-18, AC-PIPE-19"""
+    web = FakeWeb()
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        name = f"wikidata-namesakes/{query_name(request)}.json"
+        return serve(name) if (SOURCES / name).exists() else web.answer_query(request)
+
+    web.answers[ENDPOINT] = answer
+
+    records = download_wikidata(web, tmp_path)
+
+    assert records["Q990002"].fields["namesakes"] == ["Q990012"]
+    assert records["Q990001"].fields["namesakes"] == ["Q990014"]
+    # Q990099, which Q990015 names, is neither a monument nor a street.
+    assert "Q990015" not in records
+    assert records["Q990012"].fields == {
+        "kind": "namesake",
+        "label": "Zélie Martin",
+        "gender": "female",
+        "statements": {
+            "P569": [
+                {
+                    "time": "1850-03-01T00:00:00Z",
+                    "precision": "11",
+                    "value": "Q990022",
+                    "label": "Besançon",
+                }
+            ],
+            "P106": [
+                {
+                    "value": "Q990021",
+                    "label": "horloger ou horlogère",
+                    "female_label": "horlogère",
+                    "male_label": "horloger",
+                }
+            ],
+        },
+    }
+    assert records["Q990014"].fields["gender"] == "male"
+
+
 def fail_first(web: FakeWeb, status: int, times: int) -> None:
     statuses = iter([status] * times)
 
@@ -168,6 +210,34 @@ def test_wikidata_retries_a_query_refused_for_a_moment(tmp_path: Path, status: i
 
     assert download_wikidata(web, tmp_path).keys() == {"Q990001", "Q990002"}
     assert [query_name(request) for request in web.requests[:4]] == [*["references"] * 3, "classes"]
+
+
+def truncated(request: httpx2.Request) -> httpx2.Response:
+    return httpx2.Response(200, content=b'{"results": {"bindings": [ {"item"')
+
+
+def reset(request: httpx2.Request) -> httpx2.Response:
+    raise httpx2.ReadError("Connection reset by peer", request=request)
+
+
+@pytest.mark.parametrize("failure", [truncated, reset])
+def test_wikidata_retries_a_query_cut_short(tmp_path: Path, failure: Answer) -> None:
+    web = FakeWeb()
+    failures = iter([failure] * 2)
+    web.answers[ENDPOINT] = lambda request: next(failures, web.answer_query)(request)
+
+    assert download_wikidata(web, tmp_path).keys() == {"Q990001", "Q990002"}
+    assert [query_name(request) for request in web.requests[:4]] == [*["references"] * 3, "classes"]
+
+
+def test_wikidata_gives_up_after_three_broken_connections(tmp_path: Path) -> None:
+    """AC-PIPE-02"""
+    web = FakeWeb()
+    web.answers[ENDPOINT] = reset
+
+    with pytest.raises(httpx2.ReadError):
+        download_wikidata(web, tmp_path)
+    assert len(web.requests) == 3
 
 
 @pytest.mark.parametrize(("status", "requests"), [(502, 3), (500, 1), (400, 1)])
