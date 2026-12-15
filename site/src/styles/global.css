@@ -136,6 +136,18 @@ a:active {
   outline-offset: 2px;
 }
 
+/* MapLibre gives its buttons 29 px and a glow for focus, with selectors this one must outweigh. */
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: var(--size-touch-target);
+  height: var(--size-touch-target);
+}
+
+.maplibregl-map .maplibregl-ctrl-group button:focus:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
 @media (min-width: 640px) {
   h1 {
     font-size: var(--font-size-3xl);

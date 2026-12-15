@@ -255,6 +255,65 @@ test.describe('around me, on a phone', () => {
   });
 });
 
+/** The relative luminance of a computed `rgb()` color (WCAG 2.2). */
+function luminance(color: string): number {
+  const [red = 0, green = 0, blue = 0] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
+    const channel = Number(value) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** The contrast between a color of an element and the background of another (WCAG 2.2). */
+async function contrastBetween(
+  element: Locator,
+  property: 'borderTopColor' | 'backgroundColor',
+  background: Locator,
+): Promise<number> {
+  const color = await element.evaluate((node, name) => getComputedStyle(node)[name], property);
+  const behind = await background.evaluate((node) => getComputedStyle(node).backgroundColor);
+  const [lighter = 0, darker = 0] = [luminance(color), luminance(behind)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test.describe('non-text contrast', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  test('the search field and the sheet handle stand out at 3:1 at least', async ({ page }) => {
+    await mockGeoplateforme(page);
+    await openHome(page);
+    const search = page.getByRole('combobox', { name: 'Chercher une adresse' });
+    expect(
+      await contrastBetween(search, 'borderTopColor', page.locator('body')),
+    ).toBeGreaterThanOrEqual(3);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    const handleBar = page.locator('[data-sheet-handle] .handle-bar');
+    expect(
+      await contrastBetween(handleBar, 'backgroundColor', page.locator('[data-panel]')),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  test('the zoom buttons of the map are 44 px and take the focus outline of the site', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    await openHome(page);
+    const zoomIn = page.getByRole('button', { name: 'Zoom avant' });
+
+    // Back from the next button, so that the focus comes from the keyboard.
+    await zoomIn.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(zoomIn).toBeFocused();
+    expect(await zoomIn.boundingBox()).toMatchObject({ width: 44, height: 44 });
+    await expect(zoomIn).toHaveCSS('outline-style', 'solid');
+    await expect(zoomIn).toHaveCSS('outline-width', '3px');
+    await expect(zoomIn).toHaveCSS('box-shadow', 'none');
+  });
+});
+
 test.describe('around me, while the position is awaited', () => {
   /** Playwright's emulation always answers: a stub stands for a position that never comes. */
   async function stubGeolocation(page: Page, answer: 'never' | 'timeout'): Promise<void> {

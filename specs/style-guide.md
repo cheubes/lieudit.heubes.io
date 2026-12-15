@@ -27,7 +27,7 @@ Tokens declared in `site/src/styles/tokens.css`. Contrasts computed according to
 | Token | Value | Contrast | Usage |
 |---|---|---|---|
 | `--color-text` | `#1F2430` | 14.0:1 (12.5:1 on `surface-sunken`) | Main text, headings |
-| `--color-text-muted` | `#5A6070` | 5.7:1 (5.1:1 on `surface-sunken`) | Secondary text, fact kinds, sources, distances |
+| `--color-text-muted` | `#5A6070` | 5.7:1 (5.1:1 on `surface-sunken`) | Secondary text, fact kinds, sources, distances, boundaries of form fields and of the sheet handle (3:1 at least, WCAG 1.4.11) |
 
 ### Accents and states
 
@@ -109,13 +109,13 @@ On `--color-surface-sunken`, `--radius-lg`, compact: `--space-3` between facts a
 ### "Around me" button and panel
 
 - Button: primary action, `--color-accent` background, `--color-on-accent` text, `locate` icon, "Autour de moi" / "Around me". While waiting for the position: `x` icon, "Localisation …" / "Locating…", and the button cancels. When active: `locate-fixed` icon, "Arrêter" / "Stop".
-- Panel: on mobile, a bottom sheet over the map with three heights (peek showing the count and first result, half, full), draggable and operable with a button; while it is open, the map fills the height of the screen (ADR-0051); from 1024 px, a side panel on the left of the map.
+- Panel: on mobile, a bottom sheet over the map with three heights (peek showing the count and first result, half, full), draggable and operable with a button, with a handle bar in `--color-text-muted`; while it is open, the map fills the height of the screen (ADR-0051); from 1024 px, a side panel on the left of the map.
 - Panel header: the title and a close button (`x` icon, 44 px, "Fermer" / "Close" for screen readers).
 - List items: place card with the distance ("120 m") and an arrow icon (`navigation-2`) rotated by the bearing, plus the cardinal direction in text.
 
 ### Search field
 
-Full width on mobile, `--color-surface-sunken`, `search` icon, placeholder "Une adresse à Paris" / "An address in Paris". Suggestions in a listbox under the field, on `--color-surface`.
+Full width on mobile, `--color-surface-sunken`, 1 px `--color-text-muted` border, `search` icon, placeholder "Une adresse à Paris" / "An address in Paris". Suggestions in a listbox under the field, on `--color-surface`.
 
 ### Historical layer control
 
@@ -123,7 +123,7 @@ Under the place page map: a row of radio buttons styled as a segmented control, 
 
 ### Measurement opt-out switch
 
-On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its label on the left, 44 px tall, track in `--color-border` when off and `--color-accent` when on, thumb in `--color-surface`. Its label states the current state in text ("Vos visites ne sont pas comptées sur ce navigateur." / "Your visits are not counted on this browser.").
+On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its label on the left, 44 px tall, track in `--color-text-muted` when off and `--color-accent` when on, thumb in `--color-surface`. Its label states the current state in text ("Vos visites ne sont pas comptées sur ce navigateur." / "Your visits are not counted on this browser.").
 
 ### Buttons and links
 
@@ -138,6 +138,7 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 - Place markers: shape and color of the kind, white 1.5 px stroke, 18 px, 22 px when selected.
 - Reader's position: `--color-focus` dot with a pale halo of the accuracy radius.
 - Popups: place card on `--color-surface`, `--radius-lg`, soft shadow.
+- Zoom buttons (MapLibre navigation control): 44 × 44 px, with the focus outline of the site instead of MapLibre's glow.
 - Historical layers: displayed at full opacity, attribution in the language of the page.
 
 ## Iconography
