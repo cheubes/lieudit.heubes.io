@@ -75,6 +75,7 @@ Closed list, used for display order and labels on the place page, and by the wri
 | `protection` | Protection | Protection | "Classé monument historique le 1er janvier 1862" |
 | `event` | Événement | Event | A dated event at the place |
 | `person` | Personne | Person | A person linked to the place, and how. Only for a person whose date of death is known or whom the maintainer validated, or as a plaque names them (FS-CONTENT-6) |
+| `namesake` | Personne honorée | Namesake | One statement about a person a street is named after, beginning with their name: "Naissance de Marie Curie : 7 novembre 1867, Varsovie" (ADR-0048) |
 | `inscription` | Inscription | Inscription | Verbatim text of a plaque |
 | `history` | Historique | History | One sentence of a historical note |
 | `description` | Description | Description | One sentence of a description |
@@ -148,7 +149,7 @@ Closed list. Assigned to a place by the writer among these values only.
 | `plaque` | `plaque-` + `index_plaque` of `paris-plaques` when only one record has it; otherwise `plaque-` + `index_plaque` + `-` + the first 8 hexadecimal digits of the SHA-256 of the raw inscription, a line feed and the raw address (ADR-0027) | `plaque-5016`, `plaque-1-3fa94c07` |
 | `street` | `street-` + `id` of `paris-streets` | `street-11848` |
 
-A Wikidata item carrying a Mérimée reference (property P380) of a place in Paris is merged into the `monument` place (AC-PIPE-04), and an item describing a current street into the `street` place (AC-PIPE-15). Wikidata never creates a place (ADR-0028).
+A Wikidata item carrying a Mérimée reference (property P380) of a place in Paris is merged into the `monument` place (AC-PIPE-04), and an item describing a current street into the `street` place (AC-PIPE-15), with the facts of the persons it is named after (AC-PIPE-18). Wikidata never creates a place (ADR-0028).
 
 ### Slugs
 

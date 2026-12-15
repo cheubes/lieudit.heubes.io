@@ -24,7 +24,8 @@ ENDPOINT = "https://query.wikidata.org/sparql"
 ENTITY_PREFIX = "http://www.wikidata.org/entity/"
 LABEL_BATCH_SIZE = 1000
 
-# The endpoint now and then refuses a query that succeeds a moment later (ADR-0034).
+# The endpoint now and then refuses or cuts short a query that succeeds a moment later
+# (ADR-0034, ADR-0049).
 TRANSIENT_STATUSES = frozenset({429, 502, 503, 504})
 ATTEMPTS = 3
 
@@ -88,11 +89,20 @@ def read_queries() -> dict[str, str]:
 QUERIES = read_queries()
 LABELS_QUERY = QUERIES.pop("labels")
 PROPERTIES = tuple(name for name in QUERIES if re.fullmatch(r"P\d+", name))
+NAMESAKE_PROPERTIES = tuple(name for name in QUERIES if re.fullmatch(r"namesake_P\d+", name))
+# Occupations and positions take the form of the gender of the person (ADR-0048).
+GENDERS = {"Q6581072": "female", "Q1052281": "female", "Q6581097": "male", "Q2449503": "male"}
+
+Statements = dict[str, list[dict[str, str]]]
 
 
 @dataclass(frozen=True)
 class WikidataAdapter:
-    """Items of Paris that are a listed monument or a street, with their statements."""
+    """Items of Paris that are a listed monument or a street, with their statements.
+
+    The humans that these items are named after come as records of their own, of kind
+    "namesake", that the items list.
+    """
 
     pause_seconds: float = 2.0
     retry_delay_seconds: float = 15.0
@@ -106,7 +116,7 @@ class WikidataAdapter:
         values = sorted(
             {
                 row["value"]
-                for name in PROPERTIES
+                for name in (*PROPERTIES, "namesakes", *NAMESAKE_PROPERTIES)
                 for row in self._bindings(destination / f"{name}.json")
                 if re.fullmatch(r"Q\d+", row.get("value", ""))
             }
@@ -124,11 +134,19 @@ class WikidataAdapter:
             data={"query": query},
             headers={"Accept": "application/sparql-results+json"},
         )
-        saved = self._save_with_retries(client, request, path)
-        # A query that runs out of time can answer 200 with a truncated document.
-        self._bindings(path)
-        time.sleep(self.pause_seconds)
-        return saved
+        for attempt in range(1, ATTEMPTS):
+            try:
+                return self._save_complete(client, request, path)
+            except (httpx2.HTTPStatusError, httpx2.TransportError, SourceFormatError) as error:
+                if isinstance(error, httpx2.HTTPStatusError):
+                    if error.response.status_code not in TRANSIENT_STATUSES:
+                        raise
+                    reason = f"HTTP {error.response.status_code}"
+                else:
+                    reason = type(error).__name__
+                logger.warning("%s: %s, attempt %d", path.stem, reason, attempt)
+                time.sleep(self.retry_delay_seconds)
+        return self._save_complete(client, request, path)
 
     def records(self, directory: Path) -> Iterator[SourceRecord]:
         references: defaultdict[str, list[str]] = defaultdict(list)
@@ -144,49 +162,84 @@ class WikidataAdapter:
         for row in self._bindings(directory / "locations.json"):
             locations.setdefault(row["item"], row)
 
-        statements = self._statements(directory)
-        for item in sorted(references.keys() | (street_items & locations.keys())):
+        namesakes: defaultdict[str, set[str]] = defaultdict(set)
+        genders = {}
+        for row in self._bindings(directory / "namesakes.json"):
+            namesakes[row["item"]].add(row["value"])
+            if gender := GENDERS.get(row.get("gender", "")):
+                genders[row["value"]] = gender
+
+        labels = self._labels(directory)
+        statements = self._statements(directory, PROPERTIES, "item", labels)
+        items = sorted(references.keys() | (street_items & locations.keys()))
+        for item in items:
             location = locations.get(item, {})
             yield SourceRecord(
                 source_id=self.source.id,
                 record_id=item,
                 fields={
+                    "kind": "item",
                     "label": location.get("label"),
                     "coordinates": location.get("coordinates"),
                     "merimee_references": references.get(item, []),
                     "statements": statements.get(item, {}),
+                    "namesakes": sorted(namesakes.get(item, ())),
                 },
             )
 
-    def _save_with_retries(
+        persons = self._statements(directory, NAMESAKE_PROPERTIES, "person", labels, gendered=True)
+        for person in sorted(set().union(*(namesakes.get(item, set()) for item in items))):
+            yield SourceRecord(
+                source_id=self.source.id,
+                record_id=person,
+                fields={
+                    "kind": "namesake",
+                    "label": labels["fr"].get(person) or labels["mul"].get(person),
+                    "gender": genders.get(person),
+                    "statements": persons.get(person, {}),
+                },
+            )
+
+    def _save_complete(
         self, client: httpx2.Client, request: httpx2.Request, path: Path
     ) -> ManifestFile:
-        for attempt in range(1, ATTEMPTS):
-            try:
-                return save_response(client, request, path)
-            except httpx2.HTTPStatusError as error:
-                status = error.response.status_code
-                if status not in TRANSIENT_STATUSES:
-                    raise
-                logger.warning("%s: HTTP %d, attempt %d", path.stem, status, attempt)
-                time.sleep(self.retry_delay_seconds)
-        return save_response(client, request, path)
+        saved = save_response(client, request, path)
+        # The endpoint can answer 200 with a truncated document.
+        self._bindings(path)
+        time.sleep(self.pause_seconds)
+        return saved
 
-    def _statements(self, directory: Path) -> dict[str, dict[str, list[dict[str, str]]]]:
-        """Map each item to its statements by property, with the label of their value."""
-        labels: dict[str, dict[str, str]] = {"fr": {}, "mul": {}}
+    def _labels(self, directory: Path) -> dict[str, dict[str, str]]:
+        """The labels of the values by language, and their French "female" and "male" forms."""
+        labels: dict[str, dict[str, str]] = {"fr": {}, "mul": {}, "female": {}, "male": {}}
         for path in directory.glob("labels-*.json"):
             for row in self._bindings(path):
                 labels[row["language"]][row["value"]] = row["label"]
-        label_of = {**labels["mul"], **labels["fr"]}
+        return labels
 
-        statements: defaultdict[str, dict[str, list[dict[str, str]]]] = defaultdict(dict)
-        for name in PROPERTIES:
+    def _statements(
+        self,
+        directory: Path,
+        names: tuple[str, ...],
+        subject: str,
+        labels: dict[str, dict[str, str]],
+        *,
+        gendered: bool = False,
+    ) -> dict[str, Statements]:
+        """Map each subject to its statements by property, with the label of their value."""
+        label_of = {**labels["mul"], **labels["fr"]}
+        statements: defaultdict[str, Statements] = defaultdict(dict)
+        for name in names:
             for row in self._bindings(directory / f"{name}.json"):
-                statement = {key: value for key, value in row.items() if key != "item"}
-                if label := label_of.get(row.get("value", "")):
+                statement = {key: value for key, value in row.items() if key != subject}
+                value = row.get("value", "")
+                if label := label_of.get(value):
                     statement["label"] = label
-                statements[row["item"]].setdefault(name, []).append(statement)
+                for gender in ("female", "male") if gendered else ():
+                    if form := labels[gender].get(value):
+                        statement[f"{gender}_label"] = form
+                property_id = name.removeprefix("namesake_")
+                statements[row[subject]].setdefault(property_id, []).append(statement)
         return dict(statements)
 
     def _bindings(self, path: Path) -> list[dict[str, str]]:

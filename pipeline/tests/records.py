@@ -61,13 +61,27 @@ def item(
     label: str = "rue Imaginaire",
     point: tuple[float, float] = (2.3505, 48.8505),
     statements: Mapping[str, Sequence[Mapping[str, str]]] | None = None,
+    namesakes: Sequence[str] = (),
 ) -> SourceRecord:
     fields = {
+        "kind": "item",
         "label": label,
         "coordinates": f"Point({point[0]} {point[1]})",
         "merimee_references": list(references),
         "statements": statements or {},
+        "namesakes": list(namesakes),
     }
+    return SourceRecord("wikidata", record_id, fields)
+
+
+def namesake(
+    record_id: str = "Q98",
+    *,
+    label: str | None = "Zélie Martin",
+    gender: str | None = "female",
+    statements: Mapping[str, Sequence[Mapping[str, str]]] | None = None,
+) -> SourceRecord:
+    fields = {"kind": "namesake", "label": label, "gender": gender, "statements": statements or {}}
     return SourceRecord("wikidata", record_id, fields)
 
 

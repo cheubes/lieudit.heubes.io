@@ -1,0 +1,27 @@
+{
+  "head": {
+    "vars": []
+  },
+  "results": {
+    "bindings": [
+      {
+        "person": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990012"
+        },
+        "time": {
+          "type": "literal",
+          "value": "1850-03-01T00:00:00Z"
+        },
+        "precision": {
+          "type": "literal",
+          "value": "11"
+        },
+        "value": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q990022"
+        }
+      }
+    ]
+  }
+}

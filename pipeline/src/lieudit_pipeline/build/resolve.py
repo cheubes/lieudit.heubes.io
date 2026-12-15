@@ -8,7 +8,7 @@ from typing import cast
 from lieudit_pipeline import config
 from lieudit_pipeline.build.normalize import TECHNICAL_CODE, Origin, PlaceDraft, drop
 from lieudit_pipeline.build.spatial import Spatial
-from lieudit_pipeline.build.templates import Draft, wikidata_fact
+from lieudit_pipeline.build.templates import Draft, namesake_fact, wikidata_fact
 from lieudit_pipeline.build.text import fold, normalize_spaces
 from lieudit_pipeline.models import DroppedRecord, FactKind, PlaceKind
 from lieudit_pipeline.sources.base import SourceRecord
@@ -79,7 +79,11 @@ def attach_wikidata(
     by_reference = {monument.id: monument for monument in monuments}
     dropped = []
     street_records = []
+    namesakes = {}
     for record in records:
+        if record.fields["kind"] == "namesake":
+            namesakes[record.record_id] = record
+            continue
         references = cast(Sequence[str], record.fields["merimee_references"])
         if not references:
             street_records.append(record)
@@ -92,8 +96,18 @@ def attach_wikidata(
             dropped += add_statements(monument, record, origin)
 
     matches, unmatched = match_streets(streets, footprints, street_records, spatial)
+    honored = set()
     for record, street in matches:
         dropped += add_statements(street, record, origin)
+        for person in cast(Sequence[str], record.fields["namesakes"]):
+            if person in namesakes:
+                add_namesake(street, namesakes[person], origin)
+                honored.add(person)
+    dropped += [
+        drop(record, "no street is named after this person")
+        for person, record in namesakes.items()
+        if person not in honored
+    ]
     return dropped + unmatched
 
 
@@ -130,6 +144,20 @@ def match_streets(
         else:
             dropped.append(drop(record, "the street with its name is too far"))
     return matches, dropped
+
+
+def add_namesake(street: PlaceDraft, record: SourceRecord, origin: Origin) -> None:
+    person = record.fields["label"]
+    if not person:
+        return
+    gender = cast(str | None, record.fields["gender"])
+    drafts = [
+        draft
+        for property_id, statements in cast(Statements, record.fields["statements"]).items()
+        for statement in statements
+        if (draft := namesake_fact(property_id, statement, str(person), gender))
+    ]
+    street.add_facts(drafts, record.record_id, origin)
 
 
 def add_statements(place: PlaceDraft, record: SourceRecord, origin: Origin) -> list[DroppedRecord]:

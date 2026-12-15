@@ -135,9 +135,11 @@ Before the run, on stories written with the current prompts:
 - five people read 10 of them on a phone, in the street, and say what they found worth reading;
 - the prompts and the eligibility threshold are changed if these readings call for it, with an evaluation report.
 
+The facts on the namesakes of streets (ADR-0048) are built before the data run, which writes again the stories whose facts they change.
+
 Then, the data run itself, after a dry run approved by the maintainer, review of 50 stories per language, full review of its memorial places, fixes, export, data run pull request. The time and tokens it took are written in the pull request: they set the pace of step 18.
 
-Delivers: AC-WRITE-13, AC-WRITE-19.
+Delivers: AC-PIPE-18, AC-PIPE-19, AC-WRITE-13, AC-WRITE-19.
 
 Done when: the scores and the readings in the street are recorded, the review meets the publication gate, and the data run is merged.
 

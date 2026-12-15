@@ -10,7 +10,12 @@ import pytest
 from lieudit_pipeline.sources import ADAPTERS
 from lieudit_pipeline.sources.merimee import FILE_NAME, MERIMEE
 from lieudit_pipeline.sources.opendatasoft import OpendatasoftAdapter
-from lieudit_pipeline.sources.wikidata import LABELS_QUERY, QUERIES, WIKIDATA
+from lieudit_pipeline.sources.wikidata import (
+    LABELS_QUERY,
+    NAMESAKE_PROPERTIES,
+    QUERIES,
+    WIKIDATA,
+)
 
 pytestmark = pytest.mark.live
 
@@ -26,6 +31,9 @@ VARIABLES = {
     "P571": {"item", "time", "precision"},
     "P576": {"item", "time", "precision"},
     "labels": {"value", "label", "language"},
+    **{name: {"person", "value"} for name in NAMESAKE_PROPERTIES},
+    "namesake_P569": {"person", "time", "precision"},
+    "namesake_P570": {"person", "time", "precision"},
 }
 
 

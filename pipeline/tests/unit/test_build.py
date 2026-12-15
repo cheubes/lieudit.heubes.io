@@ -10,6 +10,7 @@ from records import (
     former_street,
     item,
     monument,
+    namesake,
     only_place,
     plaque,
     reasons,
@@ -475,3 +476,66 @@ def test_street_identifier_used_twice_is_dropped() -> None:
 )
 def test_punctuation_separates_words(text: str, words: str) -> None:
     assert fold(text) == words
+
+
+BIOGRAPHY = {
+    "P569": [{"time": "1850-03-01T00:00:00Z", "precision": "11", "label": "Besançon"}],
+    "P106": [
+        {"label": "horloger ou horlogère", "female_label": "horlogère", "male_label": "horloger"}
+    ],
+}
+
+
+def test_namesakes_of_a_street_give_facts_of_their_own() -> None:
+    """AC-PIPE-18, AC-PIPE-19"""
+    named_after = {"P138": [{"label": "Zélie Martin"}, {"label": "tilleul"}]}
+    result = build(
+        street(orig="Zélie Martin, horlogère."),
+        item(statements=named_after, namesakes=["Q98"]),
+        namesake("Q98", statements=BIOGRAPHY),
+    )
+
+    facts = [fact for fact in result.facts if fact.kind == FactKind.NAMESAKE]
+    assert [(fact.text, fact.date, fact.narrative) for fact in facts] == [
+        ("Naissance de Zélie Martin : 1er mars 1850, Besançon", "1850-03-01", True),
+        ("Activité de Zélie Martin : horlogère", None, True),
+    ]
+    assert {(fact.source_record_id, fact.source_url) for fact in facts} == {
+        ("Q98", "https://www.wikidata.org/wiki/Q98")
+    }
+    assert texts(result.facts, "name-origin") == ["Zélie Martin, horlogère."]
+    assert result.dropped == []
+
+
+def test_each_namesake_of_a_street_has_its_facts() -> None:
+    """AC-PIPE-18, AC-PIPE-19"""
+    result = build(
+        street(typo_min="place Zélie et Émile Martin"),
+        item(label="place Zélie et Émile Martin", namesakes=["Q97", "Q98"]),
+        namesake("Q97", label="Émile Martin", gender="male", statements=BIOGRAPHY),
+        namesake("Q98", statements=BIOGRAPHY),
+    )
+
+    assert texts(result.facts, "namesake") == [
+        "Naissance d'Émile Martin : 1er mars 1850, Besançon",
+        "Activité d'Émile Martin : horloger",
+        "Naissance de Zélie Martin : 1er mars 1850, Besançon",
+        "Activité de Zélie Martin : horlogère",
+    ]
+
+
+def test_namesakes_of_other_items_give_no_fact() -> None:
+    """AC-PIPE-18"""
+    result = build(
+        monument("PA99"),
+        street(),
+        item("Q1", references=["PA99"], namesakes=["Q98"]),
+        item("Q2", label="rue Ailleurs", namesakes=["Q98"]),
+        namesake("Q98", statements=BIOGRAPHY),
+    )
+
+    assert texts(result.facts, "namesake") == []
+    assert reasons(result) == {
+        "Q2": "no current street has its name",
+        "Q98": "no street is named after this person",
+    }

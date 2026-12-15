@@ -213,3 +213,58 @@ def wikidata_fact(property_id: str, statement: Mapping[str, str]) -> Draft | Non
         kind = FactKind.PERSON if statement.get("human") == "true" else FactKind.OTHER
         return Draft(kind, f"Propriétaire : {value}{wikidata_period(statement)}")
     raise ValueError(f"no template for {property_id}")
+
+
+# Persons a street is named after (ADR-0048). Each fact names its person: a street can honor two.
+
+NAMESAKE_LABELS = {
+    "P569": "Naissance de {person}",
+    "P570": "Décès de {person}",
+    "P106": "Activité de {person}",
+    "P101": "Domaine de {person}",
+    "P69": "Études de {person}",
+    "P108": "Employeur de {person}",
+    "P39": "Fonction de {person}",
+    "P166": "Distinction de {person}",
+    "P463": "Appartenance de {person}",
+    "P800": "Œuvre notable de {person}",
+    "P26": "Conjoint ou conjointe de {person}",
+    "P40": "Enfant de {person}",
+    "P22": "Père de {person}",
+    "P25": "Mère de {person}",
+    "P3373": "Frère ou sœur de {person}",
+    "P737": "Influence reçue par {person}",
+    "P802": "Élève de {person}",
+}
+GENDERED_PROPERTIES = frozenset({"P106", "P39"})
+
+
+def namesake_fact(
+    property_id: str, statement: Mapping[str, str], person: str, gender: str | None
+) -> Draft | None:
+    if property_id not in NAMESAKE_LABELS:
+        raise ValueError(f"no template for {property_id}")
+    head = NAMESAKE_LABELS[property_id].format(person=person)
+    if re.match(r"[AEIOUYÉÈÊÀÂÎÔŒ]", person):
+        head = head.replace(f" de {person}", f" d'{person}")
+    value = statement.get("label")
+    if gender and property_id in GENDERED_PROPERTIES:
+        value = statement.get(f"{gender}_label", value)
+
+    if property_id in ("P569", "P570"):
+        date = wikidata_date(statement)
+        parts = [part for part in (date[0] if date else None, value) if part]
+        if not parts:
+            return None
+        return Draft(
+            FactKind.NAMESAKE, f"{head} : {', '.join(parts)}", date=date[1] if date else None
+        )
+    if value is None:
+        return None
+    if property_id == "P166":
+        date = wikidata_date(statement)
+        suffix = f" ({date[0]})" if date else ""
+        return Draft(FactKind.NAMESAKE, f"{head} : {value}{suffix}", date=date[1] if date else None)
+    if property_id == "P39":
+        return Draft(FactKind.NAMESAKE, f"{head} : {value}{wikidata_period(statement)}")
+    return Draft(FactKind.NAMESAKE, f"{head} : {value}")
