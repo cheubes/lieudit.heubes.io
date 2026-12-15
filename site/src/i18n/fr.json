@@ -27,6 +27,7 @@
     "found": "{places} à moins de 500 m. Le plus proche : {name}.",
     "found-more": "Plus de {places} à moins de 500 m. Le plus proche : {name}.",
     "empty": "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer.",
+    "not-loaded": "Les lieux de cette zone n'ont pas pu être chargés.",
     "unavailable": "Votre position n'est pas disponible. Cherchez une adresse à la place.",
     "outside": "Lieu-dit ne couvre que Paris pour l'instant.",
     "north": "Les flèches sont orientées par rapport au nord.",

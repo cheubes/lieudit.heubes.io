@@ -15,11 +15,17 @@ async function fetchTile(cell: string): Promise<PlaceSummary[]> {
   return parsePlaceSummaries(await response.json());
 }
 
+export interface LoadedTiles {
+  places: PlaceSummary[];
+  /** False when a cell could not be fetched, offline for instance. */
+  complete: boolean;
+}
+
 /**
- * The places of `cells`, each cell fetched once per visit. A cell that cannot be fetched, offline
- * for instance, counts as empty this time and is asked again next time.
+ * The places of `cells`, each cell fetched once per visit. A cell that cannot be fetched is left
+ * out this time and asked again next time.
  */
-export async function loadTiles(cells: readonly string[]): Promise<PlaceSummary[]> {
+export async function loadTiles(cells: readonly string[]): Promise<LoadedTiles> {
   const before = places.size;
   const results = await Promise.all(
     cells.map((cell) => {
@@ -29,15 +35,15 @@ export async function loadTiles(cells: readonly string[]): Promise<PlaceSummary[
         tiles.set(cell, tile);
         tile.catch(() => tiles.delete(cell));
       }
-      return tile.catch(() => []);
+      return tile.catch(() => null);
     }),
   );
-  const loaded = results.flat();
+  const loaded = results.flatMap((result) => result ?? []);
   for (const place of loaded) places.set(place.id, place);
   if (places.size !== before) {
     for (const listener of listeners) listener([...places.values()]);
   }
-  return loaded;
+  return { places: loaded, complete: !results.includes(null) };
 }
 
 /** Called with every place loaded so far, each time new places arrive. */
