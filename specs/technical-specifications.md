@@ -497,7 +497,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 - WCAG 2.2 AA (FS-SITE-8). Keyboard navigation everywhere, visible focus (`style-guide.md`), skip link, correct `lang`.
 - The map container has an accessible name and a description pointing to the "Around me" list and the district list, which carry the same content.
-- The "Around me" panel has a summary line, in an `aria-live="polite"` region, with the count and the nearest place ("3 lieux à moins de 500 m. Le plus proche : …"). It changes only when they change, so that distance updates are not announced. The list itself is an ordered list outside that region.
+- The "Around me" panel has a summary line, in an `aria-live="polite"` region, with the count and the nearest place ("3 lieux à moins de 500 m. Le plus proche : …", or, when the list leaves out places within 500 m, "Plus de 20 lieux à moins de 500 m. Le plus proche : …"). It changes only when they change, so that distance updates are not announced. The list itself is an ordered list outside that region.
 - Facts lists are description lists (`<dl>`): kind, then text and source.
 - **External links**: any link to another site opens in a new tab, in templates and in Markdown content, and says so to screen readers: `aria-describedby` points to a hidden text, present once per page in `BaseLayout` and translated in `src/i18n/`.
 

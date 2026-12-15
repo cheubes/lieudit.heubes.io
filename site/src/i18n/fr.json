@@ -25,6 +25,7 @@
     "title": "Autour de moi",
     "title-address": "Autour de {address}",
     "found": "{places} à moins de 500 m. Le plus proche : {name}.",
+    "found-more": "Plus de {places} à moins de 500 m. Le plus proche : {name}.",
     "empty": "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer.",
     "unavailable": "Votre position n'est pas disponible. Cherchez une adresse à la place.",
     "outside": "Lieu-dit ne couvre que Paris pour l'instant.",

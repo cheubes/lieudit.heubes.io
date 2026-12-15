@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { COVERAGE_VARIANTS } from '../playwright.config';
+import { encodeGeohash } from '../src/lib/geohash';
+import { TILE_PRECISION } from '../src/lib/map-data';
 import { GEOPLATEFORME, mockGeoplateforme } from './geoplateforme';
 
 /** A position in the 5th district, a few meters from the Hôtel de la Girafe. */
@@ -173,6 +175,42 @@ test.describe('around me, with a position in Paris', () => {
     await page.getByRole('button', { name: 'Arrêter' }).click();
     await expect(page.locator('[data-panel]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeVisible();
+  });
+});
+
+test.describe('around me, with more places within 500 m than the list shows', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  /** 21 streets due north of the position, 22 m apart: all within 500 m. */
+  const CROWDED_TILE = Array.from({ length: 21 }, (_, index) => ({
+    id: `street-${99001 + index}`,
+    slug: `rue-fictive-${index + 1}-${99001 + index}`,
+    kind: 'street',
+    name: `Rue fictive ${index + 1}`,
+    lat: POSITION.latitude + (index + 1) * 0.0002,
+    lon: POSITION.longitude,
+    teaser_fr: 'Une rue fictive.',
+    teaser_en: 'A fictional street.',
+    themes: [],
+  }));
+
+  test('the summary says that the list leaves places out', async ({ page }) => {
+    await mockGeoplateforme(page);
+    const cell = encodeGeohash(POSITION.latitude, POSITION.longitude, TILE_PRECISION);
+    await page.route('**/data/tiles/*.json', (route) =>
+      new URL(route.request().url()).pathname === `/data/tiles/${cell}.json`
+        ? route.fulfill({ json: CROWDED_TILE })
+        : route.fulfill({ status: 404 }),
+    );
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+    await expect(aroundMeList(page)).toHaveCount(20);
+    await expect(aroundMeList(page).last().getByRole('heading')).toHaveText('Rue fictive 20');
+    await expect(page.locator('[data-panel-summary]')).toHaveText(
+      'Plus de 20 lieux à moins de 500 m. Le plus proche : Rue fictive 1.',
+    );
   });
 });
 

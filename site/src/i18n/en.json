@@ -25,6 +25,7 @@
     "title": "Around me",
     "title-address": "Around {address}",
     "found": "{places} within 500 m. The nearest: {name}.",
+    "found-more": "More than {places} within 500 m. The nearest: {name}.",
     "empty": "No place within 500 m. Move the map to explore.",
     "unavailable": "Your position is not available. Search for an address instead.",
     "outside": "Lieu-dit only covers Paris for now.",

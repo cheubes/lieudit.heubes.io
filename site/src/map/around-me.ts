@@ -95,6 +95,8 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   let request = 0;
   /** `null` until the first list of a search or of a start is drawn. */
   let shown: Nearby<PlaceSummary>[] | null = null;
+  /** More places are within the radius than the list shows. */
+  let truncated = false;
   let announced = '';
   const cards = new Map<string, HTMLElement>();
 
@@ -120,6 +122,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   const clearList = () => {
     request += 1;
     shown = null;
+    truncated = false;
     announced = '';
     cards.clear();
     list.replaceChildren();
@@ -137,8 +140,9 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     }
   };
 
-  const render = (nearby: Nearby<PlaceSummary>[]) => {
+  const render = (nearby: Nearby<PlaceSummary>[], more: boolean) => {
     shown = nearby;
+    truncated = more;
     const items = nearby.map((entry) => {
       let card = cards.get(entry.place.id);
       if (card) updateNearby(card, language, entry, heading);
@@ -157,10 +161,11 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     if (first) {
       showMessage('');
       // Announced only when the count or the nearest place changes, not at each step.
-      const key = `${nearby.length} ${first.place.id}`;
+      const key = `${nearby.length} ${more} ${first.place.id}`;
       if (key !== announced) {
         announced = key;
-        summary.textContent = interpolate(translate(language, 'around-me.found'), {
+        const text = translate(language, more ? 'around-me.found-more' : 'around-me.found');
+        summary.textContent = interpolate(text, {
           places: translateCount(language, 'counts.places', nearby.length),
           name: first.place.name,
         });
@@ -189,8 +194,11 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     const current = (request += 1);
     const places = await loadTiles(tilesAround(origin));
     if (current !== request) return;
-    const nearby = nearestWithin(origin, places, RADIUS_IN_METERS, MAXIMUM_PLACES);
-    if (changed(nearby, shown)) render(nearby);
+    // One more than shown, to know whether the list leaves places out.
+    const found = nearestWithin(origin, places, RADIUS_IN_METERS, MAXIMUM_PLACES + 1);
+    const nearby = found.slice(0, MAXIMUM_PLACES);
+    const more = found.length > MAXIMUM_PLACES;
+    if (changed(nearby, shown) || more !== truncated) render(nearby, more);
   };
 
   const onOrientation = (event: Event) => {
