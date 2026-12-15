@@ -127,7 +127,7 @@ Delivers: AC-SITE-17, AC-SITE-18.
 
 Done when: the criteria are covered and all checks pass.
 
-## [ ] 15. First data run: the 5th district
+## [x] 15. First data run: the 5th district
 
 Before the run, on stories written with the current prompts:
 
@@ -142,6 +142,8 @@ Then, the data run itself, after a dry run approved by the maintainer, review of
 Delivers: AC-PIPE-18, AC-PIPE-19, AC-WRITE-13, AC-WRITE-19.
 
 Done when: the scores and the readings in the street are recorded, the review meets the publication gate, and the data run is merged.
+
+Recorded: the interest scores are in `data/published/reviews/`. The maintainer reported on 2026-12-15 that the readings in the street by five people were done and their results satisfactory, with no change to the prompts or the eligibility threshold. The data run was merged in #22.
 
 ## [ ] 16. Publication
 
