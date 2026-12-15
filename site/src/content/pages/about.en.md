@@ -28,7 +28,7 @@ The code is on [GitHub](https://github.com/cheubes/lieudit.heubes.io), and the p
 <h2 id="privacy">Privacy</h2>
 
 - No cookie, no advertising, no account, no tracking.
-- Your position, when you use "Around me", stays on your device: it is never sent or stored.
+- Your position, when you use "Around me", stays on your device: its coordinates are never sent or stored. To show what is around you, the site still asks GitHub, its host, for the places of the square of about 800 m by 600 m you are in and of the eight squares around it, and the map, centered on you, asks the IGN for its layers. These requests give away the area you are in.
 - The map layers and the address search come from the IGN Géoplateforme (`data.geopf.fr`), which receives the map area displayed and the text typed in the search.
 
 ## Report an error or ask for a removal

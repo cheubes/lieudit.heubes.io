@@ -175,7 +175,7 @@ On each place page, a small map centered on the place, with a control to switch 
 ### FS-SITE-7: privacy
 
 - No cookie, no advertising, no third-party script other than the audience measurement of FS-SITE-9.
-- The position is used in the browser only: never sent, never stored, never measured (ADR-0017).
+- The position is used in the browser only: never sent, never stored, never measured (ADR-0017). The places and the map tiles of its area are requested from the site's host and from the IGN Géoplateforme, which can tell the area, not the coordinates; the "About" page says so.
 - The external requests are to the IGN Géoplateforme (map tiles, and the text typed in the address search), and, once FS-SITE-9 is enabled, to the audience measurement service. The "About" page says so.
 
 ### FS-SITE-8: accessibility
