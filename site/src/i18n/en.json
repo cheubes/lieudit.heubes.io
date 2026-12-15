@@ -19,6 +19,7 @@
   "around-me": {
     "start": "Around me",
     "locating": "Locating…",
+    "cancel": "Cancel",
     "stop": "Stop",
     "recenter": "Recenter",
     "title": "Around me",

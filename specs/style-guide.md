@@ -108,7 +108,7 @@ On `--color-surface-sunken`, `--radius-lg`, compact: `--space-3` between facts a
 
 ### "Around me" button and panel
 
-- Button: primary action, `--color-accent` background, `--color-on-accent` text, `locate` icon, "Autour de moi" / "Around me". When active: `locate-fixed` icon, "Arrêter" / "Stop".
+- Button: primary action, `--color-accent` background, `--color-on-accent` text, `locate` icon, "Autour de moi" / "Around me". While waiting for the position: `x` icon, "Localisation …" / "Locating…", and the button cancels. When active: `locate-fixed` icon, "Arrêter" / "Stop".
 - Panel: on mobile, a bottom sheet over the map with three heights (peek showing the count and first result, half, full), draggable and operable with a button; from 1024 px, a side panel on the left of the map.
 - List items: place card with the distance ("120 m") and an arrow icon (`navigation-2`) rotated by the bearing, plus the cardinal direction in text.
 
