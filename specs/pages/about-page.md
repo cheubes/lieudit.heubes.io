@@ -17,7 +17,7 @@ Explain how the stories are made, what they rest on and what they do not do, cre
 3. **Sources**: the table of `ATTRIBUTION.md` (name, publisher, license, link, retrieval date), generated at build time from `data/published/ATTRIBUTION.md`, plus the IGN map layers.
 4. **Licenses**: code and stories under CC0 1.0, places and facts under ODbL 1.0 (with the reason), map layers under their IGN license. Link to the repository and to `data/published/`.
 5. **Privacy**: no cookie, no advertising; the position stays on the device; the address search and the map tiles go to the IGN Géoplateforme (`data.geopf.fr`), which receives the text typed and the map area displayed (FS-SITE-7); the places around the reader are loaded from the site's host by squares of about 800 × 600 m (ADR-0015), and the map centered on them from the IGN: these requests tell the area the reader is in, not their coordinates. Once audience measurement is enabled: what is measured and what is not, why, the service and its host, the retention, and the control "Ne pas compter mes visites sur ce navigateur" / "Don't count my visits on this browser", a switch showing its current state (FS-SITE-9).
-6. **Report an error or ask for a removal**: the issue form, and the removal policy of FS-CONTENT-5. Contact per Q9.
+6. **Report an error or ask for a removal**: the issue form, and the removal policy of FS-CONTENT-5. GitHub is the only contact (ADR-0052).
 7. **Legal notice**: a link to the legal notice page.
 8. **Credits**: fonts (Fraunces, Public Sans, SIL OFL), icons (Lucide, ISC), map library (MapLibre GL JS, BSD-3-Clause).
 

@@ -1,6 +1,6 @@
 ## Publisher
 
-Lieu-dit is published by Christophe Heubès, as a private individual. Contact: through a [request on GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new/choose).
+Lieu-dit is published by Christophe Heubès, as a private individual. Contact: only through a [request on GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new/choose).
 
 ## Publication director
 
@@ -8,7 +8,7 @@ Christophe Heubès.
 
 ## Hosting
 
-- Site: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States ([github.com](https://github.com/)).
+- Site: GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States ([github.com](https://github.com/)). GitHub publishes no phone number: it can be reached through its [contact form](https://github.com/contact).
 - Map layers and address search: IGN, Géoplateforme ([ign.fr](https://www.ign.fr/)).
 
 ## Intellectual property
