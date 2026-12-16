@@ -185,6 +185,13 @@ test('AC-SITE-05: a place page shows its story, its facts with their sources, it
   await expect(main.getByText('Données mises à jour le 15 janvier 2026')).toBeVisible();
 });
 
+test('an inscription shows as its fact gives it, without added quotation marks', async ({
+  page,
+}) => {
+  await page.goto('/places/zelie-martin-9001/');
+  await expect(page.locator('.inscription')).toHaveText('ICI VÉCUT / ZÉLIE MARTIN / HORLOGÈRE');
+});
+
 test('AC-SITE-05: the English place page labels the facts in English and keeps their French text', async ({
   page,
 }) => {

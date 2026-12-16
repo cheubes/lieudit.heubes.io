@@ -104,7 +104,7 @@ Under the story, before the facts: `sparkles` icon in `--color-text-muted`, `sm`
 
 ### Facts list (`FactList`)
 
-On `--color-surface-sunken`, `--radius-lg`, compact: `--space-3` between facts and around them. A `<dl>`: fact kind label in `xs` uppercase spaced `--color-text-muted`, then the fact text in `sm`, followed on the same line, when it fits, by the source name as a link in `xs` with the `external-link` icon (14 px). The link keeps a 44 px touch target through vertical padding offset by a negative margin, so that it does not add height to the list. Inscriptions in Fraunces italic between quotation marks.
+On `--color-surface-sunken`, `--radius-lg`, compact: `--space-3` between facts and around them. A `<dl>`: fact kind label in `xs` uppercase spaced `--color-text-muted`, then the fact text in `sm`, followed on the same line, when it fits, by the source name as a link in `xs` with the `external-link` icon (14 px). The link keeps a 44 px touch target through vertical padding offset by a negative margin, so that it does not add height to the list. Inscriptions in Fraunces italic, without added quotation marks: an inscription may hold its own, and its kind label already announces it.
 
 ### "Around me" button and panel
 

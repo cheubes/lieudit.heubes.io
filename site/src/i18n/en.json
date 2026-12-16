@@ -49,7 +49,8 @@
     "label": "Search for an address",
     "placeholder": "An address in Paris",
     "suggestions": "Suggested addresses",
-    "no-results": "No address found in Paris."
+    "no-results": "No address found in Paris.",
+    "unavailable": "The address search is not responding right now."
   },
   "map": {
     "label": "Map of Paris",

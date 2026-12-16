@@ -451,6 +451,21 @@ test.describe('around me, without a position in Paris', () => {
   });
 });
 
+test('when the address search cannot be reached, its status says so', async ({ page }) => {
+  await mockGeoplateforme(page);
+  await page.route(`${GEOPLATEFORME}/geocodage/search**`, (route) =>
+    route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await openHome(page);
+
+  await page.getByRole('combobox', { name: 'Chercher une adresse' }).fill('3 rue Imag');
+
+  await expect(page.locator('[data-search-status]')).toHaveText(
+    "La recherche d'adresse ne répond pas pour l'instant.",
+  );
+  await expect(page.getByRole('option')).toHaveCount(0);
+});
+
 test('AC-SITE-13: picking an address centers the map on it and lists the nearest places', async ({
   page,
 }) => {

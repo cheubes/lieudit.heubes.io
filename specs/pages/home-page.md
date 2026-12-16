@@ -44,7 +44,7 @@ The close button of the panel stops "Around me", as the button does, or closes t
 
 ## Address search
 
-As in "Address search" (`technical-specifications.md`). Choosing a suggestion fills the same panel as "Around me", titled "Autour de {address}" / "Around {address}", without following any position.
+As in "Address search" (`technical-specifications.md`). Choosing a suggestion fills the same panel as "Around me", titled "Autour de {address}" / "Around {address}", without following any position. When the search cannot be reached (offline, error of the service): "La recherche d'adresse ne répond pas pour l'instant." / "The address search is not responding right now."
 
 ## States
 

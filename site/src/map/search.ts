@@ -109,17 +109,20 @@ export function createSearch(
 
   const query = async (text: string) => {
     controller?.abort();
-    controller = new AbortController();
+    const current = new AbortController();
+    controller = current;
     const url = new URL(SEARCH_URL);
     for (const [name, value] of Object.entries(SEARCH_PARAMETERS)) url.searchParams.set(name, value);
     url.searchParams.set('q', text);
     try {
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await fetch(url, { signal: current.signal });
       if (!response.ok) throw new Error(`Geocoding: HTTP ${response.status}`);
       show(parseSuggestions(await response.json()));
     } catch {
-      // Offline or refused: no suggestion, and the reader can still use the map.
+      // Replaced by the next keystroke: not a failure.
+      if (current.signal.aborted) return;
       close();
+      status.textContent = translate(language, 'search.unavailable');
     }
   };
 

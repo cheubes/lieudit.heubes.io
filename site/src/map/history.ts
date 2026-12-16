@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
-import { LANGUAGES, type Language } from '../i18n';
+import { LANGUAGES, translate, type Language } from '../i18n';
 import { PLACE_KINDS } from '../lib/map-data';
 import { newMap, watchBaseMap } from './map';
 import { MARKER_SIZE, markerImage } from './markers';
@@ -114,12 +114,17 @@ export async function showPlaceMap(section: HTMLElement): Promise<void> {
 
   let map: MapLibreMap;
   try {
-    map = await newMap(container, language, {
-      style: layersStyle(visible),
-      center: [place.lon, place.lat],
-      zoom: PLACE_ZOOM,
-      maxZoom: lastZoomOf(visible),
-    });
+    map = await newMap(
+      container,
+      language,
+      {
+        style: layersStyle(visible),
+        center: [place.lon, place.lat],
+        zoom: PLACE_ZOOM,
+        maxZoom: lastZoomOf(visible),
+      },
+      translate(language, 'history.label'),
+    );
   } catch {
     failure.hidden = false;
     return;
