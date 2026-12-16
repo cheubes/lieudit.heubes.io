@@ -9,7 +9,7 @@ import {
 import { isInParis, nearestWithin, type Coordinates, type Nearby } from '../lib/geo';
 import { tilesAround, type PlaceSummary } from '../lib/map-data';
 import { placeCard, updateNearby } from './cards';
-import { CLOSE_ZOOM, moveTo, prefersReducedMotion, showParis } from './map';
+import { CLOSE_ZOOM, moveTo, prefersReducedMotion, showParis } from './camera';
 import type { Markers } from './markers';
 import { loadTiles } from './tiles';
 

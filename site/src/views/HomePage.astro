@@ -155,8 +155,7 @@ const coverage =
   import { parseDistrictSummaries, type DistrictSummary } from '../lib/map-data';
   import { createAroundMe } from '../map/around-me';
   import { isInParis } from '../lib/geo';
-  import { CLOSE_ZOOM, createMap, watchBaseMap } from '../map/map';
-  import { addMarkers, MARKER_SOURCES } from '../map/markers';
+  import { CLOSE_ZOOM } from '../map/camera';
   import { createSearch } from '../map/search';
   import { loadVisibleTiles, onPlacesLoaded } from '../map/tiles';
 
@@ -212,6 +211,11 @@ const coverage =
   const placeMatch = /^#place=(-?[\d.]+),(-?[\d.]+)$/.exec(window.location.hash);
   const place = placeMatch && { lat: Number(placeMatch[1]), lon: Number(placeMatch[2]) };
   try {
+    // Imported apart, so that "Around me" and the search work before MapLibre has loaded.
+    const [{ createMap, watchBaseMap }, { addMarkers, MARKER_SOURCES }] = await Promise.all([
+      import('../map/map'),
+      import('../map/markers'),
+    ]);
     const map = place && isInParis(place)
       ? await createMap(container, language, place, CLOSE_ZOOM)
       : await createMap(

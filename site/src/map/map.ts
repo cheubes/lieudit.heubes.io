@@ -1,4 +1,4 @@
-import 'maplibre-gl/dist/maplibre-gl.css';
+import styleSheetUrl from 'maplibre-gl/dist/maplibre-gl.css?url';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import {
   AttributionControl,
@@ -12,23 +12,13 @@ import {
 } from 'maplibre-gl';
 import { translate, type Language } from '../i18n';
 import type { Coordinates } from '../lib/geo';
+import { PARIS_VIEW, PLACES_MIN_ZOOM } from './camera';
 
 export const STYLE_URL =
   'https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/gris.json';
 
 /** The font of the district counts, served with the glyphs of the style. */
 export const LABEL_FONT = 'Source Sans Pro Bold';
-
-/** District markers up to zoom 14, place markers from zoom 15 (pages/home-page.md). */
-export const PLACES_MIN_ZOOM = 15;
-
-/** Zoom of the map around a position, an address or a district. */
-export const CLOSE_ZOOM = 16;
-
-const PARIS_VIEW: [[number, number], [number, number]] = [
-  [2.224, 48.815],
-  [2.47, 48.902],
-];
 
 /** The only colors outside the tokens (style-guide.md, "Map"). */
 const BASE_MAP_COLORS = {
@@ -45,6 +35,24 @@ const FILL_COLORS: Record<string, string> = {
 };
 
 setWorkerUrl(workerUrl);
+
+let styleSheet: Promise<void> | undefined;
+
+/**
+ * The style sheet of MapLibre, linked only when a map is drawn: imported with the module, it would
+ * be linked in the head of the page and hold back its first paint.
+ */
+function loadStyleSheet(): Promise<void> {
+  styleSheet ??= new Promise((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = styleSheetUrl;
+    link.onload = () => resolve();
+    link.onerror = () => reject(new Error('MapLibre style sheet'));
+    document.head.append(link);
+  });
+  return styleSheet;
+}
 
 /** The `gris` style of Plan IGN, with the paint overrides of the style guide. */
 function overrideColors(style: StyleSpecification): StyleSpecification {
@@ -63,44 +71,18 @@ function overrideColors(style: StyleSpecification): StyleSpecification {
   return { ...style, layers };
 }
 
-export function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/**
- * Moves the map, without animation when the reader asks for reduced motion. `bottom`: the height
- * of the map covered from below, above which the point is centered.
- */
-export function moveTo(
-  map: MapLibreMap,
-  { lat, lon }: Coordinates,
-  zoom?: number,
-  bottom = 0,
-): void {
-  const camera = {
-    center: [lon, lat] as [number, number],
-    zoom: zoom ?? map.getZoom(),
-    padding: { top: 0, right: 0, left: 0, bottom },
-  };
-  if (prefersReducedMotion()) map.jumpTo(camera);
-  else map.easeTo(camera);
-}
-
-export function showParis(map: MapLibreMap): void {
-  map.fitBounds(PARIS_VIEW, { animate: !prefersReducedMotion() });
-}
-
 /**
  * A map with the controls of the site, resolved once its style is loaded, without waiting for its
  * tiles: a tile that never answers must not hold back the markers. Rejected when the browser
  * cannot draw the map.
  */
-export function newMap(
+export async function newMap(
   container: HTMLElement,
   language: Language,
   options: Pick<MapOptions, 'style' | 'bounds' | 'center' | 'zoom' | 'maxZoom'>,
   title = translate(language, 'map.label'),
 ): Promise<MapLibreMap> {
+  await loadStyleSheet();
   const map = new MapLibreMap({
     container,
     ...options,

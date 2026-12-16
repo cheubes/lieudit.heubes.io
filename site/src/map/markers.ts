@@ -8,7 +8,8 @@ import type { Language } from '../i18n';
 import { circleRing, type Coordinates } from '../lib/geo';
 import { PLACE_KINDS, type DistrictSummary, type PlaceKind, type PlaceSummary } from '../lib/map-data';
 import { placeCard } from './cards';
-import { LABEL_FONT, moveTo, PLACES_MIN_ZOOM } from './map';
+import { moveTo, PLACES_MIN_ZOOM } from './camera';
+import { LABEL_FONT } from './map';
 
 export const MARKER_SIZE = 18;
 const SELECTED_MARKER_SIZE = 22;

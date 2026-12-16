@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { geohashesCovering } from '../lib/geohash';
 import { parsePlaceSummaries, TILE_PRECISION, type PlaceSummary } from '../lib/map-data';
-import { PLACES_MIN_ZOOM } from './map';
+import { PLACES_MIN_ZOOM } from './camera';
 
 const tiles = new Map<string, Promise<PlaceSummary[]>>();
 const places = new Map<string, PlaceSummary>();
