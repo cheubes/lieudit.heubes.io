@@ -277,12 +277,39 @@ export function validatePublishedData(files: PublishedFiles): PublishedData {
 
     problems.push(...placeProblems);
     if (placeProblems.length === 0 && slug !== undefined && french && english) {
-      publishedPlaces.push({ ...place, slug, facts: placeFacts, stories: { fr: french, en: english } });
+      publishedPlaces.push({
+        ...place,
+        address: place.address && withFrenchSpaces(place.address),
+        slug,
+        facts: placeFacts.map((fact) => ({ ...fact, text: withFrenchSpaces(fact.text) })),
+        stories: { fr: withFrenchStorySpaces(french), en: english },
+      });
     }
   }
 
   if (problems.length > 0 || meta === undefined) throw new PublishedDataError(problems);
   return { places: publishedPlaces, districts, meta, sources };
+}
+
+/**
+ * A no-break space instead of the space before ":", ";", "!" and "?", which the addresses, the
+ * facts and the French stories leave out (ADR-0054). Addresses and facts are in French in both
+ * languages.
+ */
+export function withFrenchSpaces(text: string): string {
+  return text.replace(/ (?=[:;!?])/g, '\u00a0');
+}
+
+function withFrenchStorySpaces(story: Story): Story {
+  return {
+    ...story,
+    teaser: withFrenchSpaces(story.teaser),
+    body: withFrenchSpaces(story.body),
+    sentences: story.sentences.map((sentence) => ({
+      ...sentence,
+      text: withFrenchSpaces(sentence.text),
+    })),
+  };
 }
 
 const ATTRIBUTION_ROW = /^\| \[(.+)\]\((\S+)\) \| (.+) \| (.+) \| (\S+) \|$/;

@@ -17,6 +17,10 @@ TEASER = -1
 QUOTE = re.compile(r'"([^"]+)"|«([^»]+)»|“([^”]+)”')
 CAPITALIZED = re.compile(r"(?<!\w)[A-ZÀ-ÖØ-Þ][\w-]*")
 SENTENCE_START = re.compile(r"(?:^|[.!?…]\s+)\W*$")
+SENTENCE_BREAK = re.compile(r"(\w+)[.!?…]\s+(?=[A-ZÀ-ÖØ-Þ])")
+SENTENCE_END = re.compile(r"[.!?…][\"»”)]*$")
+# Lowercase abbreviations that a capitalized word can follow: "no. 5 Rue", "St. Paul".
+ABBREVIATIONS = frozenset("av bd cf dr mgr mlle mme mr mrs no nos st ste vol".split())  # noqa: SIM905
 
 GROUPED_NUMBER = re.compile(r"(?<!\d)\d{1,3}(?:[\s,.]\d{3})+(?!\d)")
 ROMAN_NUMBER = re.compile(
@@ -114,6 +118,10 @@ def _check_text(
     language: Language,
 ) -> None:
     label = "teaser" if index == TEASER else f"sentence {index}"
+    if several_sentences(text):
+        result.failures.append(f"{label}: more than one sentence")
+    elif not SENTENCE_END.search(text):
+        result.failures.append(f"{label}: does not end as a sentence")
     source = " . ".join(fact["text"] for fact in cited)
     dates = " ".join(fact["date"] for fact in cited if re.fullmatch(r"[\d-]+", fact["date"] or ""))
 
@@ -134,6 +142,15 @@ def _check_text(
     for phrase in forbidden_phrases(language):
         if contains_words(text, phrase) and not contains_words(source, phrase):
             result.failures.append(f'{label}: forbidden unless a fact says it: "{phrase}"')
+
+
+def several_sentences(text: str) -> bool:
+    """Whether a sentence ends before the last one, outside quotes."""
+    # Capitals ("P.C. DU") and initials ("J. Arnoux") end no sentence here.
+    return any(
+        word.casefold() not in ABBREVIATIONS and (word[-1].islower() or word.isdigit())
+        for word in SENTENCE_BREAK.findall(QUOTE.sub('""', text))
+    )
 
 
 def count_words(text: str) -> int:

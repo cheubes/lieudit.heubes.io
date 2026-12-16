@@ -230,7 +230,11 @@ class WikidataAdapter:
         label_of = {**labels["mul"], **labels["fr"]}
         statements: defaultdict[str, Statements] = defaultdict(dict)
         for name in names:
-            for row in self._bindings(directory / f"{name}.json"):
+            # The endpoint answers in any order, and this order numbers the facts.
+            rows = sorted(
+                self._bindings(directory / f"{name}.json"), key=lambda row: sorted(row.items())
+            )
+            for row in rows:
                 statement = {key: value for key, value in row.items() if key != subject}
                 value = row.get("value", "")
                 if label := label_of.get(value):

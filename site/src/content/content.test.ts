@@ -204,3 +204,31 @@ describe('AC-SITE-01: content validation', () => {
     expect(problemsOf({ ...fixtures, exclusions: '[]\n' })).toEqual([]);
   });
 });
+
+describe('AC-SITE-30: French no-break spaces', () => {
+  const ofPlaque = (row: Row) => row.id === 'plaque-9001' || row.place_id === 'plaque-9001';
+
+  function withPunctuation(): PublishedFiles {
+    return {
+      ...fixtures,
+      places: withRow('places', ofPlaque, { address: '1 rue A ; 2 rue B' }).places,
+      facts: withRow('facts', ofPlaque, { text: 'Protection : inscrit, voir http://exemple.fr' })
+        .facts,
+      stories: withRow('stories', ofPlaque, { teaser: 'Qui vécut ici ? Une horlogère !' }).stories,
+    };
+  }
+
+  test('replaces the space before a colon, a semicolon, "!" and "?" in French texts', () => {
+    const plaque = validatePublishedData(withPunctuation()).places.find(ofPlaque);
+
+    expect(plaque?.address).toBe('1 rue A\u00a0; 2 rue B');
+    expect(plaque?.facts[0]?.text).toBe('Protection\u00a0: inscrit, voir http://exemple.fr');
+    expect(plaque?.stories.fr.teaser).toBe('Qui vécut ici\u00a0? Une horlogère\u00a0!');
+  });
+
+  test('leaves the English stories as they are', () => {
+    const plaque = validatePublishedData(withPunctuation()).places.find(ofPlaque);
+
+    expect(plaque?.stories.en.teaser).toBe('Qui vécut ici ? Une horlogère !');
+  });
+});

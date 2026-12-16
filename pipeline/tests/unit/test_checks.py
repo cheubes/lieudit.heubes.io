@@ -21,7 +21,7 @@ DATA = {
     },
     "facts": FACTS,
 }
-FILLER = "une maison " * 20
+FILLER = "une maison " * 19 + "une maison."
 
 
 def check(
@@ -173,7 +173,7 @@ def test_reads_numbers_in_all_their_forms() -> None:
 
 
 @pytest.mark.parametrize(
-    ("teaser", "accepted"), [("x" * 140, True), ("x" * 141, False)], ids=["140", "141"]
+    ("teaser", "accepted"), [("x" * 139 + ".", True), ("x" * 140 + ".", False)], ids=["140", "141"]
 )
 def test_teaser_length(teaser: str, accepted: bool) -> None:
     """AC-WRITE-07"""
@@ -187,11 +187,11 @@ def test_teaser_length(teaser: str, accepted: bool) -> None:
 def test_body_length(words: int, accepted: bool) -> None:
     """AC-WRITE-07"""
     expected = [] if accepted else [f"body: {words} words, 40 to 160 expected"]
-    assert check("Une maison.", filler="mot " * (words - 2)).failures == expected
+    assert check("Une maison.", filler="mot " * (words - 3) + "mot.").failures == expected
 
 
 def test_punctuation_is_not_a_word() -> None:
-    assert check("Une maison : oui !", filler="mot " * 37).failures == []
+    assert check("Une maison : oui !", filler="mot " * 36 + "mot.").failures == []
 
 
 @pytest.mark.parametrize(
@@ -213,12 +213,17 @@ def test_french_story_names_only_what_its_facts_name(text: str, fact: str, unkno
     [
         "Bâtie par Anselme Dupont.",
         "La maison de l'Œillet, rue Imaginaire, à Paris.",
-        "Une maison. Ailleurs, rien.",
         "Le Tribunaux parisien.",
     ],
 )
 def test_known_names_are_accepted(text: str) -> None:
     assert check(text, "f4", "f5").failures == []
+
+
+def test_first_word_of_a_sentence_is_not_a_name() -> None:
+    assert check("Une maison. Ailleurs, rien.", "f4", "f5").failures == [
+        "sentence 0: more than one sentence"
+    ]
 
 
 def test_unknown_name_of_an_english_story_goes_to_the_verifier() -> None:
@@ -286,3 +291,33 @@ def test_paragraphs_start_at_a_sentence(breaks: tuple[int, ...]) -> None:
 def test_three_themes_at_most() -> None:
     assert check(themes=tuple(Theme)[:3]).failures == []
     assert check(themes=tuple(Theme)[:4]).failures == ["themes: 4, 3 at most"]
+
+
+@pytest.mark.parametrize(
+    ("text", "teaser", "failure"),
+    [
+        ("Une maison. Une horloge.", "Une horloge, une rue.", "sentence 0: more than one sentence"),
+        ("Une maison", "Une horloge, une rue.", "sentence 0: does not end as a sentence"),
+        ("Une maison.", "En 1901, une horlogère. Ici, rien.", "teaser: more than one sentence"),
+        ("Une maison.", "Une horloge, une rue", "teaser: does not end as a sentence"),
+    ],
+)
+def test_teaser_and_sentences_are_one_sentence(text: str, teaser: str, failure: str) -> None:
+    """AC-WRITE-20"""
+    assert check(text, teaser=teaser).failures == [failure]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "A house at no. 3 Rue Imaginaire.",
+        "Built by J. Martin.",
+        "A plaque of the P.C. DU COLONEL MARTIN.",
+        'It reads "ICI VÉCUT. ZÉLIE MARTIN".',
+        'It reads "ICI VÉCUT ZÉLIE MARTIN."',
+        "Who lived here?",
+    ],
+)
+def test_abbreviations_initials_capitals_and_quotes_end_no_sentence(text: str) -> None:
+    """AC-WRITE-20"""
+    assert check(text, language=Language.ENGLISH).failures == []

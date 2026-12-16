@@ -50,7 +50,7 @@ One atomic statement from one source record.
 
 | Attribute | Type | Description |
 |---|---|---|
-| `id` | string | `<place id>/<source id>/<n>`, `n` from 1 in source order. Stable as long as the source record does not change |
+| `id` | string | `<place id>/<source id>/<n>`, `n` from 1 in source order, Wikidata statements sorted first (ADR-0053). Stable as long as the source record does not change |
 | `place_id` | string | |
 | `kind` | FactKind | See below |
 | `text` | string | French. Free text as given by the source, trimmed, whitespace normalized, never rewritten. Structured values (a Wikidata statement, a date field) are turned into text by one fixed French template per property, in code (`technical-specifications.md`, "Facts") |
@@ -208,6 +208,8 @@ The site build reads `data/published/` and generates, as static files (`technica
 | `sitemap.xml` | All indexable pages (AC-SITE-04) |
 
 `PlaceSummary`: `id`, `slug`, `kind`, `name`, `lat`, `lon`, `teaser_fr`, `teaser_en`, `themes`. Coordinates rounded to 5 decimals. A tile holds both languages, so a tile cached in one language serves the other offline.
+
+In the addresses, the facts and the French stories, the site writes a no-break space instead of an ordinary space before `:`, `;`, `!` and `?`. The published files keep the texts as the sources and the agents gave them (ADR-0054, AC-SITE-30).
 
 ## 6. Browser storage
 

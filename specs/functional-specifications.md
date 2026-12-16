@@ -236,12 +236,14 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-17** [test] Given a person that Mérimée links to a monument, when `build` runs, then a fact names them only if the list of validated persons holds that person for that record; otherwise no fact is created and the reason is recorded.
 - **AC-PIPE-18** [test] Given a Wikidata street item attached to a `street` place, naming in P138 a human and a non-human, when `build` runs, then each statement of the human among the namesake properties gives one narrative `namesake` fact of the street, beginning with the person's name and sourced to the person's item, whether or not `paris-streets` gives an origin of the name; the non-human gives none; given an item that is not attached to a street, then its namesakes give no fact.
 - **AC-PIPE-19** [test] Given a namesake who is a woman, or a man, and an occupation or position that has a French female form, or male form, then the fact uses the form of the namesake's gender; given a value without that form, or a namesake whose gender is neither, then the fact uses the French label.
+- **AC-PIPE-20** [test] Given two Wikidata downloads holding the same statements in a different order, when `build` runs on each, then the facts and their IDs are the same.
+- **AC-PIPE-21** [test] Given a Mérimée historical note or description with `£` between two paragraphs or at its end, when `build` runs, then no fact holds `£`.
 
 ### Writing and verification
 
 - **AC-WRITE-01** [test] Given an eligible place, when `write` prepares its batch, then its item holds the facts of that place only, with its key and language, and the instructions file is the one of the current prompt version.
 - **AC-WRITE-02** [test] Given `--dry-run`, when `write` runs, then it reports the number of stories and batches left and the estimated tokens, and writes no file.
-- **AC-WRITE-03** [test] Given a place whose facts, prompt version and model are unchanged since its verified story, when `write` runs, then no batch holds it and its story is kept.
+- **AC-WRITE-03** [test] Given a place whose facts, prompt version and model are unchanged since its verified story, and whose story passes the current checks, when `write` runs, then no batch holds it and its story is kept.
 - **AC-WRITE-04** [test] Given a place whose facts changed, when `write` runs, then its story is written again.
 - **AC-WRITE-05** [test] Given a writer output with a sentence citing no fact or an unknown fact ID, then the deterministic checks reject it.
 - **AC-WRITE-06** [test] Given a sentence giving a number or a year absent from its cited facts, then the deterministic checks reject it.
@@ -258,6 +260,8 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-WRITE-17** [test] Given a run stopped at any step, with output files missing, unreadable or incomplete, when `write` runs again, then it keeps the valid results, counts no attempt for the missing ones, and prepares again only what is left.
 - **AC-WRITE-18** [test] The models of the agent definitions are those of `config.py`, and the only tools of these agents are `Read` and `Write`.
 - **AC-WRITE-19** [test] Given a street whose name joins several people with "et", and a story whose body names one of them only, or names them only within the full name of the street, then the deterministic checks reject it.
+- **AC-WRITE-20** [test] Given a teaser or a sentence of the body that holds two sentences, or a sentence of the body that does not end with `.`, `!`, `?` or `…`, then the deterministic checks reject the story; given a full stop after an abbreviation, initials or capitals, or inside a quote, then they do not.
+- **AC-WRITE-21** [test] Given a verified story whose facts are unchanged and that fails a deterministic check, when `write` runs, then the story is written again; given a verified story that passes them, then it is not.
 
 ### Site
 
@@ -290,6 +294,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-27** [manual] The measurement service is configured with a retention of 25 months at most, no cross-site sharing, and no other goal than those of FS-SITE-9, as written in the "About" page.
 - **AC-SITE-28** [e2e] The legal notice page exists in French and in English, and the footer of every page links to it.
 - **AC-SITE-29** [e2e] Given published places in one district only, then the home page names that district, marks the 19 others as coming soon, and "Around me" without any place within 500 m recalls the district covered; given places in the 20 districts, then none of these texts appears.
+- **AC-SITE-30** [test] Given an address, a fact or a French story with an ordinary space before `:`, `;`, `!` or `?`, then the site shows a no-break space there; given an English story, or one of these signs without a space before it, then the text is unchanged.
 
 ### Live
 

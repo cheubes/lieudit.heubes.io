@@ -1,10 +1,12 @@
 import hashlib
+import json
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from agents_at_work import (
     INSCRIPTION,
+    age_runs,
     answer,
     complete_run,
     inputs,
@@ -20,6 +22,7 @@ from agents_at_work import (
 from records import monument, plaque
 
 from lieudit_pipeline import config
+from lieudit_pipeline.db import open_database
 
 
 def test_batch_holds_the_facts_of_each_place_only(capsys: pytest.CaptureFixture[str]) -> None:
@@ -160,6 +163,25 @@ def test_story_is_written_again_when_its_input_changes(
     write("--lang", "fr")
 
     assert keys("w1-fr-1") == rewritten
+
+
+def test_verified_story_that_fails_a_newer_check_is_written_again() -> None:
+    """AC-WRITE-21"""
+    set_places(*plaques(2))
+    complete_run()
+    age_runs()
+    # A teaser of two sentences, verified before the check of sentences existed.
+    output = story("plaque-9000--fr", teaser="Une horlogère. Elle a vécu ici.")
+    with open_database(config.DATABASE_PATH) as connection:
+        connection.execute(
+            "UPDATE attempts SET output = ? WHERE place_id = 'plaque-9000' AND lang = 'fr'",
+            [json.dumps(output, ensure_ascii=False)],
+        )
+
+    write()
+
+    assert list(inputs()) == ["w1-fr-1"]
+    assert keys("w1-fr-1") == ["plaque-9000--fr"]
 
 
 def test_text_that_looks_like_an_instruction_stays_a_string() -> None:

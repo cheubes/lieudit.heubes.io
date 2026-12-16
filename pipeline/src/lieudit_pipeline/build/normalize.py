@@ -83,6 +83,11 @@ class PlaceDraft:
             )
 
 
+def merimee_note(text: object) -> object:
+    """A note of Mérimée, where `£` separates the paragraphs."""
+    return text.replace("£", " ") if isinstance(text, str) else text
+
+
 def sentence_facts(kind: FactKind, text: object) -> list[Draft]:
     return [Draft(kind, sentence) for sentence in split_sentences(text)]
 
@@ -145,8 +150,10 @@ def build_monuments(
                     Draft(FactKind.PERSON, f"Personne liée à l'édifice : {person}")
                     for person in validated
                 ),
-                *sentence_facts(FactKind.HISTORY, fields["Historique"]),
-                *sentence_facts(FactKind.DESCRIPTION, fields["Description_de_l_edifice"]),
+                *sentence_facts(FactKind.HISTORY, merimee_note(fields["Historique"])),
+                *sentence_facts(
+                    FactKind.DESCRIPTION, merimee_note(fields["Description_de_l_edifice"])
+                ),
                 *templates.protections(fields["Date_et_typologie_de_la_protection"]),
                 *([Draft(FactKind.PROTECTION, precision, narrative=False)] if precision else []),
             ],
