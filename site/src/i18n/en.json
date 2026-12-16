@@ -14,7 +14,8 @@
     "title": "The hidden stories of Paris",
     "introduction": "The hidden stories of the places of Paris, told from public sources.",
     "districts-title": "The districts",
-    "coming-soon": "Coming soon"
+    "coming-soon": "Coming soon",
+    "no-script": "The map, \"Around me\" and the address search need JavaScript."
   },
   "around-me": {
     "start": "Around me",
