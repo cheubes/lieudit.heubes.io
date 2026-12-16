@@ -153,3 +153,17 @@ a:active {
     font-size: var(--font-size-3xl);
   }
 }
+
+/* The message of the place map's cooperative gestures, in a card that keeps its contrast on any tile. */
+.maplibregl-map .maplibregl-cooperative-gesture-screen {
+  background: var(--color-scrim);
+  font: 600 var(--font-size-base) / var(--line-height-heading) var(--font-body);
+  text-align: center;
+}
+
+.maplibregl-cooperative-gesture-screen > div {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
