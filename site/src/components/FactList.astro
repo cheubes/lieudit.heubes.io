@@ -28,7 +28,7 @@ const factLanguage = language === 'fr' ? undefined : 'fr';
       <div class="fact">
         <dt>{translate(language, `fact-kinds.${fact.kind}`)}</dt>
         <dd lang={factLanguage}>
-          {fact.kind === 'inscription' ? <span class="inscription">"{fact.text}"</span> : fact.text}
+          {fact.kind === 'inscription' ? <span class="inscription">{fact.text}</span> : fact.text}
         </dd>
         <dd class="source">
           <a

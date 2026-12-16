@@ -46,6 +46,16 @@ test.describe('place page map', () => {
     await mockGeoplateforme(page);
   });
 
+  test('the map is announced as the map around the place, not as the map of Paris', async ({
+    page,
+  }) => {
+    await openPlaceMap(page);
+    await expect(page.locator('[data-history] canvas')).toHaveAttribute(
+      'aria-label',
+      'Carte autour du lieu',
+    );
+  });
+
   test('the zoom buttons are 44 px and take the focus outline of the site', async ({ page }) => {
     await openPlaceMap(page);
     const zoomIn = page.getByRole('button', { name: 'Zoom avant' });

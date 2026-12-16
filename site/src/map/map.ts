@@ -99,6 +99,7 @@ export function newMap(
   container: HTMLElement,
   language: Language,
   options: Pick<MapOptions, 'style' | 'bounds' | 'center' | 'zoom' | 'maxZoom'>,
+  title = translate(language, 'map.label'),
 ): Promise<MapLibreMap> {
   const map = new MapLibreMap({
     container,
@@ -108,7 +109,7 @@ export function newMap(
     pitchWithRotate: false,
     touchPitch: false,
     locale: {
-      'Map.Title': translate(language, 'map.label'),
+      'Map.Title': title,
       'NavigationControl.ZoomIn': translate(language, 'map.zoom-in'),
       'NavigationControl.ZoomOut': translate(language, 'map.zoom-out'),
       'Popup.Close': translate(language, 'map.close'),
