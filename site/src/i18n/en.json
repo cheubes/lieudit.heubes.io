@@ -30,6 +30,7 @@
     "not-loaded": "The places of this area could not be loaded.",
     "unavailable": "Your position is not available. Search for an address instead.",
     "outside": "Lieu-dit only covers Paris for now.",
+    "paused": "Your position is no longer followed. Press \"Around me\" to follow it again.",
     "north": "Arrows are relative to north.",
     "expand": "Expand the list",
     "collapse": "Collapse the list",

@@ -43,9 +43,21 @@ export function updateNearby(
   heading: number | null,
 ): void {
   part(card, 'distance').textContent = formatDistance(language, distance);
-  part(card, 'arrow').style.setProperty('--rotation', `${bearing - (heading ?? 0)}deg`);
+  const arrow = part(card, 'arrow');
+  const rotation = nearestTurn(Number(arrow.dataset.rotation ?? NaN), bearing - (heading ?? 0));
+  arrow.dataset.rotation = String(rotation);
+  arrow.style.setProperty('--rotation', `${rotation}deg`);
   part(card, 'direction').textContent = translate(
     language,
     `directions.${cardinalDirection(bearing)}`,
   );
+}
+
+/**
+ * The angle equal to `target` modulo 360 that is nearest to `previous`, so that the arrow turns the
+ * short way: from 355° to 5°, through north, not back around.
+ */
+export function nearestTurn(previous: number, target: number): number {
+  if (!Number.isFinite(previous)) return target;
+  return previous + ((((target - previous) % 360) + 540) % 360) - 180;
 }
