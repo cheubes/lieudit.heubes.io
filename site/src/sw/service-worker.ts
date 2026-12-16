@@ -33,7 +33,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHES.shell);
-      await cache.addAll(__PRECACHE__);
+      // From the network: the HTTP cache may still hold the files of the previous build.
+      await cache.addAll(__PRECACHE__.map((path) => new Request(path, { cache: 'reload' })));
       await self.skipWaiting();
     })(),
   );

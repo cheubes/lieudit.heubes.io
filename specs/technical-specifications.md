@@ -444,7 +444,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 | Requests | Strategy |
 |---|---|
-| Precache: `/`, `/en/`, `/offline/`, `/en/offline/`, hashed CSS and JS of the shell (those of these four pages and of the scripts they load), fonts, favicons and PWA icons, `/data/districts.json`, manifests | Cache at install |
+| Precache: `/`, `/en/`, `/offline/`, `/en/offline/`, hashed CSS and JS of the shell (those of these four pages and of the scripts they load), fonts, favicons and PWA icons, `/data/districts.json`, manifests | Cache at install, from the network (`cache: 'reload'`): the HTTP cache of the browser may still hold the files of the previous build |
 | Hashed assets (`/_astro/*`) | Cache first |
 | HTML pages | Network first with a 3 s timeout, then cache, then the offline page of the language |
 | `/data/tiles/*` | Stale while revalidate |
