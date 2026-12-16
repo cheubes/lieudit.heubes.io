@@ -301,6 +301,4 @@ Each criterion has a stable ID and a tag stating how it is verified:
 
 ## 9. Open questions
 
-The proof of concept (implementation plan, step 1) resolved Q2 to Q8.
-
-- **Q9** Contact for error reports and for the legal notice: GitHub issues only, or also an e-mail address for readers without a GitHub account. Settled before publication (implementation plan, step 16).
+The proof of concept (implementation plan, step 1) resolved Q2 to Q8, and ADR-0052 settled Q9. No question is open.

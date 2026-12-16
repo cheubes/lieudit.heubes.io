@@ -1,6 +1,6 @@
 ## Éditeur
 
-Lieu-dit est édité par Christophe Heubès, à titre personnel. Contact : par une [demande sur GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new/choose).
+Lieu-dit est édité par Christophe Heubès, à titre personnel. Contact : uniquement par une [demande sur GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new/choose).
 
 ## Directeur de la publication
 
@@ -8,7 +8,7 @@ Christophe Heubès.
 
 ## Hébergement
 
-- Site : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis ([github.com](https://github.com/)).
+- Site : GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis ([github.com](https://github.com/)). GitHub ne publie pas de numéro de téléphone : il se contacte par son [formulaire de contact](https://github.com/contact).
 - Fonds de carte et recherche d'adresse : IGN, Géoplateforme ([ign.fr](https://www.ign.fr/)).
 
 ## Propriété intellectuelle
