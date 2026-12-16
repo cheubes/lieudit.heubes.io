@@ -104,18 +104,28 @@ class Progress:
 def stale_inputs(
     connection: duckdb.DuckDBPyConnection, district: str | None, languages: Sequence[Language]
 ) -> list[StoryInput]:
-    """The stories of the district to write: new ones, and those whose input changed."""
-    settled = {
-        (place_id, language): hash_
-        for place_id, language, hash_ in connection.execute(
-            "SELECT place_id, lang, input_hash FROM stories WHERE list_contains(?, status)",
-            [list(SETTLED)],
-        ).fetchall()
+    """The stories of the district to write: new ones, those whose input changed, and those
+    that fail a check added since they were verified."""
+    rows = connection.execute(
+        "SELECT place_id, lang, stories.input_hash, stories.status, attempts.output "
+        "FROM stories LEFT JOIN attempts USING (place_id, lang, run_id, attempt) "
+        "WHERE list_contains(?, stories.status)",
+        [list(SETTLED)],
+    ).fetchall()
+    settled = {(place_id, language): hash_ for place_id, language, hash_, _, _ in rows}
+    outputs = {
+        (place_id, language): json.loads(output)
+        for place_id, language, _, status, output in rows
+        if status == StoryStatus.VERIFIED and output is not None
     }
     return [
         story
         for story in current_inputs(connection, district, languages)
         if settled.get((story.place_id, story.language)) != story.hash
+        or (
+            (output := outputs.get((story.place_id, story.language))) is not None
+            and find_failures(story, output)
+        )
     ]
 
 

@@ -121,6 +121,7 @@ Run in code on every writer output, before any verification. Any failure rejects
 | Names | Every capitalized word sequence of the sentence, other than its first word and a short allowlist (`Paris`, the district names, months, days), appears in the name or address of the place or in one of its cited facts, accents and case ignored. In English stories, code cannot match a translated name (`World War`, `Nobel Peace Prize`): an unknown name does not reject the story, it is passed to the verifier as a point to check |
 | Quotes | Every text between quotation marks appears word for word in a cited fact, case and punctuation ignored. A quote cut by an ellipsis is checked part by part |
 | Lengths | Teaser of 140 characters at most, body of 40 to 160 words (AC-WRITE-07) |
+| Sentences | The teaser and each sentence of the body are one sentence: outside quotes, no sentence ends before the last one, and the text ends with `.`, `!`, `?` or `…`, before any closing quotation mark or parenthesis. A full stop ends a sentence only after a word ending in a lowercase letter or a number, and not after a short list of abbreviations (`no.`, `St.`, `Mme.`): capitals and initials ("P.C. DU", "J. Arnoux") end none (AC-WRITE-20) |
 | Teaser | The teaser is not one of the sentences. Its numbers and names pass the same checks against all the place's facts |
 | Forbidden phrases | None of the phrases of the language's list, unless a cited fact holds it (`on raconte`, `la légende`, `le plus`, `it is said`, `legend has it`, `the most`, …), kept in `prompts/forbidden-<lang>.txt` |
 | Namesakes | A street whose name joins several people with `et` ("Place Josette et Maurice Audin") names each of them in the body, outside the full name of the street: every capitalized word of the name after the type of way appears there, accents and case ignored (ADR-0047, AC-WRITE-19) |
@@ -173,6 +174,7 @@ The maintainer reviews each data run in the conversation:
 - The agents are defined in `.claude/agents/story-writer.md` and `.claude/agents/story-verifier.md`: their model, their tools, and the instruction to follow the files they are given. The rules of the stories are never written there, only in the versioned prompts.
 - The models are set by their full identifier, in `config.py` and in the agent definitions. A unit test checks that they match, since the pipeline records the model of `config.py` with each story.
 - The input hash covers the writer prompt version, the model and the canonical JSON of the data block: changing any of them makes the stories of the affected places stale (AC-WRITE-03, AC-WRITE-04).
+- A verified story that fails a deterministic check added or changed since it was verified is taken by the next `write` of its district as a new story, and needs a new verdict (ADR-0055, AC-WRITE-21). A new check is first run on the stories of the work database, to count its rejections and look for wrong ones.
 - A prompt change is a design decision: it is proposed with the evaluation report of section 11, and its version is written in the pull request of the data run.
 
 ## 10. A data run

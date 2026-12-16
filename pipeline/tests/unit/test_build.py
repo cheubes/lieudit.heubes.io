@@ -27,7 +27,7 @@ from lieudit_pipeline.fetch import fetch_sources
 from lieudit_pipeline.models import FactKind, PlaceKind, Theme
 from lieudit_pipeline.sources import ADAPTERS
 from lieudit_pipeline.sources.base import SourceRecord
-from lieudit_pipeline.sources.wikidata import WikidataAdapter
+from lieudit_pipeline.sources.wikidata import ENTITY_PREFIX, WikidataAdapter
 
 LONG_NOTE = "Une très vieille maison de ce quartier imaginaire. " * 4
 
@@ -73,6 +73,29 @@ def test_command_builds_places_and_facts_from_every_source(
         ("https://pop.culture.gouv.fr/notice/merimee/PA99000001",)
     ]
     assert "monument" in capsys.readouterr().out
+
+
+def test_order_of_the_wikidata_answers_changes_no_fact(data_directory: Path) -> None:
+    """AC-PIPE-20"""
+    answers = list((config.RAW_DIRECTORY / "wikidata").glob("*/*.json"))
+    # A second architect, so that the order of the answer has something to number.
+    [architects] = [path for path in answers if path.name == "P84.json"]
+    answer = json.loads(architects.read_bytes())
+    [first] = answer["results"]["bindings"]
+    second = first | {"value": {"type": "uri", "value": f"{ENTITY_PREFIX}Q990012"}}
+    answer["results"]["bindings"].append(second)
+    architects.write_text(json.dumps(answer), encoding="utf-8")
+    cli.main(["build"])
+    facts = query("SELECT id, text FROM facts ORDER BY id")
+    assert ("mh-pa99000001/wikidata/3", "Architecte : Zélie Martin") in facts
+    for path in answers:
+        answer = json.loads(path.read_bytes())
+        answer["results"]["bindings"].reverse()
+        path.write_text(json.dumps(answer), encoding="utf-8")
+
+    cli.main(["build"])
+
+    assert query("SELECT id, text FROM facts ORDER BY id") == facts
 
 
 def test_building_twice_gives_the_same_tables(data_directory: Path) -> None:
@@ -153,6 +176,19 @@ def test_each_sentence_is_a_fact_with_its_source_record() -> None:
     assert [fact.id for fact in result.facts] == [
         f"mh-pa99/merimee/{number}" for number in range(1, len(result.facts) + 1)
     ]
+
+
+def test_pound_sign_between_the_paragraphs_of_a_merimee_note_leaves_no_trace() -> None:
+    """AC-PIPE-21"""
+    result = build(
+        monument(
+            Historique="Bâti en 1650. £Puis vendu. £",
+            Description_de_l_edifice="Une cour. £ Un puits.",
+        )
+    )
+
+    assert texts(result.facts, "history") == ["Bâti en 1650.", "Puis vendu."]
+    assert texts(result.facts, "description") == ["Une cour.", "Un puits."]
 
 
 def test_eligibility_counts_narrative_facts_only() -> None:
