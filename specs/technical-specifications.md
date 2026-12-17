@@ -179,7 +179,7 @@ site/
             content.test.ts   # content validation (AC-SITE-01)
             queries.ts        # reads of the collections shared by the views
             pages/about.fr.md, about.en.md, legal.fr.md, legal.en.md
-        i18n/fr.json, en.json, index.ts
+        i18n/fr.json, en.json, index.ts, sources.ts  # sources.ts: English of the publishers and licenses of ATTRIBUTION.md
         icons/*.svg, LICENSE
         styles/tokens.css, global.css, prose.css
         layouts/BaseLayout.astro
@@ -373,7 +373,7 @@ Every file is computed before the first one is replaced. `exclusions.yml` is onl
 ### Content loading
 
 - `src/content.config.ts` defines a `places` collection with a custom loader that reads `../data/published/places.jsonl`, `facts.jsonl` and `stories.jsonl` (or the directory named by `LIEUDIT_DATA_DIR`), joins them by place ID, and validates each entry with a Zod schema mirroring `data-model.md` (AC-SITE-01). A `districts` collection reads `districts.json`, a `meta` collection `meta.json` (the update date), and a `sources` collection the rows of the sources table of `ATTRIBUTION.md`, in their order, for the "About" page. A `pages` collection reads the Markdown pages of `src/content/pages/`.
-- The names of the sources shown next to the facts are those of `data-model.md` ("Source"), kept in `src/i18n/` (`sources.<source id>`), since the published files do not hold them.
+- The names of the sources shown next to the facts are those of `data-model.md` ("Source"), kept in `src/i18n/` (`sources.<source id>`), since the published files do not hold them. The English About page uses them too (`pages/about-page.md`).
 - Markdown is rendered without smart punctuation, so that the straight quotation marks of the texts stay as written.
 - `src/content/published.ts` holds the schemas and the rules of `data-model.md`, section 7, that a schema cannot express: unique IDs and slugs, slugs matching `slugs.json`, facts and stories belonging to a published place, no excluded place. The loader applies both, so that invalid data fails the build. `src/content/content.test.ts` covers them on synthetic data. The identical keys of `fr.json` and `en.json` are checked by `src/i18n/index.test.ts`.
 - The five nearest places of each place are computed once per build (`lib/nearby.ts`), with places bucketed by geohash cell so that only the cell and its neighbors are compared.

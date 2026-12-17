@@ -300,6 +300,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-33** [e2e] Given "Around me" following a mocked position, when the page is hidden, then the position is no longer followed, the list stays with a message saying so, and the "Around me" button starts it again.
 - **AC-SITE-34** [e2e] With JavaScript disabled, the home page shows neither the "Around me" button, nor the search field, nor the map, but a text saying that they need JavaScript, with a link to the list of districts.
 - **AC-SITE-35** [e2e] Given a page and map tiles stored by the service worker, when a new build of the worker activates, then they are still stored, with the hashed files of the earlier build that the page loads, and the hashed files that no stored page loads are deleted; a tile of places that answers 404 leaves the cache.
+- **AC-SITE-38** [e2e] On the English About page, the sources table gives the English names of the sources with their French titles, and the publishers and licenses in English; on a phone, the table can be reached and scrolled with the keyboard.
 
 ### Live
 
