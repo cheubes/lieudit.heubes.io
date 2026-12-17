@@ -477,7 +477,7 @@ Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records
 
 ## 9. SEO
 
-- `<title>`: `<place name>, <district> | Lieu-dit` on place pages; `<page title> | Lieu-dit` elsewhere.
+- `<title>`: `<place name>, <district> | Lieu-dit` on place pages; `<page title> | Lieu-dit` elsewhere. When another published place has the same name, the address replaces the district, in lower case when its source writes it in capitals ("9 bis rue Jean de Beauvais"), followed by the start of the inscription, in quotes, when the address is shared too (ADR-0059, AC-SITE-36).
 - Meta description: the teaser on place pages, a dedicated text elsewhere (`src/i18n/`).
 - `<link rel="canonical">`, `<link rel="alternate" hreflang>` for `fr`, `en` and `x-default` (French) (AC-SITE-03).
 - Open Graph tags: `og:type` (`website`), `og:site_name`, `og:locale` and `og:locale:alternate`, `og:title`, `og:description`, `og:url` (the canonical URL), `og:image` with its type, width, height and alternative text. Twitter Card tags: `twitter:card` (`summary_large_image`) and `twitter:image:alt`. The generic share image (`og-image.png`) is used on every page until place photos exist.

@@ -18,12 +18,13 @@ interface Props {
   place: PublishedPlace;
   district: District;
   nearby: { place: PublishedPlace; distance: number }[];
+  titleName: string;
 }
 
 const ISSUE_FORM_URL = 'https://github.com/cheubes/lieudit.heubes.io/issues/new';
 const HISTORICAL_LAYERS: HistoricalLayerId[] = ['today', 'aerial-1950', 'etat-major'];
 
-const { language, place, district, nearby } = Astro.props;
+const { language, place, district, nearby, titleName } = Astro.props;
 const { updated_at: updatedAt } = await getMeta();
 const story = place.stories[language];
 const districtName = language === 'fr' ? district.name_fr : district.name_en;
@@ -59,7 +60,7 @@ const structuredData = {
 <BaseLayout
   language={language}
   path={path}
-  title={`${place.name}, ${districtName}`}
+  title={titleName === place.name ? `${place.name}, ${districtName}` : titleName}
   description={story.teaser}
   structuredData={structuredData}
 >
