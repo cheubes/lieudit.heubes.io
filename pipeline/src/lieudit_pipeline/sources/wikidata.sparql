@@ -72,12 +72,14 @@ SELECT DISTINCT ?item ?value ?human ?death ?start ?end WHERE {
 }
 
 ## P551
-SELECT DISTINCT ?item ?value ?death ?start ?end WHERE {
+# The residents of an item: humans, and animals of the ménagerie, which are not kept (ADR-0062).
+SELECT DISTINCT ?item ?value ?human ?death ?start ?end WHERE {
   ?item wdt:P131/wdt:P131* wd:Q90 .
   ?value p:P551 ?statement .
   ?statement ps:P551 ?item .
   OPTIONAL { ?statement pq:P580 ?start }
   OPTIONAL { ?statement pq:P582 ?end }
+  BIND(EXISTS { ?value wdt:P31 wd:Q5 } AS ?human)
   OPTIONAL { ?value wdt:P570 ?death }
 }
 
