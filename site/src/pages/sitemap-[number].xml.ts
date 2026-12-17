@@ -1,5 +1,5 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { getIndexablePaths } from '../content/queries';
+import { getIndexablePaths, getLastModified } from '../content/queries';
 import { sitemapFileCount, sitemapFilePaths, sitemapXml } from '../lib/sitemap';
 
 export const getStaticPaths = (async () => {
@@ -9,7 +9,7 @@ export const getStaticPaths = (async () => {
 
 export const GET: APIRoute = async ({ params, site }) => {
   const paths = sitemapFilePaths(await getIndexablePaths(), Number(params.number));
-  return new Response(sitemapXml(String(site), paths), {
+  return new Response(sitemapXml(String(site), paths, await getLastModified()), {
     headers: { 'Content-Type': 'application/xml' },
   });
 };

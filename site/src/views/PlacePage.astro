@@ -18,12 +18,13 @@ interface Props {
   place: PublishedPlace;
   district: District;
   nearby: { place: PublishedPlace; distance: number }[];
+  titleName: string;
 }
 
 const ISSUE_FORM_URL = 'https://github.com/cheubes/lieudit.heubes.io/issues/new';
 const HISTORICAL_LAYERS: HistoricalLayerId[] = ['today', 'aerial-1950', 'etat-major'];
 
-const { language, place, district, nearby } = Astro.props;
+const { language, place, district, nearby, titleName } = Astro.props;
 const { updated_at: updatedAt } = await getMeta();
 const story = place.stories[language];
 const districtName = language === 'fr' ? district.name_fr : district.name_en;
@@ -39,19 +40,26 @@ reportUrl.searchParams.set('place', place.id);
 reportUrl.searchParams.set('language', language);
 reportUrl.searchParams.set('page', pageUrl);
 
+// The page is the story, an article about the place, written from the source records (ADR-0060).
 const structuredData = {
   '@context': 'https://schema.org',
-  '@type': place.kind === 'monument' ? 'LandmarksOrHistoricalBuildings' : 'Place',
-  name: place.name,
+  '@type': 'Article',
+  headline: place.name,
   description: story.teaser,
   url: pageUrl,
-  address: {
-    '@type': 'PostalAddress',
-    ...(place.address && { streetAddress: place.address }),
-    addressLocality: 'Paris',
-    addressCountry: 'FR',
+  inLanguage: language,
+  dateModified: story.generated_at,
+  about: {
+    '@type': place.kind === 'monument' ? 'LandmarksOrHistoricalBuildings' : 'Place',
+    name: place.name,
+    address: {
+      '@type': 'PostalAddress',
+      ...(place.address && { streetAddress: place.address }),
+      addressLocality: 'Paris',
+      addressCountry: 'FR',
+    },
+    geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lon },
   },
-  geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lon },
   isBasedOn: [...new Set(place.facts.map((fact) => fact.source_url))],
 };
 ---
@@ -59,7 +67,7 @@ const structuredData = {
 <BaseLayout
   language={language}
   path={path}
-  title={`${place.name}, ${districtName}`}
+  title={titleName === place.name ? `${place.name}, ${districtName}` : titleName}
   description={story.teaser}
   structuredData={structuredData}
 >
