@@ -296,6 +296,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-29** [e2e] Given published places in one district only, then the home page names that district, marks the 19 others as coming soon, and "Around me" without any place within 500 m recalls the district covered; given places in the 20 districts, then none of these texts appears.
 - **AC-SITE-30** [test] Given an address, a fact or a French story with an ordinary space before `:`, `;`, `!` or `?`, then the site shows a no-break space there; given an English story, or one of these signs without a space before it, then the text is unchanged.
 - **AC-SITE-31** [e2e] While MapLibre has not loaded, "Around me" lists the nearest places and the address search gives suggestions on the home page; a place page links no style sheet of MapLibre before its map comes into view.
+- **AC-SITE-32** [e2e] On a place page, the scroll wheel over the map scrolls the page and leaves the zoom of the map unchanged, and the map says which gesture moves it.
 
 ### Live
 
