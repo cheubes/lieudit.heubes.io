@@ -39,19 +39,26 @@ reportUrl.searchParams.set('place', place.id);
 reportUrl.searchParams.set('language', language);
 reportUrl.searchParams.set('page', pageUrl);
 
+// The page is the story, an article about the place, written from the source records (ADR-0060).
 const structuredData = {
   '@context': 'https://schema.org',
-  '@type': place.kind === 'monument' ? 'LandmarksOrHistoricalBuildings' : 'Place',
-  name: place.name,
+  '@type': 'Article',
+  headline: place.name,
   description: story.teaser,
   url: pageUrl,
-  address: {
-    '@type': 'PostalAddress',
-    ...(place.address && { streetAddress: place.address }),
-    addressLocality: 'Paris',
-    addressCountry: 'FR',
+  inLanguage: language,
+  dateModified: story.generated_at,
+  about: {
+    '@type': place.kind === 'monument' ? 'LandmarksOrHistoricalBuildings' : 'Place',
+    name: place.name,
+    address: {
+      '@type': 'PostalAddress',
+      ...(place.address && { streetAddress: place.address }),
+      addressLocality: 'Paris',
+      addressCountry: 'FR',
+    },
+    geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lon },
   },
-  geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lon },
   isBasedOn: [...new Set(place.facts.map((fact) => fact.source_url))],
 };
 ---
