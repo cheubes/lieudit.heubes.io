@@ -3,6 +3,7 @@ import '../styles/prose.css';
 import type { District } from '../content/published';
 import { getCoveredDistricts, getDistricts, getPageHtml, getSources } from '../content/queries';
 import { districtOrdinal, formatDate, formatList, interpolate, translate, type Language } from '../i18n';
+import { sourceTextInEnglish } from '../i18n/sources';
 import { EXTERNAL_LINK_NOTE_ID } from '../lib/external-links';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
@@ -26,6 +27,9 @@ const coverage = interpolate(translate(language, 'coverage.districts'), {
   ),
 });
 
+/** On the English page, the English of a text of the sources table (`src/i18n/sources.ts`). */
+const inLanguage = (text: string) => (language === 'en' ? sourceTextInEnglish(text) : text);
+
 function splitAt(text: string, marker: string): [string, string] {
   const index = text.indexOf(marker);
   if (index === -1) throw new Error(`No ${marker} in the about page`);
@@ -44,7 +48,12 @@ function splitAt(text: string, marker: string): [string, string] {
     <Fragment set:html={introduction} />
     {!allCovered && <p>{coverage}</p>}
     <Fragment set:html={method} />
-    <div class="table-scroll">
+    <div
+      class="table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label={translate(language, 'about.sources-table')}
+    >
       <table>
         <thead>
           <tr>
@@ -65,11 +74,16 @@ function splitAt(text: string, marker: string): [string, string] {
                     rel="noopener"
                     aria-describedby={EXTERNAL_LINK_NOTE_ID}
                   >
-                    {source.name}
+                    {inLanguage(source.name)}
                   </a>
+                  {inLanguage(source.name) !== source.name && (
+                    <>
+                      {' '}(<span lang="fr">{source.name}</span>)
+                    </>
+                  )}
                 </th>
-                <td>{source.publisher}</td>
-                <td>{source.license}</td>
+                <td>{inLanguage(source.publisher)}</td>
+                <td>{inLanguage(source.license)}</td>
                 <td>{formatDate(language, source.retrieved_on)}</td>
               </tr>
             ))
@@ -81,7 +95,7 @@ function splitAt(text: string, marker: string): [string, string] {
               </a>
             </th>
             <td>{translate(language, 'about.map-layers-publisher')}</td>
-            <td>Licence Ouverte 2.0</td>
+            <td>{inLanguage('Licence Ouverte 2.0')}</td>
             <td></td>
           </tr>
         </tbody>

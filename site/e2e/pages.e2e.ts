@@ -287,9 +287,46 @@ test.describe('without JavaScript', () => {
     const about = page.getByRole('main');
     await expect(about.getByRole('heading', { name: 'How the stories are written' })).toBeVisible();
     await expect(about.getByRole('row')).toHaveCount(7);
-    await expect(about.getByRole('rowheader').first()).toHaveText('Base Mérimée');
+    await expect(about.getByRole('rowheader').first()).toHaveText('Mérimée database (Base Mérimée)');
     await expect(about.getByRole('cell', { name: 'January 15, 2026' }).first()).toBeVisible();
     await expect(about.getByText('Districts covered so far: 4th and 5th.')).toBeVisible();
+  });
+});
+
+test('AC-SITE-38: the English About page gives its sources in English, with their French titles', async ({
+  page,
+}) => {
+  await page.goto('/en/about/');
+  const table = page.getByRole('region', { name: 'Table of the sources' });
+  await expect(table.getByRole('rowheader')).toHaveText([
+    'Mérimée database (Base Mérimée)',
+    'Commemorative plaques (Plaques commémoratives)',
+    'Current street names (Dénominations des voies actuelles)',
+    'Former street names (Dénominations caduques des voies)',
+    'Wikidata',
+    'Map layers',
+  ]);
+  await expect(table.locator('[lang="fr"]').first()).toHaveText('Base Mérimée');
+  await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveText([
+    'Ministry of Culture, Monuments historiques',
+    'Open Licence 2.0',
+    'January 15, 2026',
+  ]);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 700 } });
+
+  test('AC-SITE-38: the sources table can be reached and scrolled with the keyboard', async ({
+    page,
+  }) => {
+    await page.goto('/about/');
+    const table = page.getByRole('region', { name: 'Tableau des sources' });
+    expect(await table.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await table.focus();
+    await expect(table).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => table.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   });
 });
 

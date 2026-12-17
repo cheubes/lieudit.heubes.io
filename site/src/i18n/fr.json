@@ -191,6 +191,7 @@
     "sources-publisher": "Producteur",
     "sources-license": "Licence",
     "sources-retrieved": "Téléchargée le",
+    "sources-table": "Tableau des sources",
     "map-layers": "Fonds de carte",
     "map-layers-publisher": "IGN, Géoplateforme"
   },
