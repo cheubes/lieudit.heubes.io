@@ -250,6 +250,26 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     map?.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
   };
 
+  /**
+   * Stops following the position when the page is hidden (ADR-0017), and keeps the list drawn, so
+   * that the reader finds it when the screen is unlocked (ADR-0057).
+   */
+  const pause = () => {
+    if (shown === null) {
+      stop();
+      return;
+    }
+    stopWatching();
+    // A list still being computed would hide the message.
+    request += 1;
+    for (const entry of shown) {
+      const card = cards.get(entry.place.id);
+      if (card) updateNearby(card, language, entry, null);
+    }
+    northNote.hidden = false;
+    showMessage(translate(language, 'around-me.paused'));
+  };
+
   const onPosition = ({ coords }: GeolocationPosition) => {
     const next = { lat: coords.latitude, lon: coords.longitude };
     if (!isInParis(next)) {
@@ -324,10 +344,10 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     if (position) center(position);
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && watchId !== null) stop();
+    if (document.visibilityState === 'hidden' && watchId !== null) pause();
   });
   window.addEventListener('pagehide', () => {
-    if (watchId !== null) stop();
+    if (watchId !== null) pause();
   });
 
   return {

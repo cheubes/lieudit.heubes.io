@@ -5,6 +5,7 @@ import {
   circleRing,
   distanceInMeters,
   isInParis,
+  nearestTurn,
   nearestWithin,
 } from './geo';
 import { encodeGeohash, geohashBounds } from './geohash';
@@ -20,6 +21,15 @@ describe('AC-SITE-11: distance, direction and nearest places', () => {
       3166,
       -1,
     );
+  });
+
+  test('turns the arrow the short way, through north when it is shorter', () => {
+    expect(nearestTurn(Number.NaN, 120)).toBe(120);
+    expect(nearestTurn(355, 5)).toBe(365);
+    expect(nearestTurn(5, 355)).toBe(-5);
+    expect(nearestTurn(365, 350)).toBe(350);
+    expect(nearestTurn(-5, 10)).toBe(10);
+    expect(nearestTurn(0, 170)).toBe(170);
   });
 
   test('gives the initial bearing, clockwise from north', () => {

@@ -413,10 +413,10 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 ### Around me
 
-- `navigator.geolocation.watchPosition` with `enableHighAccuracy: true` and `timeout: 15000`, started only by the button (ADR-0017). `clearWatch` on stop, on `visibilitychange` to hidden and on `pagehide`.
+- `navigator.geolocation.watchPosition` with `enableHighAccuracy: true` and `timeout: 15000`, started only by the button (ADR-0017). `clearWatch` on stop, on `visibilitychange` to hidden and on `pagehide`. The last two keep the list drawn, with its arrows relative to north (ADR-0057).
 - While the position is awaited, the button keeps the focus and cancels (ADR-0050). A timeout before the first position counts as an unavailable position; after it, a timeout leaves the list as it is.
 - On each position: load the cell of the position and its 8 neighbors, compute distances and initial bearings (`lib/geo.ts`, haversine), keep places within 500 m, sort, keep 20. The list re-renders only when its content or a distance changes by 10 m or more.
-- Direction: an arrow rotated by the bearing, with the cardinal direction in text ("nord-est", "north-east"). When the device gives a heading (`DeviceOrientationEvent`, after permission on iOS), the arrow is relative to it; otherwise it is relative to north, and says so.
+- Direction: an arrow rotated by the bearing, with the cardinal direction in text ("nord-est", "north-east"). When the device gives a heading (`DeviceOrientationEvent`, after permission on iOS), the arrow is relative to it; otherwise it is relative to north, and says so. From one direction to the next, the arrow turns the short way, through north when it is shorter (`lib/geo.ts`).
 - Outside the Paris bounding box: message and Paris view (FS-SITE-3).
 - The position lives in a module variable only. It is never written to storage, to the URL, or to a request (AC-SITE-16).
 

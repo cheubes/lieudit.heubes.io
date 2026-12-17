@@ -1,5 +1,5 @@
 import { formatDistance, localizePath, translate, type Language } from '../i18n';
-import { cardinalDirection } from '../lib/geo';
+import { cardinalDirection, nearestTurn } from '../lib/geo';
 import type { PlaceSummary } from '../lib/map-data';
 
 export interface Bearing {
@@ -43,7 +43,10 @@ export function updateNearby(
   heading: number | null,
 ): void {
   part(card, 'distance').textContent = formatDistance(language, distance);
-  part(card, 'arrow').style.setProperty('--rotation', `${bearing - (heading ?? 0)}deg`);
+  const arrow = part(card, 'arrow');
+  const rotation = nearestTurn(Number(arrow.dataset.rotation ?? NaN), bearing - (heading ?? 0));
+  arrow.dataset.rotation = String(rotation);
+  arrow.style.setProperty('--rotation', `${rotation}deg`);
   part(card, 'direction').textContent = translate(
     language,
     `directions.${cardinalDirection(bearing)}`,

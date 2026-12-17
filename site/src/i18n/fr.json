@@ -30,6 +30,7 @@
     "not-loaded": "Les lieux de cette zone n'ont pas pu être chargés.",
     "unavailable": "Votre position n'est pas disponible. Cherchez une adresse à la place.",
     "outside": "Lieu-dit ne couvre que Paris pour l'instant.",
+    "paused": "Votre position n'est plus suivie. Appuyez sur \"Autour de moi\" pour la suivre à nouveau.",
     "north": "Les flèches sont orientées par rapport au nord.",
     "expand": "Agrandir la liste",
     "collapse": "Réduire la liste",
