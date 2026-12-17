@@ -171,6 +171,19 @@ test.describe('place page map', () => {
     await expect(page.getByRole('group', { name: 'Fond de carte' })).toBeVisible();
   });
 
+  test('AC-SITE-31: the place page links no style sheet of MapLibre before the map comes into view', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    const mapLibreSheet = page.locator('link[rel="stylesheet"][href*="maplibre-gl"]');
+    await page.goto(PLACE);
+    await page.waitForLoadState('networkidle');
+    await expect(mapLibreSheet).toHaveCount(0);
+
+    await openPlaceMap(page);
+    await expect(mapLibreSheet).toHaveCount(1);
+  });
+
   test('when the map tiles are unreachable, the section says the map cannot be displayed', async ({
     page,
   }) => {
