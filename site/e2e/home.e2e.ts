@@ -178,6 +178,31 @@ test.describe('around me, with a position in Paris', () => {
   });
 });
 
+test.describe('around me, before the map has loaded', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  test('AC-SITE-31: "Around me" and the address search work while MapLibre is still loading', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    // The chunk of MapLibre never answers: the map stays empty.
+    await page.route(/\/_astro\/map\.[\w-]+\.js$/, () => undefined);
+    await page.goto('/');
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(aroundMeList(page).getByRole('heading')).toHaveText([
+      'Hôtel de la Girafe',
+      'Zélie Martin',
+      'Rue Imaginaire',
+    ]);
+    await page.getByRole('button', { name: 'Arrêter' }).click();
+
+    await page.getByRole('combobox', { name: 'Chercher une adresse' }).fill('3 rue Imag');
+    await expect(page.getByRole('option')).toHaveText(['3 Rue Imaginaire 75005 Paris', 'Fontaine Inventée']);
+    await expect(page.locator('[data-map][data-ready]')).toHaveCount(0);
+  });
+});
+
 test.describe('around me, with more places within 500 m than the list shows', () => {
   test.use({ geolocation: POSITION, permissions: ['geolocation'] });
 

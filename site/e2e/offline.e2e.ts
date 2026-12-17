@@ -95,9 +95,14 @@ test('AC-SITE-17: offline, the place page a reader landed on first reloads with 
   page,
   context,
 }) => {
+  // The style sheet of MapLibre comes with the map, which needs the network on this first visit.
+  const pageStyles = () =>
+    page.evaluate(
+      () => [...document.styleSheets].filter((sheet) => !sheet.href?.includes('maplibre-gl')).length,
+    );
   await mockGeoplateforme(page);
   await openControlled(page, PLACE_PAGE);
-  const styles = await page.evaluate(() => document.styleSheets.length);
+  const styles = await pageStyles();
   await expect
     .poll(() => page.evaluate((path) => caches.match(path).then(Boolean), PLACE_PAGE))
     .toBe(true);
@@ -107,7 +112,7 @@ test('AC-SITE-17: offline, the place page a reader landed on first reloads with 
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hôtel de la Girafe');
   await expect(offlineNotice(page)).toBeVisible();
-  expect(await page.evaluate(() => document.styleSheets.length)).toBe(styles);
+  expect(await pageStyles()).toBe(styles);
 });
 
 test('offline, a page never opened gives the offline page of its language', async ({

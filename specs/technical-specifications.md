@@ -209,6 +209,7 @@ site/
             slugs.ts
         map/
             map.ts            # MapLibre setup, style, attribution
+            camera.ts         # zooms and moves of the map, without MapLibre
             markers.ts        # district and place markers
             cards.ts          # copies of PlaceCard filled by the scripts
             tiles.ts          # tile loading for the visible area
@@ -397,8 +398,8 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 ### JavaScript per page
 
-- Place, district, About and 404 pages are complete without JavaScript (AC-SITE-21). The place page loads the map script only when its historical map comes into view (`IntersectionObserver`).
-- The home page loads MapLibre and `src/map/` modules. The list of districts is plain HTML under the map.
+- Place, district, About and 404 pages are complete without JavaScript (AC-SITE-21). The place page loads the map script and the style sheet of MapLibre only when its historical map comes into view (`IntersectionObserver`, without margin).
+- The home page loads the modules of "Around me" and of the address search with the page, and MapLibre, with the `src/map/` modules that need it, through a dynamic import: "Around me" and the search work before the map is ready (AC-SITE-31). The style sheet of MapLibre is linked when a map is created, not in the head of the page. The list of districts is plain HTML under the map.
 - Every page registers the service worker.
 
 ### Map
@@ -503,8 +504,8 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 ## 12. Performance
 
-- Place page: no JavaScript before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
-- Home page: MapLibre loaded with the page, but the district list and the "Around me" button are usable before the map is ready.
+- Place page: no JavaScript and no style sheet of MapLibre before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
+- Home page: MapLibre loaded with the page, but the district list, the "Around me" button and the address search are usable before the map is ready (AC-SITE-31).
 - A tile file stays under 60 kB uncompressed. If a cell exceeds it, the proof of concept revisits the precision (ADR-0015).
 - Build: GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%. The proof of concept built 25,041 synthetic pages with Astro 7.5 in 10 s on the maintainer's machine, with a peak of 1.6 GB of memory: 220 MB of files, 29 MB once compressed.
 
