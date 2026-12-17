@@ -1,7 +1,7 @@
 import { getCollection, getEntry } from 'astro:content';
 import { groupByTile, type DistrictSummary, type PlaceSummary } from '../lib/map-data';
 import { nearestPlaces, type Neighbor } from '../lib/nearby';
-import { sitemapPaths } from '../lib/sitemap';
+import { sitemapLastModified, sitemapPaths } from '../lib/sitemap';
 import type { Language } from '../i18n';
 import type { District, Meta, PublishedPlace, SourceCredit } from './published';
 
@@ -63,4 +63,9 @@ export async function getPageHtml(name: string, language: Language): Promise<str
 
 export async function getIndexablePaths(): Promise<string[]> {
   return sitemapPaths(await getPlaces());
+}
+
+/** The date each place and district page last changed, by path (`lib/sitemap.ts`). */
+export async function getLastModified(): Promise<Map<string, string>> {
+  return sitemapLastModified(await getPlaces());
 }

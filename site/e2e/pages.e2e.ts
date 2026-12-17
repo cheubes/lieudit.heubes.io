@@ -101,7 +101,7 @@ test('AC-SITE-03: the offline pages and the districts without any place are not 
   }
 });
 
-test('AC-SITE-03: a place page describes its place in structured data', async ({ page }) => {
+test('AC-SITE-03: a place page describes its story about its place in structured data', async ({ page }) => {
   await page.goto(PLACE);
   const data: unknown = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent()) ?? '',
@@ -109,17 +109,23 @@ test('AC-SITE-03: a place page describes its place in structured data', async ({
 
   expect(data).toEqual({
     '@context': 'https://schema.org',
-    '@type': 'LandmarksOrHistoricalBuildings',
-    name: 'Hôtel de la Girafe',
+    '@type': 'Article',
+    headline: 'Hôtel de la Girafe',
     description: 'Un marchand de plumes fit bâtir cet hôtel, dont la cour garde un puits sec.',
     url: `${SITE}${PLACE}`,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '3 rue Imaginaire',
-      addressLocality: 'Paris',
-      addressCountry: 'FR',
+    inLanguage: 'fr',
+    dateModified: '2026-01-16T09:00:00+00:00',
+    about: {
+      '@type': 'LandmarksOrHistoricalBuildings',
+      name: 'Hôtel de la Girafe',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '3 rue Imaginaire',
+        addressLocality: 'Paris',
+        addressCountry: 'FR',
+      },
+      geo: { '@type': 'GeoCoordinates', latitude: 48.84621, longitude: 2.34412 },
     },
-    geo: { '@type': 'GeoCoordinates', latitude: 48.84621, longitude: 2.34412 },
     isBasedOn: [
       'https://pop.culture.gouv.fr/notice/merimee/PA99000001',
       'https://www.wikidata.org/wiki/Q999000001',
