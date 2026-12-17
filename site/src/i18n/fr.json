@@ -14,7 +14,8 @@
     "title": "Les histoires cachées de Paris",
     "introduction": "Les histoires cachées des lieux de Paris, racontées à partir des sources publiques.",
     "districts-title": "Les arrondissements",
-    "coming-soon": "Bientôt"
+    "coming-soon": "Bientôt",
+    "no-script": "La carte, \"Autour de moi\" et la recherche d'adresse ont besoin de JavaScript."
   },
   "around-me": {
     "start": "Autour de moi",

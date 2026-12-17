@@ -77,6 +77,10 @@ const coverage =
         </ul>
         <p class="search-status" role="status" data-search-status></p>
       </div>
+      <p class="no-script">
+        {translate(language, 'home.no-script')}{' '}
+        <a href="#districts">{translate(language, 'map.failure-link')}</a>
+      </p>
     </div>
 
     <div class="map-area">
@@ -364,6 +368,23 @@ const coverage =
     margin-top: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  /* Rather than <noscript>, which browsers driven by Playwright do not render without JavaScript. */
+  .no-script {
+    display: none;
+  }
+
+  @media (scripting: none) {
+    .no-script {
+      display: block;
+    }
+
+    .around-me,
+    .search,
+    .map-area {
+      display: none;
+    }
   }
 
   .map-area {
