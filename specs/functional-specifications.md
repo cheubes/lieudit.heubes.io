@@ -170,7 +170,7 @@ On each place page, a small map centered on the place, with a control to switch 
 ### FS-SITE-6: offline and installation
 
 - The site can be installed on the home screen (web app manifest).
-- After a first visit, the home page and the interface work offline. Place pages and map data already visited are readable offline. "Around me" works offline on the areas already loaded, with an offline notice. Map backgrounds not yet loaded stay blank.
+- After a first visit, the home page and the interface work offline. Place pages and map data already visited are readable offline, also after a new version of the site. "Around me" works offline on the areas already loaded, with an offline notice. Map backgrounds not yet loaded stay blank.
 
 ### FS-SITE-7: privacy
 
@@ -299,6 +299,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-32** [e2e] On a place page, the scroll wheel over the map scrolls the page and leaves the zoom of the map unchanged, and the map says which gesture moves it.
 - **AC-SITE-33** [e2e] Given "Around me" following a mocked position, when the page is hidden, then the position is no longer followed, the list stays with a message saying so, and the "Around me" button starts it again.
 - **AC-SITE-34** [e2e] With JavaScript disabled, the home page shows neither the "Around me" button, nor the search field, nor the map, but a text saying that they need JavaScript, with a link to the list of districts.
+- **AC-SITE-35** [e2e] Given a page and map tiles stored by the service worker, when a new build of the worker activates, then they are still stored, with the hashed files of the earlier build that the page loads, and the hashed files that no stored page loads are deleted; a tile of places that answers 404 leaves the cache.
 
 ### Live
 

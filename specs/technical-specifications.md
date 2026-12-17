@@ -441,14 +441,14 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 ### Service worker
 
-`src/sw/service-worker.ts`, bundled by `scripts/build-sw.ts` into `dist/sw.js` with the precache list of the build (ADR-0016). The build ID is a hash of the worker and of the precached files: it changes when the shell changes, and only then. Cache names carry the build ID; `activate` deletes the caches of other builds. The worker activates at once and takes control of the open pages (ADR-0045). At activation, the worker also stores the pages open in a window, with the hashed CSS and JS their HTML loads, from the browser's HTTP cache when it holds them, so that the page a reader lands on is readable offline (ADR-0045). `BaseLayout` registers it on `load`, in production builds only.
+`src/sw/service-worker.ts`, bundled by `scripts/build-sw.ts` into `dist/sw.js` with the precache list of the build (ADR-0016). The build ID is a hash of the worker and of the precached files: it changes when the shell changes, and only then. Only the shell cache carries the build ID: the caches of pages, hashed assets, tiles and map tiles are shared by the builds, so that what a reader opened outlives the deployments (ADR-0058). At activation, the worker moves the hashed assets of the shells of other builds to the cache of hashed assets, deletes the caches of other builds, then deletes the hashed assets that no stored page loads, directly or through its scripts. The worker activates at once and takes control of the open pages (ADR-0045). At activation, the worker also stores the pages open in a window, with the hashed CSS and JS their HTML loads, from the browser's HTTP cache when it holds them, so that the page a reader lands on is readable offline (ADR-0045). `BaseLayout` registers it on `load`, in production builds only.
 
 | Requests | Strategy |
 |---|---|
 | Precache: `/`, `/en/`, `/offline/`, `/en/offline/`, hashed CSS and JS of the shell (those of these four pages and of the scripts they load), fonts, favicons and PWA icons, `/data/districts.json`, manifests | Cache at install, from the network (`cache: 'reload'`): the HTTP cache of the browser may still hold the files of the previous build |
 | Hashed assets (`/_astro/*`) | Cache first |
 | HTML pages | Network first with a 3 s timeout, then cache, then the offline page of the language |
-| `/data/tiles/*` | Stale while revalidate |
+| `/data/tiles/*` | Stale while revalidate. A 404, a cell left without places, deletes the stored copy |
 | Géoplateforme map tiles, styles, glyphs, sprites | Cache first, in a separate cache trimmed to its 2,000 oldest entries on each write |
 | Géoplateforme geocoding and autocompletion | Never cached, never handled: network only |
 

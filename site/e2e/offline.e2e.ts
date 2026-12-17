@@ -145,3 +145,68 @@ test('the offline notice also shows when a page comes from the cache while the n
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('À propos');
   await expect(offlineNotice(page)).toBeVisible();
 });
+
+test('AC-SITE-35: a new build of the worker keeps the pages, their files and the map tiles', async ({
+  page,
+}) => {
+  await mockGeoplateforme(page);
+  await openControlled(page, PLACE_PAGE);
+  await expect
+    .poll(() => page.evaluate((path) => caches.match(path).then(Boolean), PLACE_PAGE))
+    .toBe(true);
+  const state = await page.evaluate(async () => {
+    // What an earlier build left: its shell, a page that loads one of its files, a map tile.
+    const earlierShell = await caches.open('lieudit-0123456789ab-shell');
+    await earlierShell.put('/_astro/earlier.AAAA.js', new Response('import("./earlier-chunk.BBBB.js")'));
+    await earlierShell.put('/_astro/earlier-chunk.BBBB.js', new Response(''));
+    await earlierShell.put('/', new Response('earlier home'));
+    await (await caches.open('lieudit-pages')).put(
+      '/earlier/',
+      new Response('<script type="module" src="/_astro/earlier.AAAA.js"></script>'),
+    );
+    await (await caches.open('lieudit-assets')).put('/_astro/unused.CCCC.js', new Response(''));
+    await (await caches.open('lieudit-map')).put('https://data.geopf.fr/tile', new Response(''));
+
+    // Another script URL makes the browser install and activate the worker again.
+    const registration = await navigator.serviceWorker.register('/sw.js?build=next');
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        const worker = registration.active;
+        if (worker?.scriptURL.endsWith('build=next') && worker.state === 'activated') resolve();
+        else setTimeout(check, 50);
+      };
+      check();
+    });
+    const assets = await caches.open('lieudit-assets');
+    return {
+      caches: await caches.keys(),
+      assets: (await assets.keys()).map((request) => new URL(request.url).pathname),
+      stored: await Promise.all(
+        ['/places/hotel-de-la-girafe-pa99000001/', '/earlier/', 'https://data.geopf.fr/tile'].map(
+          (url) => caches.match(url).then(Boolean),
+        ),
+      ),
+    };
+  });
+  expect(state.caches).not.toContain('lieudit-0123456789ab-shell');
+  expect(state.assets).toEqual(
+    expect.arrayContaining(['/_astro/earlier.AAAA.js', '/_astro/earlier-chunk.BBBB.js']),
+  );
+  expect(state.assets).not.toContain('/_astro/unused.CCCC.js');
+  expect(state.stored).toEqual([true, true, true]);
+});
+
+test('AC-SITE-35: a tile of places that answers 404 leaves the cache', async ({ page }) => {
+  await openControlled(page, '/about/');
+  const stored = await page.evaluate(async () => {
+    // No cell of the fixtures has this name: the site answers 404.
+    const url = '/data/tiles/zzzzzz.json';
+    await (await caches.open('lieudit-tiles')).put(url, new Response('[]'));
+    await fetch(url);
+    for (let attempt = 0; attempt < 40 && (await caches.match(url)); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return Boolean(await caches.match(url));
+  });
+  expect(stored).toBe(false);
+});
