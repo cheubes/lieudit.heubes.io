@@ -16,7 +16,7 @@ from lieudit_pipeline.build.spatial import Spatial
 from lieudit_pipeline.build.text import fold
 from lieudit_pipeline.db import read_facts
 from lieudit_pipeline.exclusions import read_excluded_places
-from lieudit_pipeline.models import Fact, Language, Place, PlaceKind, Story
+from lieudit_pipeline.models import Fact, Language, Place, PlaceKind, Story, Theme
 from lieudit_pipeline.review import Reviewed, VerdictKind, find_gate_problems, read_reviewed
 from lieudit_pipeline.sources import ADAPTERS
 
@@ -110,6 +110,7 @@ def write_files(
         publish_place(
             reviewed.places[place_id],
             stories[f"{place_id}--{Language.FRENCH}"],
+            stories[f"{place_id}--{Language.ENGLISH}"],
             reviewed.memorial(place_id),
         )
         for place_id in published
@@ -174,9 +175,14 @@ def fact_order(identifier: str) -> tuple[str, str, int]:
     return place_id, source_id, int(number)
 
 
-def publish_place(place: Place, french_story: Story, memorial: bool) -> Row:
+def publish_place(place: Place, french_story: Story, english_story: Story, memorial: bool) -> Row:
+    """The themes are those of the French story, and war and resistance from either story, as
+    for a memorial place (ADR-0063)."""
+    themes = list(french_story.themes)
+    if Theme.WAR_AND_RESISTANCE in english_story.themes and Theme.WAR_AND_RESISTANCE not in themes:
+        themes.append(Theme.WAR_AND_RESISTANCE)
     row = place.model_dump(mode="json", exclude={"eligible"})
-    return row | {"memorial": memorial, "themes": [theme.value for theme in french_story.themes]}
+    return row | {"memorial": memorial, "themes": [theme.value for theme in themes]}
 
 
 def publish_fact(fact: Fact) -> Row:
