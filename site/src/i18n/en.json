@@ -60,7 +60,10 @@
     "attribution": "Base map: IGN, Géoplateforme",
     "zoom-in": "Zoom in",
     "zoom-out": "Zoom out",
-    "close": "Close"
+    "close": "Close",
+    "gestures-windows": "Use Ctrl and the scroll wheel to zoom the map",
+    "gestures-mac": "Use ⌘ and the scroll wheel to zoom the map",
+    "gestures-mobile": "Use two fingers to move the map"
   },
   "footer": {
     "label": "About this site",

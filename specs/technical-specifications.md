@@ -437,7 +437,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 - The ID of a layer is the value remembered in `lieudit:settings` (`data-model.md`, section 6) and the property of the `layer-change` event (FS-SITE-9).
 - The control is a group of radio buttons (one per layer, with its name and dates), not a slider: it is operable with arrow keys and readable by screen readers (AC-SITE-14). It appears with the map. The layer shown first is the one remembered in `lieudit:settings`, or `today`; the chosen layer is remembered there.
-- The map of the place page is static-looking: zoom 15 for every layer, the last level of the État-major map (ADR-0044), centered on the place, one marker, zoom buttons, no rotation. Its maximum zoom is the last zoom of the visible layer: switching to a layer whose last zoom is under the current zoom zooms out to it.
+- The map of the place page is static-looking: zoom 15 for every layer, the last level of the État-major map (ADR-0044), centered on the place, one marker, zoom buttons, no rotation. Its gestures are cooperative (ADR-0056): the scroll wheel and one finger scroll the page, Ctrl or ⌘ with the wheel, or two fingers, move and zoom the map, and a message says so at the first gesture ("Utilisez Ctrl et la molette pour zoomer sur la carte", "Utilisez ⌘ et la molette pour zoomer sur la carte", "Utilisez deux doigts pour déplacer la carte" / "Use Ctrl and the scroll wheel to zoom the map", "Use ⌘ and the scroll wheel to zoom the map", "Use two fingers to move the map"). Its maximum zoom is the last zoom of the visible layer: switching to a layer whose last zoom is under the current zoom zooms out to it.
 
 ### Service worker
 

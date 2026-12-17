@@ -60,7 +60,10 @@
     "attribution": "Fond de carte : IGN, Géoplateforme",
     "zoom-in": "Zoom avant",
     "zoom-out": "Zoom arrière",
-    "close": "Fermer"
+    "close": "Fermer",
+    "gestures-windows": "Utilisez Ctrl et la molette pour zoomer sur la carte",
+    "gestures-mac": "Utilisez ⌘ et la molette pour zoomer sur la carte",
+    "gestures-mobile": "Utilisez deux doigts pour déplacer la carte"
   },
   "footer": {
     "label": "Informations sur le site",

@@ -20,7 +20,7 @@ Tokens declared in `site/src/styles/tokens.css`. Contrasts computed according to
 | `--color-surface` | `#FFFDF8` | Cards, popups, "Around me" panel |
 | `--color-surface-sunken` | `#EDE6D6` | Facts list, search field, footer |
 | `--color-border` | `#D9CFBD` | Borders and separators, decorative only |
-| `--color-scrim` | `rgb(31 36 48 / 0.4)` | Behind the mobile bottom sheet when expanded |
+| `--color-scrim` | `rgb(31 36 48 / 0.4)` | Behind the mobile bottom sheet when expanded, and behind the gesture message of the place page map |
 
 ### Text
 
@@ -140,6 +140,7 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 - Popups: place card on `--color-surface`, `--radius-lg`, soft shadow.
 - Zoom buttons (MapLibre navigation control): 44 × 44 px, with the focus outline of the site instead of MapLibre's glow.
 - Historical layers: displayed at full opacity, attribution in the language of the page.
+- Gesture message of the place page map (ADR-0056): MapLibre's overlay on `--color-scrim`, the message in a card on `--color-surface`, `--color-text`, Public Sans 600 `base`, `--radius-md`.
 
 ## Iconography
 

@@ -79,7 +79,10 @@ function overrideColors(style: StyleSpecification): StyleSpecification {
 export async function newMap(
   container: HTMLElement,
   language: Language,
-  options: Pick<MapOptions, 'style' | 'bounds' | 'center' | 'zoom' | 'maxZoom'>,
+  options: Pick<
+    MapOptions,
+    'style' | 'bounds' | 'center' | 'zoom' | 'maxZoom' | 'cooperativeGestures'
+  >,
   title = translate(language, 'map.label'),
 ): Promise<MapLibreMap> {
   await loadStyleSheet();
@@ -95,6 +98,9 @@ export async function newMap(
       'NavigationControl.ZoomIn': translate(language, 'map.zoom-in'),
       'NavigationControl.ZoomOut': translate(language, 'map.zoom-out'),
       'Popup.Close': translate(language, 'map.close'),
+      'CooperativeGesturesHandler.WindowsHelpText': translate(language, 'map.gestures-windows'),
+      'CooperativeGesturesHandler.MacHelpText': translate(language, 'map.gestures-mac'),
+      'CooperativeGesturesHandler.MobileHelpText': translate(language, 'map.gestures-mobile'),
     },
   });
   map.touchZoomRotate.disableRotation();

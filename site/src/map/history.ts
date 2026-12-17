@@ -122,6 +122,8 @@ export async function showPlaceMap(section: HTMLElement): Promise<void> {
         center: [place.lon, place.lat],
         zoom: PLACE_ZOOM,
         maxZoom: lastZoomOf(visible),
+        // The wheel and one finger scroll the page, which the map lies in (ADR-0056).
+        cooperativeGestures: true,
       },
       translate(language, 'history.label'),
     );

@@ -184,6 +184,27 @@ test.describe('place page map', () => {
     await expect(mapLibreSheet).toHaveCount(1);
   });
 
+  test('AC-SITE-32: the scroll wheel over the map scrolls the page and leaves the map as it is', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+    const map = await openPlaceMap(page);
+    const zoom = () => map.evaluate((element: WithMap) => element.maplibre.getZoom());
+    const before = await zoom();
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const box = await map.boundingBox();
+    if (!box) throw new Error('The map has no box');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+    await page.mouse.wheel(0, 300);
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled);
+    expect(await zoom()).toBe(before);
+    await expect(map.locator('.maplibregl-desktop-message')).toHaveText(
+      /^Utilisez (Ctrl|⌘) et la molette pour zoomer sur la carte$/,
+    );
+  });
+
   test('when the map tiles are unreachable, the section says the map cannot be displayed', async ({
     page,
   }) => {
