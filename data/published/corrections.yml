@@ -1,0 +1,6 @@
+# Names of places that a source gets wrong, corrected by hand with the maintainer's approval
+# (ADR-0061). The build uses them in place of the name of the source.
+- place_id: plaque-5164
+  name: Laurent Schwartz
+  reason: The plaques source writes "Shwartz"; the mathematician is Laurent Schwartz.
+  date: 2026-12-17
