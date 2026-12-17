@@ -154,7 +154,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 - Started only by the reader, with the "Around me" button. The browser then asks for the position.
 - While active, the position is followed (foreground only) and the list shows the nearest places, up to 20, within 500 m, sorted by distance, each with its distance and a direction arrow. The map follows the reader until they move it by hand.
-- It stops when the reader stops it, leaves the page or hides the tab.
+- It stops when the reader stops it, leaves the page or hides the tab. When the tab is hidden, the last list stays, and says that the position is no longer followed (ADR-0057).
 - Position refused or unavailable: a message, and the address search instead. Position outside Paris: a message saying the guide covers Paris only.
 
 ### FS-SITE-4: map
@@ -297,6 +297,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-30** [test] Given an address, a fact or a French story with an ordinary space before `:`, `;`, `!` or `?`, then the site shows a no-break space there; given an English story, or one of these signs without a space before it, then the text is unchanged.
 - **AC-SITE-31** [e2e] While MapLibre has not loaded, "Around me" lists the nearest places and the address search gives suggestions on the home page; a place page links no style sheet of MapLibre before its map comes into view.
 - **AC-SITE-32** [e2e] On a place page, the scroll wheel over the map scrolls the page and leaves the zoom of the map unchanged, and the map says which gesture moves it.
+- **AC-SITE-33** [e2e] Given "Around me" following a mocked position, when the page is hidden, then the position is no longer followed, the list stays with a message saying so, and the "Around me" button starts it again.
 
 ### Live
 

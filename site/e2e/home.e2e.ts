@@ -203,6 +203,41 @@ test.describe('around me, before the map has loaded', () => {
   });
 });
 
+test.describe('around me, when the page is hidden', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  const setVisibility = (page: Page, state: 'hidden' | 'visible') =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'visibilityState', { get: () => value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+
+  test('AC-SITE-33: the list stays, says that the position is no longer followed, and starts again', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    await openHome(page);
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    const items = aroundMeList(page);
+    await expect(items).toHaveCount(3);
+    const message = page.getByText(
+      'Votre position n\'est plus suivie. Appuyez sur "Autour de moi" pour la suivre à nouveau.',
+    );
+
+    await setVisibility(page, 'hidden');
+    await expect(items).toHaveCount(3);
+    await expect(message).toBeVisible();
+    await expect(page.getByText('Les flèches sont orientées par rapport au nord.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeVisible();
+
+    await setVisibility(page, 'visible');
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(page.getByRole('button', { name: 'Arrêter' })).toBeVisible();
+    await expect(items).toHaveCount(3);
+    await expect(message).toBeHidden();
+  });
+});
+
 test.describe('around me, with more places within 500 m than the list shows', () => {
   test.use({ geolocation: POSITION, permissions: ['geolocation'] });
 

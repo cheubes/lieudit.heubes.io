@@ -149,9 +149,9 @@ Recorded: the interest scores are in `data/published/reviews/`. The maintainer r
 
 Q9 settled, legal notice completed, `deploy` job, custom domain, repository settings, README status, manual checks on the deployed site.
 
-The fixes of the audit of 2026-12-16 come first: Wikidata fact IDs that do not depend on the order of the answer (ADR-0053), French no-break spaces (ADR-0054), checks that a teaser and a sentence are one sentence, which also apply to the verified stories (ADR-0055), and the data run that writes again the stories of the 5th district they make stale, with its review. Then the improvements of the site: MapLibre loaded apart from the controls of the home page and from the first paint of the place page; a place page that scrolls over its map (ADR-0056).
+The fixes of the audit of 2026-12-16 come first: Wikidata fact IDs that do not depend on the order of the answer (ADR-0053), French no-break spaces (ADR-0054), checks that a teaser and a sentence are one sentence, which also apply to the verified stories (ADR-0055), and the data run that writes again the stories of the 5th district they make stale, with its review. Then the improvements of the site: MapLibre loaded apart from the controls of the home page and from the first paint of the place page; a place page that scrolls over its map (ADR-0056); an "Around me" list that survives a lock of the screen (ADR-0057), and arrows that turn the short way.
 
-Delivers: AC-PIPE-20, AC-PIPE-21, AC-WRITE-20, AC-WRITE-21, AC-SITE-19, AC-SITE-20, AC-SITE-22, AC-SITE-26, AC-SITE-30, AC-SITE-31, AC-SITE-32.
+Delivers: AC-PIPE-20, AC-PIPE-21, AC-WRITE-20, AC-WRITE-21, AC-SITE-19, AC-SITE-20, AC-SITE-22, AC-SITE-26, AC-SITE-30, AC-SITE-31, AC-SITE-32, AC-SITE-33.
 
 Done when: the site is live on its domain and the four manual criteria have been checked on it.
 

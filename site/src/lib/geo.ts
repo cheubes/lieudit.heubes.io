@@ -42,6 +42,15 @@ export function cardinalDirection(bearing: number): CardinalDirection {
   return CARDINAL_DIRECTIONS[index] ?? 'n';
 }
 
+/**
+ * The angle equal to `target` modulo 360 that is nearest to `previous`, so that the arrow turns the
+ * short way: from 355° to 5°, through north, not back around.
+ */
+export function nearestTurn(previous: number, target: number): number {
+  if (!Number.isFinite(previous)) return target;
+  return previous + ((((target - previous) % 360) + 540) % 360) - 180;
+}
+
 export function isInParis({ lat, lon }: Coordinates): boolean {
   return (
     lat >= PARIS_BOUNDS.south &&

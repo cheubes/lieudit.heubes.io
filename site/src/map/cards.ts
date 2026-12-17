@@ -1,5 +1,5 @@
 import { formatDistance, localizePath, translate, type Language } from '../i18n';
-import { cardinalDirection } from '../lib/geo';
+import { cardinalDirection, nearestTurn } from '../lib/geo';
 import type { PlaceSummary } from '../lib/map-data';
 
 export interface Bearing {
@@ -51,13 +51,4 @@ export function updateNearby(
     language,
     `directions.${cardinalDirection(bearing)}`,
   );
-}
-
-/**
- * The angle equal to `target` modulo 360 that is nearest to `previous`, so that the arrow turns the
- * short way: from 355° to 5°, through north, not back around.
- */
-export function nearestTurn(previous: number, target: number): number {
-  if (!Number.isFinite(previous)) return target;
-  return previous + ((((target - previous) % 360) + 540) % 360) - 180;
 }
