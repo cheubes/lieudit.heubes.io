@@ -12,18 +12,21 @@ declare const __BUILD_ID__: string;
 declare const __PRECACHE__: string[];
 
 const CACHE_PREFIX = 'lieudit-';
+/** Only the shell belongs to a build: what the reader opened outlives deployments (ADR-0058). */
 const CACHES = {
   shell: `${CACHE_PREFIX}${__BUILD_ID__}-shell`,
-  pages: `${CACHE_PREFIX}${__BUILD_ID__}-pages`,
-  assets: `${CACHE_PREFIX}${__BUILD_ID__}-assets`,
-  tiles: `${CACHE_PREFIX}${__BUILD_ID__}-tiles`,
-  map: `${CACHE_PREFIX}${__BUILD_ID__}-map`,
+  pages: `${CACHE_PREFIX}pages`,
+  assets: `${CACHE_PREFIX}assets`,
+  tiles: `${CACHE_PREFIX}tiles`,
+  map: `${CACHE_PREFIX}map`,
 };
 const GEOPLATEFORME = 'https://data.geopf.fr';
 const MAP_CACHE_MAX_ENTRIES = 2000;
 const NETWORK_TIMEOUT_MS = 3000;
 /** The hashed CSS and JS that a page loads from its HTML. */
 const PAGE_ASSET = /\/_astro\/[\w.-]+\.(?:css|js|mjs)/g;
+/** Hashed files named in a script, read as `scripts/build-sw.ts` reads them. */
+const ASSET_REFERENCE = /(?:_astro\/|\.\/)([\w.-]+\.(?:css|js|mjs))/g;
 /** Set on the root element of a page served from the cache, for the offline notice. */
 const FROM_CACHE_ATTRIBUTE = 'data-from-cache';
 /** Entries are keyed by URL only: a `Vary: Origin` must not hide them from module scripts and fonts. */
@@ -45,8 +48,12 @@ self.addEventListener('activate', (event) => {
     (async () => {
       const current = new Set(Object.values(CACHES));
       for (const name of await caches.keys()) {
-        if (name.startsWith(CACHE_PREFIX) && !current.has(name)) await caches.delete(name);
+        if (!name.startsWith(CACHE_PREFIX) || current.has(name)) continue;
+        // Stored pages of the earlier build still load its hashed files.
+        if (name.endsWith('-shell')) await keepAssets(name);
+        await caches.delete(name);
       }
+      await pruneAssets();
       // The first visit is cached too, without waiting for a reload.
       await self.clients.claim();
       const windows = await self.clients.matchAll({ type: 'window' });
@@ -79,6 +86,41 @@ async function storeOpenPage(url: URL): Promise<void> {
     );
   } catch {
     // Offline at activation: the page is stored at its next online visit.
+  }
+}
+
+async function keepAssets(shell: string): Promise<void> {
+  const from = await caches.open(shell);
+  const to = await caches.open(CACHES.assets);
+  for (const request of await from.keys()) {
+    if (!new URL(request.url).pathname.startsWith('/_astro/')) continue;
+    const response = await from.match(request);
+    if (response) await to.put(request, response);
+  }
+}
+
+/**
+ * Deletes the hashed files that no stored page loads any more, directly or through its scripts:
+ * the files of earlier builds, once their pages have been stored again.
+ */
+async function pruneAssets(): Promise<void> {
+  const assets = await caches.open(CACHES.assets);
+  const pages = await caches.open(CACHES.pages);
+  const pending: string[] = [];
+  for (const page of await pages.keys()) {
+    const html = (await (await pages.match(page))?.text()) ?? '';
+    pending.push(...(html.match(PAGE_ASSET) ?? []));
+  }
+  const used = new Set<string>();
+  for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
+    if (used.has(path)) continue;
+    used.add(path);
+    if (path.endsWith('.css')) continue;
+    const script = (await (await assets.match(path))?.text()) ?? '';
+    for (const [, name] of script.matchAll(ASSET_REFERENCE)) pending.push(`/_astro/${name}`);
+  }
+  for (const request of await assets.keys()) {
+    if (!used.has(new URL(request.url).pathname)) await assets.delete(request);
   }
 }
 
@@ -130,7 +172,11 @@ async function cacheFirst(
 }
 
 async function staleWhileRevalidate(event: FetchEvent, cacheName: string): Promise<Response> {
-  const network = fetchAndStore(event, cacheName);
+  const network = fetchAndStore(event, cacheName).then(async (response) => {
+    // A cell left without places has no file any more: its stored copy must not outlive it.
+    if (response.status === 404) await (await caches.open(cacheName)).delete(event.request);
+    return response;
+  });
   event.waitUntil(network.catch(() => undefined));
   return (await caches.match(event.request, MATCH)) ?? network;
 }
