@@ -298,6 +298,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-31** [e2e] While MapLibre has not loaded, "Around me" lists the nearest places and the address search gives suggestions on the home page; a place page links no style sheet of MapLibre before its map comes into view.
 - **AC-SITE-32** [e2e] On a place page, the scroll wheel over the map scrolls the page and leaves the zoom of the map unchanged, and the map says which gesture moves it.
 - **AC-SITE-33** [e2e] Given "Around me" following a mocked position, when the page is hidden, then the position is no longer followed, the list stays with a message saying so, and the "Around me" button starts it again.
+- **AC-SITE-34** [e2e] With JavaScript disabled, the home page shows neither the "Around me" button, nor the search field, nor the map, but a text saying that they need JavaScript, with a link to the list of districts.
 
 ### Live
 

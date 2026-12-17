@@ -50,6 +50,7 @@ As in "Address search" (`technical-specifications.md`). Choosing a suggestion fi
 ## States
 
 - **Loading**: the introduction, the buttons and the district list are static HTML, usable before the map loads. The map area shows `--color-surface-sunken` until the style is ready.
+- **Without JavaScript**: the "Around me" button, the search field and the map are hidden. In their place, "La carte, "Autour de moi" et la recherche d'adresse ont besoin de JavaScript." / "The map, "Around me" and the address search need JavaScript.", with the link to the district list of the map failure (AC-SITE-34).
 - **Map failure** (style or tiles unreachable): message in the map area, "La carte ne peut pas s'afficher. La liste des arrondissements reste disponible." / "The map cannot be displayed. The list of districts is still available.", with a link to it. "Around me" still works as a list.
 
 ## Responsive

@@ -249,6 +249,23 @@ test('AC-SITE-06: a district page lists every published place of the district, e
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
+  test('AC-SITE-34: the home page says what needs JavaScript and leads to the list of districts', async ({
+    page,
+  }) => {
+    for (const [path, text, link] of [
+      ['/', 'La carte, "Autour de moi" et la recherche d\'adresse ont besoin de JavaScript.', 'Aller à la liste des arrondissements'],
+      ['/en/', 'The map, "Around me" and the address search need JavaScript.', 'Go to the list of districts'],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByText(text)).toBeVisible();
+      await expect(page.locator('[data-around-me]')).toBeHidden();
+      await expect(page.getByRole('combobox')).toBeHidden();
+      await expect(page.locator('[data-map]')).toBeHidden();
+      await page.getByRole('link', { name: link }).click();
+      await expect(page).toHaveURL(/#districts$/);
+    }
+  });
+
   test('AC-SITE-21: place, district and About pages show their full content', async ({ page }) => {
     await page.goto(PLACE);
     const place = page.getByRole('main');
