@@ -300,6 +300,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-33** [e2e] Given "Around me" following a mocked position, when the page is hidden, then the position is no longer followed, the list stays with a message saying so, and the "Around me" button starts it again.
 - **AC-SITE-34** [e2e] With JavaScript disabled, the home page shows neither the "Around me" button, nor the search field, nor the map, but a text saying that they need JavaScript, with a link to the list of districts.
 - **AC-SITE-35** [e2e] Given a page and map tiles stored by the service worker, when a new build of the worker activates, then they are still stored, with the hashed files of the earlier build that the page loads, and the hashed files that no stored page loads are deleted; a tile of places that answers 404 leaves the cache.
+- **AC-SITE-37** [test] In the sitemap, a place page has as `lastmod` the day its story was written in the language of the page, a district page the latest of its places, and the other pages have none.
 
 ### Live
 

@@ -4,6 +4,7 @@ import {
   sitemapFileCount,
   sitemapFilePaths,
   sitemapIndexXml,
+  sitemapLastModified,
   sitemapPaths,
   sitemapXml,
 } from './sitemap';
@@ -66,5 +67,36 @@ describe('AC-SITE-04: sitemap', () => {
     expect(xml).toContain('<url><loc>https://lieudit.heubes.io/</loc></url>');
     expect(xml).toContain('<loc>https://lieudit.heubes.io/places/a&amp;b/</loc>');
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset')).toBe(true);
+  });
+});
+
+describe('AC-SITE-37: dates of the sitemap', () => {
+  const dated = (slug: string, district: string, fr: string, en: string) => ({
+    slug,
+    district,
+    stories: { fr: { generated_at: fr }, en: { generated_at: en } },
+  });
+
+  test('dates a place page by its story in its language, a district page by its latest place', () => {
+    const dates = sitemapLastModified([
+      dated('hotel-de-la-girafe-pa99000001', 'paris-05', '2026-01-16T09:00:00+00:00', '2026-02-03T10:00:00+00:00'),
+      dated('zelie-martin-9001', 'paris-05', '2026-03-01T08:00:00+00:00', '2026-01-20T08:00:00+00:00'),
+    ]);
+
+    expect(Object.fromEntries(dates)).toEqual({
+      '/places/hotel-de-la-girafe-pa99000001/': '2026-01-16',
+      '/en/places/hotel-de-la-girafe-pa99000001/': '2026-02-03',
+      '/places/zelie-martin-9001/': '2026-03-01',
+      '/en/places/zelie-martin-9001/': '2026-01-20',
+      '/districts/paris-05/': '2026-03-01',
+      '/en/districts/paris-05/': '2026-02-03',
+    });
+  });
+
+  test('writes the date of the pages that have one, and none for the others', () => {
+    const xml = sitemapXml(SITE, ['/', '/places/zelie-martin-9001/'], new Map([['/places/zelie-martin-9001/', '2026-03-01']]));
+
+    expect(xml).toContain(`<url><loc>${SITE}/</loc></url>`);
+    expect(xml).toContain(`<url><loc>${SITE}/places/zelie-martin-9001/</loc><lastmod>2026-03-01</lastmod></url>`);
   });
 });
