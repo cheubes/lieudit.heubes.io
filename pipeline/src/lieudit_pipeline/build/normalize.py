@@ -26,6 +26,40 @@ GENERIC_TITLE = re.compile(
 )
 # Codes of streets that had no name yet: "voie AM/19", "dénommée C/5".
 TECHNICAL_CODE = re.compile(r"\b[A-Z]{1,2}/\d{1,2}\b")
+# Words that the sources write with an unaccented capital, French typography accents (ADR-0061).
+ACCENTED_CAPITALS = {
+    word: "É" + word[1:]
+    for word in (
+        "Ecole",
+        "Ecoles",
+        "Eglise",
+        "Eglises",
+        "Edouard",
+        "Elysée",
+        "Elysées",
+        "Emile",
+        "Epargne",
+        "Epée",
+        "Etat",
+        "Etats",
+        "Etienne",
+        "Etoile",
+        "Evêque",
+    )
+}
+# Mérimée puts the article of a name after it: "Sorbonne (La)".
+TRAILING_ARTICLE = re.compile(r"^(?P<name>.+?) \((?P<article>La|Le|Les|L')\)$")
+# A line break of the plaques source, inside a name: "Institut National / des Jeunes Sourds".
+LINE_BREAK = re.compile(r" / (?=[a-zà-ÿ])")
+
+
+def place_name(name: str) -> str:
+    """The name of a monument or a plaque, as French typography writes it (ADR-0061)."""
+    name = LINE_BREAK.sub(" ", name)
+    if article := TRAILING_ARTICLE.fullmatch(name):
+        separator = "" if article["article"] == "L'" else " "
+        name = f"{article['article']}{separator}{article['name']}"
+    return re.sub(r"\b\w+\b", lambda word: ACCENTED_CAPITALS.get(word[0], word[0]), name)
 
 
 def read_validated_persons() -> frozenset[tuple[str, str]]:
@@ -127,7 +161,7 @@ def build_monuments(
         place = PlaceDraft(
             id=f"mh-{record.record_id.lower()}",
             kind=PlaceKind.MONUMENT,
-            name=name,
+            name=place_name(name),
             address=address,
             longitude=float(coordinates[2]),
             latitude=float(coordinates[1]),
@@ -190,7 +224,7 @@ def build_plaques(
         place = PlaceDraft(
             id=f"plaque-{identifier}",
             kind=PlaceKind.PLAQUE,
-            name=name,
+            name=place_name(name),
             address=normalize_spaces(raw_address) or None,
             longitude=float(point["lon"]),
             latitude=float(point["lat"]),
