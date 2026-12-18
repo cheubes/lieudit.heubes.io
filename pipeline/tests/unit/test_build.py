@@ -21,7 +21,7 @@ from records import (
 
 from lieudit_pipeline import cli, config
 from lieudit_pipeline.build.memorial import is_memorial
-from lieudit_pipeline.build.normalize import read_validated_persons
+from lieudit_pipeline.build.normalize import place_name, read_validated_persons
 from lieudit_pipeline.build.text import fold
 from lieudit_pipeline.fetch import fetch_sources
 from lieudit_pipeline.models import FactKind, PlaceKind, Theme
@@ -144,6 +144,47 @@ def test_command_reads_the_exclusions(
     cli.main(["build"])
 
     assert query("SELECT id FROM places WHERE NOT eligible") == [("plaque-9001",)]
+
+
+@pytest.mark.parametrize(
+    ("source", "name"),
+    [
+        ("Ecole rue Imaginaire", "École rue Imaginaire"),
+        ("Ancienne Eglise Saint-Etienne", "Ancienne Église Saint-Étienne"),
+        ("Girafe (La)", "La Girafe"),
+        ("Hôtel (L')", "L'Hôtel"),
+        ("Institut / des Girafes", "Institut des Girafes"),
+        ("Zélie Martin / Anselme Dupont", "Zélie Martin / Anselme Dupont"),
+        ("Hôtel Eugène (ancien)", "Hôtel Eugène (ancien)"),
+    ],
+)
+def test_place_name_follows_french_typography(source: str, name: str) -> None:
+    """AC-PIPE-22"""
+    assert place_name(source) == name
+
+
+def test_names_of_monuments_and_plaques_follow_french_typography() -> None:
+    """AC-PIPE-22"""
+    result = build(
+        monument("PA99", Titre_editorial_de_la_notice="Girafe (La)"),
+        plaque(titre="Ecole rue Imaginaire"),
+    )
+
+    assert [place.name for place in result.places] == ["La Girafe", "École rue Imaginaire"]
+    assert "Ecole rue Imaginaire" in texts(result.facts, FactKind.NAME)
+
+
+def test_command_reads_the_name_corrections(data_directory: Path) -> None:
+    """AC-PIPE-22"""
+    config.CORRECTIONS_PATH.parent.mkdir()
+    config.CORRECTIONS_PATH.write_text(
+        "- place_id: plaque-9001\n  name: Zélie Martine\n  reason: Synthetic\n  date: 2030-01-01\n",
+        encoding="utf-8",
+    )
+
+    cli.main(["build"])
+
+    assert query("SELECT name FROM places WHERE id = 'plaque-9001'") == [("Zélie Martine",)]
 
 
 def test_monument_and_its_wikidata_item_are_one_place() -> None:
