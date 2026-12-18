@@ -29,7 +29,7 @@ A point of Paris with a story.
 | `lat`, `lon` | number | WGS 84, 6 decimals. Inside the Paris bounding box and the Paris boundary |
 | `district` | string | District ID (`paris-05`) |
 | `address` | string or null | As given by the source |
-| `themes` | list of Theme | Those of the French story. Stored for a later filter, displayed as badges |
+| `themes` | list of Theme | Those of the French story, and `war-and-resistance` when only the English story has it, as for `memorial` (ADR-0063, AC-PIPE-24). Stored for a later filter, displayed as badges |
 | `sources` | list of source IDs | Sources contributing at least one fact |
 | `eligible` | boolean | Pipeline only. See "Eligibility" in `writing-and-verification.md` |
 | `memorial` | boolean | True for a memorial place (FS-CONTENT-7), by its facts or by the theme of one of its stories. Published, so that the site can adapt the presentation later |

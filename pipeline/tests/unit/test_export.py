@@ -369,6 +369,27 @@ def test_the_theme_of_a_story_makes_a_place_memorial() -> None:
     assert row["themes"] == ["war-and-resistance"]
 
 
+def test_a_place_takes_war_and_resistance_from_its_english_story() -> None:
+    """AC-PIPE-24"""
+    themes = {"fr": ["people"], "en": ["architecture", "war-and-resistance"]}
+    set_places(*plaques(1))
+    write()
+    for batch in inputs():
+        stories = [story(key, themes=themes[str(key).split("--")[1]]) for key in keys(batch)]
+        write_output(batch, stories)
+    write()
+    for batch in inputs():
+        answer(batch)
+    write()
+    accept("plaque-9000")
+
+    assert export() == 0
+
+    [row] = published("places.jsonl")
+    assert row["memorial"] is True
+    assert row["themes"] == ["people", "war-and-resistance"]
+
+
 def test_nothing_is_published_before_the_review(capsys: pytest.CaptureFixture[str]) -> None:
     set_places(*plaques(2))
 
