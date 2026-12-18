@@ -238,6 +238,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-19** [test] Given a namesake who is a woman, or a man, and an occupation or position that has a French female form, or male form, then the fact uses the form of the namesake's gender; given a value without that form, or a namesake whose gender is neither, then the fact uses the French label.
 - **AC-PIPE-20** [test] Given two Wikidata downloads holding the same statements in a different order, when `build` runs on each, then the facts and their IDs are the same.
 - **AC-PIPE-21** [test] Given a Mérimée historical note or description with `£` between two paragraphs or at its end, when `build` runs, then no fact holds `£`.
+- **AC-PIPE-23** [test] Given a Wikidata resident of a place that is not a human, when `build` runs, then no fact about it is created, and the reason is recorded.
 
 ### Writing and verification
 
