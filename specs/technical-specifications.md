@@ -125,6 +125,7 @@ pipeline/
             wikidata.py
             wikidata.sparql
         exclusions.py         # places left out (data/published/exclusions.yml)
+        corrections.py        # names corrected by hand (data/published/corrections.yml)
         build/
             places.py         # the whole build, in order
             normalize.py      # source records to places and facts
@@ -308,6 +309,15 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 ### Places
 
 - **Coordinates**: from the source. A record without coordinates is dropped with the reason: no geocoding (ADR-0031). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
+- **Names** (ADR-0061, AC-PIPE-22): the names of monuments and plaques are written as French typography does (`place_name` in `build/normalize.py`). A closed list of words takes the accent of its capital ("École", "Église", "État"…), the article that Mérimée puts last goes first ("Sorbonne (La)" gives "La Sorbonne"), and ` / ` followed by a lowercase letter, a line break of the source, is read as a space. A name of `data/published/corrections.yml` replaces the result, for the mistakes of the sources. The facts keep the text of the source:
+
+  ```yaml
+  - place_id: plaque-1234
+    name: Zélie Martin
+    reason: The source writes "Zélie Matrin".
+    date: 2027-03-02
+  ```
+
 - **Streets**: the point is `ST_PointOnSurface` of the street's footprint, so it lies on the street. Its address is the street name.
 - **Districts**: `ST_Contains` of the district polygons from `paris-districts`. DuckDB downloads its `spatial` extension the first time it is used, then keeps it: it is the only network access of `build` and of the unit tests.
 - **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04), and an item that is a street adds its facts to the `street` place it matches ("Wikidata" below, AC-PIPE-15). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
@@ -322,7 +332,7 @@ Wikidata only adds facts to places the other sources created (ADR-0028). Three s
 
 An item of the second set is attached to the current street that has its name (accents, case, punctuation and a final parenthesis such as "(Paris)" ignored) and whose footprint is within 100 m of its coordinates; when several have it, to the nearest. The distance sets apart the homonyms: the vanished rue de Reims of the 5th district is not the one of the 13th. Other items are dropped with the reason. The class keeps out the metro stations, which have street names too. In the proof of concept, 6,245 items were attached, and gave 482 residents to 346 streets.
 
-Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition; for streets only), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after; for a street, only when `paris-streets` gives no origin of the name), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. P576 is not read for monuments: it can be the end of an institution, not of its building (the Institut du Radium, whose building was listed in 2025, "ended" in 1978). Labels are taken in French. Each statement gives one fact through its template. The endpoint answers in any order: the adapter sorts the statements of each property on their values before they give facts, so that downloading the same statements again gives the same fact IDs (ADR-0053, AC-PIPE-20). Wikipedia article text is never read (ADR-0006).
+Properties read: P625 (coordinates), P571 (inception), P576 (dissolution, demolition; for streets only), P84 (architect), P149 (architectural style), P1435 (heritage designation), P138 (named after; for a street, only when `paris-streets` gives no origin of the name), P793 (significant event, with P585 point in time), P127 (owned by, with P580 and P582), and persons whose residence (P551) is the item, with the qualifiers P580 and P582, kept only when the person has a date of death (P570): a person without one is dropped with the reason recorded (FS-CONTENT-6, AC-PIPE-13). The same rule applies to owners (P127) who are persons. A resident that is not a human (P31 = Q5), an animal of the ménagerie for instance, is dropped with the reason recorded (ADR-0062, AC-PIPE-23). P576 is not read for monuments: it can be the end of an institution, not of its building (the Institut du Radium, whose building was listed in 2025, "ended" in 1978). Labels are taken in French. Each statement gives one fact through its template. The endpoint answers in any order: the adapter sorts the statements of each property on their values before they give facts, so that downloading the same statements again gives the same fact IDs (ADR-0053, AC-PIPE-20). Wikipedia article text is never read (ADR-0006).
 
 Namesake properties, read for the humans of the third set whatever origin `paris-streets` gives, and without any date of death required (ADR-0048): P569 (birth, with the place of birth P19), P570 (death, with the place of death P20), P106 (occupation), P101 (field of work), P69 (educated at), P108 (employer), P39 (position held, with P580 and P582), P166 (award received, with P585), P463 (member of), P800 (notable work), P26 (spouse), P40 (child), P22 (father), P25 (mother), P3373 (sibling), P737 (influenced by) and P802 (student). Each statement gives one narrative fact of kind `namesake`, sourced to the person's item, whose template names the person: "Naissance de Marie Curie : 7 novembre 1867, Varsovie", "Activité de Marie Curie : physicienne", "Élève de Pierre Curie : Paul Langevin". The values of P106 and P39 take the French female form (P2521) of their label when the person is a woman (P21 is Q6581072 or Q1052281), and its French male form (P3321) when the person is a man (P21 is Q6581097 or Q2449503), when the value has one: "physicienne" for Marie Curie, "physicien" for Pierre Curie, where the label is "physicien ou physicienne". These forms are read with the labels. Otherwise the French label is kept (AC-PIPE-19).
 

@@ -11,6 +11,7 @@ import duckdb
 from lieudit_pipeline import config
 from lieudit_pipeline.build.normalize import Origin
 from lieudit_pipeline.build.places import BuildResult, SourceData, build_places
+from lieudit_pipeline.corrections import read_name_corrections
 from lieudit_pipeline.db import open_database, save_build
 from lieudit_pipeline.evaluation import (
     EvaluationError,
@@ -153,7 +154,11 @@ def run_build() -> int:
         )
         for source_id, adapter in ADAPTERS.items()
     }
-    result = build_places(sources, read_excluded_places(config.EXCLUSIONS_PATH))
+    result = build_places(
+        sources,
+        read_excluded_places(config.EXCLUSIONS_PATH),
+        read_name_corrections(config.CORRECTIONS_PATH),
+    )
     with open_database(config.DATABASE_PATH) as connection:
         records = (record for data in sources.values() for record in data.records)
         save_build(connection, records, result)

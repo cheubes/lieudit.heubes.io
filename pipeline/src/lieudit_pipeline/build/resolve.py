@@ -171,7 +171,10 @@ def add_statements(place: PlaceDraft, record: SourceRecord, origin: Origin) -> l
             continue  # It repeats the origin given by the city.
         for statement in statements:
             is_person = property_id == "P551" or statement.get("human") == "true"
-            if is_person and "death" not in statement:
+            if property_id == "P551" and statement.get("human") == "false":
+                # An animal of the ménagerie: the rules of persons do not fit it (ADR-0062).
+                dropped.append(drop(record, f"not a human: {statement.get('value')}, P551"))
+            elif is_person and "death" not in statement:
                 reason = f"person without a date of death: {statement.get('value')}, {property_id}"
                 dropped.append(drop(record, reason))
             elif draft := wikidata_fact(property_id, statement):

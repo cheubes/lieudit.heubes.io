@@ -25,7 +25,7 @@ A point of Paris with a story.
 |---|---|---|
 | `id` | string | Stable, derived from the main source record (section 2) |
 | `kind` | PlaceKind | See below |
-| `name` | string | Name in French, as the source gives it (for a plaque: its subject, see "Place kinds") |
+| `name` | string | Name in French, from the source (for a plaque: its subject, see "Place kinds"), written as French typography does, or corrected by hand in `corrections.yml` (ADR-0061, `technical-specifications.md`, "Places") |
 | `lat`, `lon` | number | WGS 84, 6 decimals. Inside the Paris bounding box and the Paris boundary |
 | `district` | string | District ID (`paris-05`) |
 | `address` | string or null | As given by the source |
@@ -169,6 +169,7 @@ A Wikidata item carrying a Mérimée reference (property P380) of a place in Par
 | `slugs.json` | `{place_id: slug}`, every slug ever published | CC0 1.0 |
 | `districts.json` | Districts without geometry | ODbL 1.0 |
 | `exclusions.yml` | Excluded place IDs, each with a reason and a date | CC0 1.0 |
+| `corrections.yml` | Names corrected by hand, by place ID, each with a reason and a date (ADR-0061) | CC0 1.0 |
 | `reviews/<run id>.jsonl` | Human review verdicts (`writing-and-verification.md`) | CC0 1.0 |
 | `meta.json` | Update date, pipeline version, counts per kind and district, prompt versions, models | CC0 1.0 |
 | `LICENSE-DATA.md` | Which file falls under which license | |
