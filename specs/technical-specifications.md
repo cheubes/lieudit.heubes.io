@@ -125,6 +125,7 @@ pipeline/
             wikidata.py
             wikidata.sparql
         exclusions.py         # places left out (data/published/exclusions.yml)
+        corrections.py        # names corrected by hand (data/published/corrections.yml)
         build/
             places.py         # the whole build, in order
             normalize.py      # source records to places and facts
@@ -308,6 +309,15 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 ### Places
 
 - **Coordinates**: from the source. A record without coordinates is dropped with the reason: no geocoding (ADR-0031). Any point outside the Paris bounding box or outside every district polygon is dropped (AC-PIPE-12).
+- **Names** (ADR-0061, AC-PIPE-22): the names of monuments and plaques are written as French typography does (`place_name` in `build/normalize.py`). A closed list of words takes the accent of its capital ("École", "Église", "État"…), the article that Mérimée puts last goes first ("Sorbonne (La)" gives "La Sorbonne"), and ` / ` followed by a lowercase letter, a line break of the source, is read as a space. A name of `data/published/corrections.yml` replaces the result, for the mistakes of the sources. The facts keep the text of the source:
+
+  ```yaml
+  - place_id: plaque-1234
+    name: Zélie Martin
+    reason: The source writes "Zélie Matrin".
+    date: 2027-03-02
+  ```
+
 - **Streets**: the point is `ST_PointOnSurface` of the street's footprint, so it lies on the street. Its address is the street name.
 - **Districts**: `ST_Contains` of the district polygons from `paris-districts`. DuckDB downloads its `spatial` extension the first time it is used, then keeps it: it is the only network access of `build` and of the unit tests.
 - **Merging** (`build/resolve.py`): a Wikidata item carrying a Mérimée reference (P380) of a Paris monument adds its facts to the `monument` place (AC-PIPE-04), and an item that is a street adds its facts to the `street` place it matches ("Wikidata" below, AC-PIPE-15). No other automatic merging: two records at the same address stay two places (a building and its plaque are two stories).
