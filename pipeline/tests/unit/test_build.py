@@ -305,6 +305,26 @@ def test_person_without_a_date_of_death_gives_no_fact() -> None:
     ]
 
 
+def test_resident_that_is_not_a_human_gives_no_fact() -> None:
+    """AC-PIPE-23"""
+    death = "1901-01-01T00:00:00Z"
+    residents = {
+        "P551": [
+            {"value": "Q1", "label": "Zélie Martin", "human": "true", "death": death},
+            {"value": "Q2", "label": "Une girafe", "human": "false", "death": death},
+            {"value": "Q3", "label": "Un ours", "human": "false"},
+        ],
+    }
+    result = build(street(), item("Q99", statements=residents))
+
+    assert "Y a résidé : Zélie Martin" in texts(result.facts)
+    assert not any("girafe" in text or "ours" in text for text in texts(result.facts))
+    assert [dropped.reason for dropped in result.dropped] == [
+        "not a human: Q2, P551",
+        "not a human: Q3, P551",
+    ]
+
+
 def test_person_of_merimee_needs_the_validation_of_the_maintainer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

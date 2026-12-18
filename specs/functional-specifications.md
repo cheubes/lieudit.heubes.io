@@ -239,6 +239,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-20** [test] Given two Wikidata downloads holding the same statements in a different order, when `build` runs on each, then the facts and their IDs are the same.
 - **AC-PIPE-21** [test] Given a Mérimée historical note or description with `£` between two paragraphs or at its end, when `build` runs, then no fact holds `£`.
 - **AC-PIPE-22** [test] Given a monument or a plaque whose source name has a bare capital ("Ecole"), its article in parentheses at the end or a line break, when `build` runs, then its place has the name that French typography gives; given a place listed in `corrections.yml`, then it has the name of this file.
+- **AC-PIPE-23** [test] Given a Wikidata resident of a place that is not a human, when `build` runs, then no fact about it is created, and the reason is recorded.
 
 ### Writing and verification
 
