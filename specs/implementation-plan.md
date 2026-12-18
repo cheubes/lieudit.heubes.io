@@ -165,8 +165,22 @@ Done when: the criteria are covered, all checks pass, and AC-SITE-27 has been ch
 
 ## [ ] 18. The other districts
 
-One data run and one pull request per district, each with its dry run, its review and its export, as in step 15. The maintainer chooses the order. It can start as soon as step 16 is done, before step 17.
+One data run and one pull request per district, each with its dry run, its review and its export, as in step 15. The maintainer chooses the order. It can start as soon as steps 16 and 19 are done, before step 17.
 
 Delivers: none.
 
 Done when: the 20 districts are published.
+
+## [ ] 19. Second version of the writer prompts
+
+Before step 18, so that the other districts are written once. `writer-2` in both languages, for what the audit of 2026-12-16 found in the stories of the 5th district:
+
+- centuries in Roman numerals in the French stories (`writing-and-verification.md`, section 4): `writer-1` asks for dates exactly as in the facts, and 32 centuries out of 109 are written "17e siècle";
+- no sentence that speaks of its own sources ("Les faits…", "the facts…"), which the reader does not see as such;
+- no French term left without its translation in the English stories, apart from names and quoted inscriptions.
+
+The change follows section 9 of `writing-and-verification.md`: the evaluation set is run with `writer-1`, which has no reference measure yet, then with `writer-2`, and the two reports are compared. Then one data run writes the 5th district again, with its dry run, its review and its export.
+
+Delivers: none.
+
+Done when: the evaluation report is accepted by the maintainer, and the 5th district is published with `writer-2`.
