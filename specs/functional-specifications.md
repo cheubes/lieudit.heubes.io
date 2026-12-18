@@ -263,7 +263,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-WRITE-17** [test] Given a run stopped at any step, with output files missing, unreadable or incomplete, when `write` runs again, then it keeps the valid results, counts no attempt for the missing ones, and prepares again only what is left.
 - **AC-WRITE-18** [test] The models of the agent definitions are those of `config.py`, and the only tools of these agents are `Read` and `Write`.
 - **AC-WRITE-19** [test] Given a street whose name joins several people with "et", and a story whose body names one of them only, or names them only within the full name of the street, then the deterministic checks reject it.
-- **AC-WRITE-20** [test] Given a teaser or a sentence of the body that holds two sentences, or a sentence of the body that does not end with `.`, `!`, `?` or `…`, then the deterministic checks reject the story; given a full stop after an abbreviation, initials or capitals, or inside a quote, then they do not.
+- **AC-WRITE-20** [test] Given a teaser or a sentence of the body that holds two sentences, or a sentence of the body that does not end with `.`, `!`, `?` or `…`, then the deterministic checks reject the story; given a full stop after an abbreviation, initials or capitals, inside a quote or inside the translation in parentheses that follows it, then they do not.
 - **AC-WRITE-21** [test] Given a verified story whose facts are unchanged and that fails a deterministic check, when `write` runs, then the story is written again; given a verified story that passes them, then it is not.
 
 ### Site

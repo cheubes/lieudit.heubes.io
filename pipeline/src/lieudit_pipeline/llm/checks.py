@@ -19,6 +19,8 @@ CAPITALIZED = re.compile(r"(?<!\w)[A-ZÀ-ÖØ-Þ][\w-]*")
 SENTENCE_START = re.compile(r"(?:^|[.!?…]\s+)\W*$")
 SENTENCE_BREAK = re.compile(r"(\w+)[.!?…]\s+(?=[A-ZÀ-ÖØ-Þ])")
 SENTENCE_END = re.compile(r"[.!?…][\"»”)]*$")
+# An emptied quote and its translation, which the English stories give in parentheses.
+TRANSLATED_QUOTE = re.compile(r'""\s*\([^()]*\)')
 # Lowercase abbreviations that a capitalized word can follow: "no. 5 Rue", "St. Paul".
 ABBREVIATIONS = frozenset("av bd cf dr mgr mlle mme mr mrs no nos st ste vol".split())  # noqa: SIM905
 
@@ -145,11 +147,12 @@ def _check_text(
 
 
 def several_sentences(text: str) -> bool:
-    """Whether a sentence ends before the last one, outside quotes."""
+    """Whether a sentence ends before the last one, outside quotes and their translations."""
+    text = TRANSLATED_QUOTE.sub('""', QUOTE.sub('""', text))
     # Capitals ("P.C. DU") and initials ("J. Arnoux") end no sentence here.
     return any(
         word.casefold() not in ABBREVIATIONS and (word[-1].islower() or word.isdigit())
-        for word in SENTENCE_BREAK.findall(QUOTE.sub('""', text))
+        for word in SENTENCE_BREAK.findall(text)
     )
 
 
