@@ -90,7 +90,7 @@ Every place page shows, under the story:
 ### FS-CONTENT-5: corrections
 
 - Each place page has a "Report an error" link to a prefilled GitHub issue form carrying the place identifier and the language.
-- A confirmed error is fixed by correcting the facts (a source error is also reported to its producer), by regenerating the story, or by excluding the place (`data/published/exclusions.yml`, `data-model.md`).
+- A confirmed error is fixed by correcting the facts (a source error is also reported to its producer), by correcting the name of the place (`data/published/corrections.yml`), by regenerating the story, or by excluding the place (`data/published/exclusions.yml`, `data-model.md`).
 - A place can be excluded at any time, for any reason (error, privacy, request from a person concerned): it disappears from the site at the next deployment.
 
 ### FS-CONTENT-6: living persons
@@ -238,6 +238,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-19** [test] Given a namesake who is a woman, or a man, and an occupation or position that has a French female form, or male form, then the fact uses the form of the namesake's gender; given a value without that form, or a namesake whose gender is neither, then the fact uses the French label.
 - **AC-PIPE-20** [test] Given two Wikidata downloads holding the same statements in a different order, when `build` runs on each, then the facts and their IDs are the same.
 - **AC-PIPE-21** [test] Given a Mérimée historical note or description with `£` between two paragraphs or at its end, when `build` runs, then no fact holds `£`.
+- **AC-PIPE-22** [test] Given a monument or a plaque whose source name has a bare capital ("Ecole"), its article in parentheses at the end or a line break, when `build` runs, then its place has the name that French typography gives; given a place listed in `corrections.yml`, then it has the name of this file.
 
 ### Writing and verification
 

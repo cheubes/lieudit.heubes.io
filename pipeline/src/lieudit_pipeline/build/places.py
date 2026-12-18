@@ -34,7 +34,12 @@ class BuildResult:
     dropped: list[DroppedRecord]
 
 
-def build_places(sources: Mapping[str, SourceData], excluded: frozenset[str]) -> BuildResult:
+def build_places(
+    sources: Mapping[str, SourceData],
+    excluded: frozenset[str],
+    corrections: Mapping[str, str] | None = None,
+) -> BuildResult:
+    """`corrections`: the names corrected by hand, by place ID (ADR-0061)."""
     spatial = Spatial()
     merimee, plaque_data = sources["merimee"], sources["paris-plaques"]
     street_data, former_data = sources["paris-streets"], sources["paris-streets-former"]
@@ -83,7 +88,7 @@ def build_places(sources: Mapping[str, SourceData], excluded: frozenset[str]) ->
             Place(
                 id=draft.id,
                 kind=draft.kind,
-                name=draft.name,
+                name=(corrections or {}).get(draft.id, draft.name),
                 lat=round(draft.latitude, 6),
                 lon=round(draft.longitude, 6),
                 district=districts[draft.id],

@@ -11,6 +11,7 @@ VERDICTS_DIRECTORY = REPOSITORY_ROOT / "data" / "published" / "reviews"
 EVALUATION_DIRECTORY = REPOSITORY_ROOT / "data" / "eval"
 EVALUATION_WORK_DIRECTORY = REPOSITORY_ROOT / "data" / "work" / "eval"
 EXCLUSIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "exclusions.yml"
+CORRECTIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "corrections.yml"
 
 REPOSITORY_URL = "https://github.com/cheubes/lieudit.heubes.io"
 USER_AGENT = f"lieudit.heubes.io/{version('lieudit-pipeline')} (+{REPOSITORY_URL})"
