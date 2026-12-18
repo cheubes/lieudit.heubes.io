@@ -65,7 +65,7 @@ The instructions state these rules. The checks of sections 5 and 6 enforce them.
 
 - Use only the facts given. Add nothing from general knowledge, even if certain: no context, no date, no person, no cause, no consequence that the facts do not state.
 - Every sentence of the body cites the IDs of the facts that support it. A sentence that needs no fact (a transition) is not allowed: cut it.
-- Dates, numbers, names of people, places and works are given exactly as in the facts. A century stays a century: "au XVe siècle" never becomes "en 1475".
+- Dates, numbers, names of people, places and works are given exactly as in the facts: the value is the one of the fact, its writing follows the typography of the language. A century stays a century: "au XVe siècle" never becomes "en 1475". It is written in Roman numerals in French ("XVIIe siècle"), even when the fact says "17e siècle", as Mérimée does, and in figures in English ("17th century").
 - When facts disagree, say so ("selon …") or leave the point out. Never pick one silently.
 - Inscriptions are quoted verbatim, between quotation marks, in French. In English stories, the French quote is followed by a translation in parentheses.
 - No superlative ("le plus ancien", "unique") unless a fact states it. No "on raconte que", "la légende veut que". No moral judgment, no emotion attributed to people. No imperative addressed to the reader.
