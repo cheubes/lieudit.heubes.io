@@ -315,6 +315,7 @@ def test_teaser_and_sentences_are_one_sentence(text: str, teaser: str, failure: 
         "A plaque of the P.C. DU COLONEL MARTIN.",
         'It reads "ICI VÉCUT. ZÉLIE MARTIN".',
         'It reads "ICI VÉCUT ZÉLIE MARTIN."',
+        'It reads "ICI VÉCUT ZÉLIE MARTIN" (Zélie Martin lived here. We remember her).',
         "Who lived here?",
     ],
 )
