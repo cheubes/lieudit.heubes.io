@@ -117,6 +117,8 @@ test.describe('home page map', () => {
     page,
   }) => {
     const map = await openHome(page);
+    // The map is ready before its markers are drawn: a click before them would miss.
+    await expect.poll(() => renderedIds(map, ['district-circles'])).toContain('paris-05:3');
     const point = await map.evaluate((element: WithMap) =>
       element.maplibre.project([2.351, 48.844]),
     );
