@@ -314,7 +314,7 @@ test('AC-SITE-38: the English About page gives its sources in English, with thei
   ]);
 });
 
-test.describe('on a phone', () => {
+test.describe('on a phone', { tag: '@mobile' }, () => {
   test.use({ viewport: { width: 375, height: 700 } });
 
   test('AC-SITE-38: the sources table can be reached and scrolled with the keyboard', async ({

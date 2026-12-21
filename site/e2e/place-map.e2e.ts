@@ -217,6 +217,36 @@ test.describe('place page map', () => {
   });
 });
 
+test.describe('place page map, on a phone', { tag: '@mobile' }, () => {
+  test('AC-SITE-40: one finger over the map scrolls the page, leaves the map where it was and shows the two-finger message', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    const map = await openPlaceMap(page);
+    await map.scrollIntoViewIfNeeded();
+    const center = () => map.evaluate((element: WithMap) => element.maplibre.getCenter());
+    const before = await center();
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const box = await map.boundingBox();
+    if (!box) throw new Error('The map has no box');
+
+    // Playwright has no touch drag: Chromium plays one through the DevTools protocol.
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.synthesizeScrollGesture', {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      yDistance: -200,
+      gestureSourceType: 'touch',
+    });
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled);
+    expect(await center()).toEqual(before);
+    await expect(map.locator('.maplibregl-mobile-message')).toHaveText(
+      'Utilisez deux doigts pour déplacer la carte',
+    );
+  });
+});
+
 test('a #place fragment starts the home page map on the place', async ({ page }) => {
   await mockGeoplateforme(page);
   await page.goto('/en/#place=48.84621,2.34412');
