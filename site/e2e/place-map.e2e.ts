@@ -230,14 +230,18 @@ test.describe('place page map, on a phone', { tag: '@mobile' }, () => {
     const box = await map.boundingBox();
     if (!box) throw new Error('The map has no box');
 
-    // Playwright has no touch drag: Chromium plays one through the DevTools protocol.
+    // Playwright has no touch drag: the DevTools protocol sends its touches one by one.
     const session = await page.context().newCDPSession(page);
-    await session.send('Input.synthesizeScrollGesture', {
-      x: box.x + box.width / 2,
-      y: box.y + box.height / 2,
-      yDistance: -200,
-      gestureSourceType: 'touch',
-    });
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step++) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y - step * 20 }],
+      });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled);
     expect(await center()).toEqual(before);
