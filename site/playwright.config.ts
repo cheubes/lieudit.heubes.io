@@ -1,11 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const BASE_URL = 'http://localhost:4321';
+// Away from 4321 and the ports Astro moves to when it is taken, so a dev server can keep running.
+const BASE_URL = 'http://localhost:4421';
 
 /** The coverage scenarios (AC-SITE-29) run on their own builds, from `e2e/coverage-variants.ts`. */
 export const COVERAGE_VARIANTS = {
-  'one-district': 'http://localhost:4322',
-  'all-districts': 'http://localhost:4323',
+  'one-district': 'http://localhost:4422',
+  'all-districts': 'http://localhost:4423',
 };
 
 export default defineConfig({
@@ -23,7 +24,7 @@ export default defineConfig({
   webServer: [
     {
       // Without --ignore-lock, Astro moves the server to the background when an AI agent runs it.
-      command: 'npm run preview -- --ignore-lock',
+      command: `npm run preview -- --port ${new URL(BASE_URL).port} --ignore-lock`,
       url: BASE_URL,
       reuseExistingServer: false,
     },
