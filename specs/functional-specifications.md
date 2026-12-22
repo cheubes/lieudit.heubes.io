@@ -306,6 +306,8 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-36** [test] Given two published places with the same name, then their pages have different titles: with their addresses, and the start of their inscriptions when the address is shared too; an address in capitals is put in lower case as on a street sign.
 - **AC-SITE-37** [test] In the sitemap, a place page has as `lastmod` the day its story was written in the language of the page, a district page the latest of its places, and the other pages have none.
 - **AC-SITE-38** [e2e] On the English About page, the sources table gives the English names of the sources with their French titles, and the publishers and licenses in English; on a phone, the table can be reached and scrolled with the keyboard.
+- **AC-SITE-39** [test] Given the places of a tile whose file would exceed 60 kB, then the build fails and names the tile.
+- **AC-SITE-40** [e2e] On a phone with a touch screen, one finger over the map of a place page scrolls the page, leaves the map where it was and shows the two-finger message; on the home page, a tap on a place marker opens its card.
 
 ### Live
 

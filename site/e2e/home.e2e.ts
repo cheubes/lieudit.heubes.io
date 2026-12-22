@@ -294,7 +294,7 @@ test.describe('around me, when the tiles around the position cannot be fetched',
   });
 });
 
-test.describe('around me, on a phone', () => {
+test.describe('around me, on a phone', { tag: '@mobile' }, () => {
   const SCREEN = { width: 390, height: 844 };
   test.use({ viewport: SCREEN, geolocation: POSITION, permissions: ['geolocation'] });
 
@@ -314,6 +314,27 @@ test.describe('around me, on a phone', () => {
     await page.getByRole('button', { name: 'Fermer' }).click();
     await expect(page.locator('[data-panel]')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeFocused();
+  });
+});
+
+test.describe('home page map, on a phone', { tag: '@mobile' }, () => {
+  test('AC-SITE-40: a tap on a place marker opens its card', async ({ page }) => {
+    await mockGeoplateforme(page);
+    const map = await openHome(page);
+    await map.evaluate((element: WithMap) =>
+      element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+    );
+    await expect.poll(() => renderedIds(map, ['places'])).toHaveLength(3);
+    const point = await map.evaluate((element: WithMap) =>
+      element.maplibre.project([2.34412, 48.84621]),
+    );
+    const box = await map.boundingBox();
+
+    await page.touchscreen.tap((box?.x ?? 0) + point.x, (box?.y ?? 0) + point.y);
+
+    await expect(
+      page.locator('.place-popup').getByRole('link', { name: 'Hôtel de la Girafe' }),
+    ).toHaveAttribute('href', '/places/hotel-de-la-girafe-pa99000001/');
   });
 });
 

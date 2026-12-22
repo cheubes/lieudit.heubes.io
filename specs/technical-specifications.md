@@ -38,7 +38,7 @@ Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `pyyaml`. Development depe
 | Icons | Lucide SVG files copied one by one into `src/icons/`, with their license (ISC), rendered by `Icon.astro`. No icon package |
 | Markdown | `@astrojs/markdown-satteri` for the "About" pages, with a small plugin declared in `astro.config.mjs` that opens external links in a new tab (section 11, "External links") |
 | Content validation | Zod schemas, imported from `astro/zod` (Zod is provided by Astro), and `yaml` for `exclusions.yml` (ADR-0040) |
-| Tests | Vitest (unit), Playwright with Chromium (end to end) |
+| Tests | Vitest (unit), Playwright with Chromium, desktop and emulated phone (end to end) |
 
 npm dependencies, exact versions, `package-lock.json` committed:
 
@@ -516,7 +516,8 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 - Place page: no JavaScript and no style sheet of MapLibre before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
 - Home page: MapLibre loaded with the page, but the district list, the "Around me" button and the address search are usable before the map is ready (AC-SITE-31).
-- A tile file stays under 60 kB uncompressed. If a cell exceeds it, the proof of concept revisits the precision (ADR-0015).
+- A tile file stays under 60 kB uncompressed (ADR-0015): the build fails and names the tile otherwise (ADR-0065, AC-SITE-39).
+- Scale of Paris, projected from the 5th district and the build of 2026-12-17 (6,441 eligible places): the fullest tile would hold 120 places, about 46 kB; the page of the 16th district, the largest with 604 places, about 630 kB of HTML, 50 kB once compressed; `facts.jsonl` about 39 MB and `stories.jsonl` about 22 MB, under the limit of 100 MB per file of GitHub. A published file that nears 50 MB, where GitHub starts to warn, is revisited.
 - Build: GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%. The proof of concept built 25,041 synthetic pages with Astro 7.5 in 10 s on the maintainer's machine, with a peak of 1.6 GB of memory: 220 MB of files, 29 MB once compressed.
 
 ## 13. Tests
@@ -526,7 +527,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 | Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
 | Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search. Any other test that reaches the network fails | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
-| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with routes of the browser context mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation. Service workers are blocked, since `page.route` does not see their requests, except in the scenarios about them (AC-SITE-16, AC-SITE-17, AC-SITE-18) | yes |
+| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium on a desktop screen, and on an emulated phone (Pixel 7: touch screen, phone screen) for the scenarios tagged `@mobile` only (ADR-0066), with routes of the browser context mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation. Service workers are blocked, since `page.route` does not see their requests, except in the scenarios about them (AC-SITE-16, AC-SITE-17, AC-SITE-18) | yes |
 
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
 - **Coverage variants** (ADR-0043): for AC-SITE-29, Playwright builds two more sites from the fixtures, written by `e2e/coverage-variants.ts`: the places of the 5th district only, and a place in each of the 20 districts. Each goes to its own directory, named by the `LIEUDIT_OUT_DIR` environment variable, and is served on its own port.
