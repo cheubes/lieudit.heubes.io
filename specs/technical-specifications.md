@@ -38,7 +38,7 @@ Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `pyyaml`. Development depe
 | Icons | Lucide SVG files copied one by one into `src/icons/`, with their license (ISC), rendered by `Icon.astro`. No icon package |
 | Markdown | `@astrojs/markdown-satteri` for the "About" pages, with a small plugin declared in `astro.config.mjs` that opens external links in a new tab (section 11, "External links") |
 | Content validation | Zod schemas, imported from `astro/zod` (Zod is provided by Astro), and `yaml` for `exclusions.yml` (ADR-0040) |
-| Tests | Vitest (unit), Playwright with Chromium (end to end) |
+| Tests | Vitest (unit), Playwright with Chromium, desktop and emulated phone (end to end) |
 
 npm dependencies, exact versions, `package-lock.json` committed:
 
@@ -527,7 +527,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 | Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
 | Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search. Any other test that reaches the network fails | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
-| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium, with routes of the browser context mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation. Service workers are blocked, since `page.route` does not see their requests, except in the scenarios about them (AC-SITE-16, AC-SITE-17, AC-SITE-18) | yes |
+| End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium on a desktop screen, and on an emulated phone (Pixel 7: touch screen, phone screen) for the scenarios tagged `@mobile` only (ADR-0066), with routes of the browser context mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation. Service workers are blocked, since `page.route` does not see their requests, except in the scenarios about them (AC-SITE-16, AC-SITE-17, AC-SITE-18) | yes |
 
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
 - **Coverage variants** (ADR-0043): for AC-SITE-29, Playwright builds two more sites from the fixtures, written by `e2e/coverage-variants.ts`: the places of the 5th district only, and a place in each of the 20 districts. Each goes to its own directory, named by the `LIEUDIT_OUT_DIR` environment variable, and is served on its own port.
