@@ -4,6 +4,9 @@ import type { Coordinates } from './geo';
 /** Precision of the cells of `/data/tiles/` (ADR-0015). */
 export const TILE_PRECISION = 6;
 
+/** Largest tile file, uncompressed (ADR-0065). */
+export const TILE_MAXIMUM_BYTES = 60_000;
+
 export const PLACE_KINDS = ['monument', 'plaque', 'street'] as const;
 
 export type PlaceKind = (typeof PLACE_KINDS)[number];
@@ -58,7 +61,7 @@ export function summarizePlace(place: SummarizedPlace): PlaceSummary {
   };
 }
 
-/** The places of each non-empty cell, sorted by ID. */
+/** The places of each non-empty cell, sorted by ID; a tile over its size limit fails the build. */
 export function groupByTile(places: readonly SummarizedPlace[]): Map<string, PlaceSummary[]> {
   const tiles = new Map<string, PlaceSummary[]>();
   const sorted = [...places].sort((a, b) => a.id.localeCompare(b.id));
@@ -67,6 +70,13 @@ export function groupByTile(places: readonly SummarizedPlace[]): Map<string, Pla
     const tile = tiles.get(cell);
     if (tile) tile.push(summarizePlace(place));
     else tiles.set(cell, [summarizePlace(place)]);
+  }
+  const encoder = new TextEncoder();
+  for (const [cell, tile] of tiles) {
+    const size = encoder.encode(JSON.stringify(tile)).length;
+    if (size > TILE_MAXIMUM_BYTES) {
+      throw new Error(`Tile ${cell}: ${size} bytes, over the limit of ${TILE_MAXIMUM_BYTES} (ADR-0065)`);
+    }
   }
   return tiles;
 }
