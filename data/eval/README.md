@@ -4,7 +4,7 @@ The fixed set of places against which every prompt or model change is measured. 
 
 | File | Content |
 |---|---|
-| `places.jsonl` | 50 places, with their facts as they were on the day they were chosen |
+| `places.jsonl` | 56 places, with their facts as they were on the day they were chosen |
 | `annotations.jsonl` | What a good story of each place uses and avoids, written by Claude Code (ADR-0039) |
 | `control.jsonl` | 12 stories of the pilot with one planted error each |
 | `results/`, `reports/` | The result of each version, and its comparison with the previous one |

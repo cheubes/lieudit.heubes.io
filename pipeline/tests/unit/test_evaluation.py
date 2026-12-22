@@ -274,7 +274,7 @@ def test_the_committed_set_covers_what_the_specification_asks() -> None:
     places = [row.place for row in read_rows(directory / "places.jsonl", EvaluationPlace)]
     controls = read_rows(directory / "control.jsonl", PlantedError)
 
-    assert len({place.id for place in places}) == 50
+    assert len({place.id for place in places}) == 56
     assert {place.kind for place in places} == set(PlaceKind)
     assert len({place.district for place in places}) >= 5
     assert sum(place.memorial for place in places) == 10
