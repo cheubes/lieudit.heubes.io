@@ -8,4 +8,4 @@
 
 - [ ] `scripts/check.sh` passes
 - [ ] The specifications match the change, with an ADR for each new design decision
-- [ ] For a data run: output of `lieudit stats` and review summary
+- [ ] For a data run: output of `lieudit stats`, and the verdicts on the stories the verifiers doubted

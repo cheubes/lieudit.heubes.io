@@ -1,4 +1,5 @@
-"""The human review: what the maintainer reads, and the verdicts they give.
+"""The human review: the stories that a verifier doubts, and the verdicts of the maintainer
+(ADR-0068). The evaluation set can also be reviewed on a sample.
 
 Verdicts come from the maintainer only. Nothing here proposes or completes one.
 """
@@ -18,6 +19,7 @@ from pydantic import Field
 from lieudit_pipeline import config
 from lieudit_pipeline.db import read_eligible_places, read_facts
 from lieudit_pipeline.llm.run import current_stories, open_run
+from lieudit_pipeline.llm.verifier import DOUBTED, Judgment, MemorialJudgment, describe
 from lieudit_pipeline.models import Fact, Language, Model, Place, Story, StoryStatus, Theme
 
 TEASER = -1
@@ -35,15 +37,16 @@ class VerdictKind(StrEnum):
 
 
 class Verdict(Model):
-    """What the maintainer said of one story. `seed` is null outside a random sample."""
+    """What the maintainer said of one story. `seed` is null outside a random sample of the
+    evaluation set. The verdicts given before ADR-0068 also hold an interest score."""
 
     run_id: str
-    seed: int | None
+    seed: int | None = None
     place_id: str
     lang: Language
     verdict: VerdictKind
     sentences: tuple[int, ...]
-    interest: int = Field(ge=1, le=3)
+    interest: int | None = Field(default=None, ge=1, le=3)
     note: str
     date: str
 
@@ -68,8 +71,12 @@ class Reviewed:
         return self.places[place_id].memorial or Theme.WAR_AND_RESISTANCE in themes
 
 
-def read_reviewed(connection: duckdb.DuckDBPyConnection, district: str | None) -> Reviewed:
-    stories = current_stories(connection, district)
+def read_reviewed(
+    connection: duckdb.DuckDBPyConnection,
+    district: str | None,
+    statuses: Sequence[StoryStatus] = (StoryStatus.VERIFIED,),
+) -> Reviewed:
+    stories = current_stories(connection, district, statuses)
     all_verdicts = read_verdicts(story.run_id for story in stories)
     return Reviewed(
         places={place.id: place for place in read_eligible_places(connection, district)},
@@ -105,17 +112,16 @@ def record_verdict(
     connection: duckdb.DuckDBPyConnection,
     key: str,
     kind: VerdictKind,
-    interest: int,
     sentences: Sequence[int],
     note: str,
 ) -> Verdict:
     """Write the verdict of the maintainer. A second verdict on the same story replaces it."""
     # A story rejected here can be found again, to correct a verdict.
-    statuses = (StoryStatus.VERIFIED, StoryStatus.REJECTED)
+    statuses = (StoryStatus.VERIFIED, StoryStatus.NEEDS_REVIEW, StoryStatus.REJECTED)
     stories = {story.key: story for story in current_stories(connection, None, statuses)}
     story = stories.get(key)
     if story is None:
-        raise ReviewError(f"no verified story for {key}")
+        raise ReviewError(f"no story to review for {key}")
     if unknown := sorted(set(sentences) - set(range(TEASER, len(story.sentences)))):
         raise ReviewError(f"{key} has no sentence {', '.join(map(str, unknown))}")
     if (kind == VerdictKind.ERROR) != bool(sentences):
@@ -124,7 +130,8 @@ def record_verdict(
     scope = read_scope(connection, story.run_id)
     district = None if scope == EVALUATION else scope
     refuse_open_run(connection, district)
-    seed = read_seed(connection, scope, story.lang)
+    # Only the evaluation set is reviewed on a sample.
+    seed = read_seed(connection, scope, story.lang) if scope == EVALUATION else None
     if seed is not None:
         same_language = [
             other
@@ -140,7 +147,6 @@ def record_verdict(
         lang=story.lang,
         verdict=kind,
         sentences=tuple(sorted(set(sentences))),
-        interest=interest,
         note=note,
         date=datetime.now(UTC).date().isoformat(),
     )
@@ -161,8 +167,12 @@ def record_verdict(
     return verdict
 
 
-def dump_line(item: Model) -> str:
-    return json.dumps(item.model_dump(mode="json"), ensure_ascii=False, sort_keys=True) + "\n"
+def dump_line(verdict: Verdict) -> str:
+    row = verdict.model_dump(mode="json")
+    if verdict.interest is None:
+        # A verdict given since ADR-0068: neither drawn in a sample of a district, nor scored.
+        row = {name: value for name, value in row.items() if name not in ("seed", "interest")}
+    return json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"
 
 
 def read_scope(connection: duckdb.DuckDBPyConnection, run_id: str) -> str:
@@ -172,7 +182,7 @@ def read_scope(connection: duckdb.DuckDBPyConnection, run_id: str) -> str:
 
 
 def refuse_open_run(connection: duckdb.DuckDBPyConnection, district: str | None) -> None:
-    """A sample is drawn among the stories of a finished run, which no longer change."""
+    """Stories are reviewed once their run is finished: they no longer change."""
     if run := open_run(connection, district):
         raise ReviewError(f"the run {run.id} is not complete: finish it first")
 
@@ -207,58 +217,6 @@ def draw_sample(stories: Iterable[Story], seed: int, size: int) -> list[Story]:
     return sorted(stories, key=rank)[:size]
 
 
-# Publication gate
-
-
-def find_gate_problems(
-    connection: duckdb.DuckDBPyConnection, district: str, reviewed: Reviewed
-) -> list[str]:
-    """What forbids the publication of the district, whatever its places."""
-    problems = []
-    for language in Language:
-        stories = [story for story in reviewed.stories if story.lang == language]
-        seed = read_seed(connection, district, language)
-        if seed is None:
-            problems.append(f"no {language} sample was drawn for review")
-            continue
-        left = [
-            story
-            for story in draw_sample(stories, seed, config.REVIEW_SAMPLE_SIZE)
-            if story.key not in reviewed.verdicts
-        ]
-        if left:
-            problems.append(f"{len(left)} stories of the {language} sample have no verdict")
-    faulty, read = count_faulty_sentences(connection, district)
-    if read and faulty / read > config.MAXIMUM_FAULTY_RATE:
-        problems.append(
-            f"{faulty} of the {read} sentences reviewed are faulty "
-            f"({faulty / read:.1%}, {config.MAXIMUM_FAULTY_RATE:.0%} at most)"
-        )
-    return problems
-
-
-def count_faulty_sentences(connection: duckdb.DuckDBPyConnection, district: str) -> tuple[int, int]:
-    """Faulty and reviewed sentences, teasers included, for the current prompt version.
-
-    Stories rejected and written again since still count: the rate measures what was written.
-    """
-    rows = connection.execute(
-        "SELECT run_id, place_id, lang, json_array_length(output, '$.sentences') "
-        "FROM attempts JOIN runs ON runs.id = run_id "
-        "WHERE district = ? AND status = 'verified' AND prompt_version = ?",
-        [district, config.WRITER_PROMPT],
-    ).fetchall()
-    lengths = {
-        (run_id, f"{place_id}--{language}"): count + 1 for run_id, place_id, language, count in rows
-    }
-    verdicts = read_verdicts(run_id for run_id, _ in lengths)
-    counted = [(verdicts[key], length) for key, length in lengths.items() if key in verdicts]
-    return (
-        sum(len(verdict.sentences) for verdict, _ in counted),
-        sum(length for _, length in counted),
-    )
-
-
 # What the maintainer reads
 
 
@@ -268,6 +226,7 @@ def write_review(
     stories: Sequence[Story],
     reviewed: Reviewed,
     facts: Mapping[str, Sequence[Fact]],
+    doubts: Mapping[str, Sequence[str]] | None = None,
 ) -> None:
     parts = [f"# {title}\n"]
     for number, story in enumerate(stories, start=1):
@@ -279,6 +238,8 @@ def write_review(
             f"{f', {place.address}' if place.address else ''}\n\n"
             f"**teaser** {story.teaser}\n"
         )
+        if story_doubts := (doubts or {}).get(story.key):
+            parts.append("Doubts:\n\n" + "\n".join(f"- {doubt}" for doubt in story_doubts) + "\n")
         for index, sentence in enumerate(story.sentences):
             cited = "\n".join(f"   - {texts[identifier]}" for identifier in sentence.fact_ids)
             parts.append(f"**{index}** {sentence.text}\n\n{cited}\n")
@@ -308,16 +269,47 @@ def prepare_sample(
     return path, len(left)
 
 
-def prepare_memorial(connection: duckdb.DuckDBPyConnection, district: str) -> tuple[Path, int]:
-    """Write every story of a memorial place that has no verdict yet."""
+def prepare_doubts(connection: duckdb.DuckDBPyConnection, district: str | None) -> tuple[Path, int]:
+    """Write the stories that a verifier doubts, with the reasons of each doubt."""
     refuse_open_run(connection, district)
-    reviewed = read_reviewed(connection, district)
-    left = [
-        story
-        for story in reviewed.stories
-        if reviewed.memorial(story.place_id) and story.key not in reviewed.verdicts
-    ]
-    path = config.REVIEWS_DIRECTORY / f"{district}-memorial.md"
-    title = f"{district}, memorial places: {len(left)} stories to review"
-    write_review(path, title, left, reviewed, read_facts(connection, reviewed.places))
+    reviewed = read_reviewed(connection, district, [StoryStatus.NEEDS_REVIEW])
+    left = [story for story in reviewed.stories if story.key not in reviewed.verdicts]
+    scope = district or EVALUATION
+    path = config.REVIEWS_DIRECTORY / f"{scope}-doubts.md"
+    title = f"{scope}: {len(left)} stories doubted by a verifier"
+    write_review(
+        path,
+        title,
+        left,
+        reviewed,
+        read_facts(connection, reviewed.places),
+        read_doubts(connection, left),
+    )
     return path, len(left)
+
+
+def read_doubts(
+    connection: duckdb.DuckDBPyConnection, stories: Iterable[Story]
+) -> dict[str, list[str]]:
+    """What each verifier doubted in the attempt of each story."""
+    found = {}
+    for story in stories:
+        row = connection.execute(
+            "SELECT judgments, memorial_judgments FROM attempts "
+            "WHERE run_id = ? AND place_id = ? AND lang = ? AND attempt = ?",
+            [story.run_id, story.place_id, story.lang, story.attempts],
+        ).fetchone()
+        assert row is not None
+        found[story.key] = [
+            f"{verifier}, {describe(judgment)}"
+            for verifier, judgments, model in (
+                ("verifier", row[0], Judgment),
+                ("memorial verifier", row[1], MemorialJudgment),
+            )
+            if judgments
+            for judgment in (
+                model.model_validate_json(json.dumps(item)) for item in json.loads(judgments)
+            )
+            if judgment.verdict in DOUBTED
+        ]
+    return found

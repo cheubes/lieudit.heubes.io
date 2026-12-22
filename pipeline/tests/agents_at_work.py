@@ -1,6 +1,7 @@
 """Synthetic places, and agents that answer their batches, to test the runs."""
 
 import json
+from collections.abc import Collection
 from pathlib import Path
 
 from records import build, plaque
@@ -66,20 +67,46 @@ def inscription(place_id: str) -> str:
     return f"{place_id}/paris-plaques/2"
 
 
-def judgment(key: object, *, rejected: str = "", texts: int = 2) -> dict[str, object]:
-    """The verdicts on a story, whose first sentence can be rejected for a reason."""
+def judgment(
+    key: object, *, rejected: str = "", doubted: str = "", texts: int = 2
+) -> dict[str, object]:
+    """The verdicts on a story, whose first sentence can be rejected, or its teaser doubted."""
     judgments: list[dict[str, object]] = [
         {"index": index, "verdict": "supported", "reason": ""} for index in range(-1, texts - 1)
     ]
     if rejected:
         judgments[1] |= {"verdict": "partly-supported", "reason": rejected}
+    if doubted:
+        judgments[0] |= {"verdict": "uncertain", "reason": doubted}
     return {"key": key, "judgments": judgments}
 
 
-def answer(batch: str, *, without: int = 0) -> None:
-    """Does the work of the agent of a batch, leaving out the last stories."""
-    make = story if batch.startswith("w") else judgment
-    rows = [make(key) for key in keys(batch)]
+def memorial_judgment(
+    key: object, *, rejected: str = "", doubted: str = "", texts: int = 2
+) -> dict[str, object]:
+    """The verdicts of the memorial verifier, whose first sentence can break a rule, or whose
+    teaser can be doubted."""
+    judgments: list[dict[str, object]] = [
+        {"index": index, "verdict": "compliant", "reason": ""} for index in range(-1, texts - 1)
+    ]
+    if rejected:
+        judgments[1] |= {"verdict": "not-compliant", "reason": rejected}
+    if doubted:
+        judgments[0] |= {"verdict": "uncertain", "reason": doubted}
+    return {"key": key, "judgments": judgments}
+
+
+def answer(batch: str, *, without: int = 0, doubted: Collection[object] = ()) -> None:
+    """Does the work of the agent of a batch, leaving out the last stories. The fact verifier
+    doubts the teaser of the stories `doubted`."""
+    rows = [
+        story(key)
+        if batch.startswith("w")
+        else judgment(key, doubted="un fait ambigu" if key in doubted else "")
+        if batch.startswith("v")
+        else memorial_judgment(key)
+        for key in keys(batch)
+    ]
     write_output(batch, rows[: len(rows) - without])
 
 
@@ -88,12 +115,12 @@ def write_output(batch: str, content: object) -> None:
     (run_directory() / f"{batch}.out.json").write_text(text, encoding="utf-8")
 
 
-def complete_run() -> None:
+def complete_run(doubted: Collection[object] = ()) -> None:
     """Answers every batch until nothing is left."""
     write()
     while inputs():
         for batch in inputs():
-            answer(batch)
+            answer(batch, doubted=doubted)
         write()
 
 

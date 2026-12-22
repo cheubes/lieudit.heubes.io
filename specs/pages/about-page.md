@@ -12,7 +12,7 @@ Explain how the stories are made, what they rest on and what they do not do, cre
 2. **How the stories are written** (anchor `#method`, target of the `AiNote` link):
    - each story is written by an AI model from the facts listed under it, and only from them; the model is not named (ADR-0042);
    - each sentence cites its facts; an automatic check, then a second model, verify every sentence against them; a story that fails three times is not published;
-   - a sample of every district is reviewed by a person before publication, with the error rate accepted, and every story of a memorial place;
+   - the stories of memorial places are also checked by a third model, against the rules of their tone; a person reads only the stories that a model doubts, before they are published;
    - errors remain possible: the facts under each story are the reference, and "Report an error" is the way to fix them.
 3. **Sources**: the table of `ATTRIBUTION.md` (name, publisher, license, link, retrieval date), generated at build time from `data/published/ATTRIBUTION.md`, plus the IGN map layers. `ATTRIBUTION.md` is in French: the English page gives the English name of each source (`sources.<source id>` in `src/i18n/`) followed by its official French title in parentheses, marked `lang="fr"`, and the publishers and licenses in English (`src/i18n/sources.ts`); a text without its English fails the build. The table is a region named "Tableau des sources" / "Table of the sources", reachable with the keyboard, which scrolls sideways when the screen is narrower than the table (AC-SITE-38).
 4. **Licenses**: code and stories under CC0 1.0, places and facts under ODbL 1.0 (with the reason), map layers under their IGN license. Link to the repository and to `data/published/`.

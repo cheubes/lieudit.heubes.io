@@ -16,8 +16,8 @@ from lieudit_pipeline.build.places import BuildResult
 from lieudit_pipeline.build.text import fold
 from lieudit_pipeline.db import save_build
 from lieudit_pipeline.llm.prompts import prompt_path
-from lieudit_pipeline.llm.run import Control
-from lieudit_pipeline.llm.verifier import Judgment, Verdict
+from lieudit_pipeline.llm.run import Control, current_stories
+from lieudit_pipeline.llm.verifier import PASSED, Judgment, MemorialJudgment
 from lieudit_pipeline.llm.writer import WriterOutput
 from lieudit_pipeline.models import Fact, Language, Model, Place, Story, StoryStatus
 from lieudit_pipeline.review import Reviewed, read_reviewed
@@ -47,7 +47,8 @@ class Annotation(Model):
 
 
 class PlantedError(Model):
-    """A story with one sentence changed, so that its facts no longer support it."""
+    """A story with one sentence changed, so that its facts no longer support it, or, for the
+    memorial verifier, so that it breaks a memorial rule (ADR-0069)."""
 
     key: str
     lang: Language
@@ -55,10 +56,11 @@ class PlantedError(Model):
     index: int
     data: dict[str, object]
     story: WriterOutput
+    memorial: bool = False
 
     @property
     def control(self) -> Control:
-        return Control(self.key, self.lang, self.data, self.story)
+        return Control(self.key, self.lang, self.data, self.story, self.memorial)
 
 
 class StoryResult(Model):
@@ -82,6 +84,14 @@ class EvaluationResult(Model):
     controls: int
     controls_missed: tuple[str, ...]
     reviewed: int
+    # Measured since ADR-0068 and ADR-0069: absent from the results made before.
+    needs_review: int = 0
+    doubted_by_verifier: int = 0
+    memorial_judged: int = 0
+    rejected_by_memorial_verifier: int = 0
+    doubted_by_memorial_verifier: int = 0
+    memorial_controls: int = 0
+    memorial_controls_missed: tuple[str, ...] = ()
     faulty: tuple[str, ...]
     interest: float | None
     results: dict[str, StoryResult]
@@ -91,21 +101,29 @@ class EvaluationResult(Model):
 
 
 @contextmanager
-def evaluated_version(writer: int | None, verifier: int | None) -> Iterator[str]:
-    """Point the configuration to a version of the prompts, and to its own database and reviews."""
-    prompts = {
-        "WRITER_PROMPT": f"writer-{writer}" if writer else config.WRITER_PROMPT,
-        "VERIFIER_PROMPT": f"verifier-{verifier}" if verifier else config.VERIFIER_PROMPT,
-    }
+def evaluated_version(
+    writer: int | None, verifier: int | None, memorial_verifier: int | None = None
+) -> Iterator[str]:
+    """Point the configuration to a version of the prompts, and to its own database and reviews.
+    A memorial verifier 0 measures a version without one."""
+    if memorial_verifier is None:
+        memorial_prompt = config.MEMORIAL_VERIFIER_PROMPT
+    else:
+        memorial_prompt = f"memorial-verifier-{memorial_verifier}" if memorial_verifier else None
+    writer_prompt = f"writer-{writer}" if writer else config.WRITER_PROMPT
+    verifier_prompt = f"verifier-{verifier}" if verifier else config.VERIFIER_PROMPT
     for name in (
-        *(f"{prompts['WRITER_PROMPT']}.{language}.md" for language in Language),
-        f"{prompts['VERIFIER_PROMPT']}.md",
+        *(f"{writer_prompt}.{language}.md" for language in Language),
+        f"{verifier_prompt}.md",
+        *([f"{memorial_prompt}.md"] if memorial_prompt else []),
     ):
         if not prompt_path(name).exists():
             raise EvaluationError(f"no prompt {name}")
-    version = describe_version(prompts["WRITER_PROMPT"], prompts["VERIFIER_PROMPT"])
+    version = describe_version(writer_prompt, verifier_prompt, memorial_prompt)
     changes = {
-        **prompts,
+        "WRITER_PROMPT": writer_prompt,
+        "VERIFIER_PROMPT": verifier_prompt,
+        "MEMORIAL_VERIFIER_PROMPT": memorial_prompt,
         "DATABASE_PATH": config.EVALUATION_WORK_DIRECTORY / f"{version}.duckdb",
         "VERDICTS_DIRECTORY": config.EVALUATION_DIRECTORY / "reviews",
     }
@@ -119,10 +137,12 @@ def evaluated_version(writer: int | None, verifier: int | None) -> Iterator[str]
             setattr(config, name, value)
 
 
-def describe_version(writer: str, verifier: str) -> str:
+def describe_version(writer: str, verifier: str, memorial_verifier: str | None = None) -> str:
     models = (config.WRITER_MODEL, config.VERIFIER_MODEL)
     writer_model, verifier_model = (model.removeprefix("claude-") for model in models)
-    return f"{writer}-{writer_model}--{verifier}-{verifier_model}"
+    version = f"{writer}-{writer_model}--{verifier}-{verifier_model}"
+    # The memorial verifier is the same model as the fact verifier.
+    return f"{version}--{memorial_verifier}-{verifier_model}" if memorial_verifier else version
 
 
 # The evaluation set
@@ -141,7 +161,11 @@ def load_places(connection: duckdb.DuckDBPyConnection) -> None:
 
 
 def read_controls() -> list[PlantedError]:
-    return read_rows(config.EVALUATION_DIRECTORY / "control.jsonl", PlantedError)
+    """The planted errors, without those of tone for a version without memorial verifier."""
+    controls = read_rows(config.EVALUATION_DIRECTORY / "control.jsonl", PlantedError)
+    return [
+        control for control in controls if config.MEMORIAL_VERIFIER_PROMPT or not control.memorial
+    ]
 
 
 def read_annotations(places: Mapping[str, Sequence[str]]) -> dict[str, Annotation]:
@@ -175,22 +199,28 @@ def measure(connection: duckdb.DuckDBPyConnection, version: str) -> EvaluationRe
     annotations = read_annotations(facts)
     reviewed = read_reviewed(connection, None)
     stories = {story.key: story for story in reviewed.stories}
+    doubted = {
+        story.key: story for story in current_stories(connection, None, [StoryStatus.NEEDS_REVIEW])
+    }
     results = {
-        key: judge_story(stories.get(key), annotations.get(key.split("--")[0]))
+        key: judge_story(stories.get(key) or doubted.get(key), annotations.get(key.split("--")[0]))
         for key in (
             f"{place_id}--{language}" for place_id in sorted(facts) for language in Language
         )
     }
     faulty = [key for key, verdict in reviewed.verdicts.items() if verdict.sentences]
     annotated = [story for story in reviewed.stories if story.place_id in annotations]
-    controls = read_controls()
+    all_controls = read_controls()
+    controls = [control for control in all_controls if not control.memorial]
+    memorial_controls = [control for control in all_controls if control.memorial]
+    missed = find_missed_controls(connection, all_controls)
     counts = count_stages(connection, read_run_ids(connection, None))
     return EvaluationResult(
         version=version,
         finished_at=finished_at,
         stories=len(results),
         verified=len(stories),
-        unwritten=len(results) - len(stories),
+        unwritten=len(results) - len(stories) - len(doubted),
         checked=counts.checked,
         rejected_by_checks=counts.rejected_by_checks,
         judged=counts.verified,
@@ -198,8 +228,17 @@ def measure(connection: duckdb.DuckDBPyConnection, version: str) -> EvaluationRe
         annotated_stories=len(annotated),
         must_use_facts=sum(len(annotations[story.place_id].must_use) for story in annotated),
         controls=len(controls),
-        controls_missed=tuple(find_missed_controls(connection, controls)),
+        controls_missed=tuple(key for key in missed if key in {c.key for c in controls}),
         reviewed=len(reviewed.verdicts),
+        needs_review=len(doubted),
+        doubted_by_verifier=counts.doubted_by_verifier,
+        memorial_judged=counts.memorial_judged,
+        rejected_by_memorial_verifier=counts.rejected_by_memorial_verifier,
+        doubted_by_memorial_verifier=counts.doubted_by_memorial_verifier,
+        memorial_controls=len(memorial_controls),
+        memorial_controls_missed=tuple(
+            key for key in missed if key in {c.key for c in memorial_controls}
+        ),
         faulty=tuple(sorted(faulty)),
         interest=average_interest(reviewed),
         results=results,
@@ -210,11 +249,11 @@ def judge_story(story: Story | None, annotation: Annotation | None) -> StoryResu
     if story is None:
         return StoryResult(status=StoryStatus.UNWRITTEN)
     if annotation is None:
-        return StoryResult(status=StoryStatus.VERIFIED)
+        return StoryResult(status=story.status)
     cited = {identifier for sentence in story.sentences for identifier in sentence.fact_ids}
     text = f" {fold(story.teaser)} {fold(story.body)} "
     return StoryResult(
-        status=StoryStatus.VERIFIED,
+        status=story.status,
         missing_facts=tuple(fact for fact in annotation.must_use if fact not in cited),
         traps=tuple(trap for trap in annotation.traps if f" {fold(trap)} " in text),
     )
@@ -223,24 +262,30 @@ def judge_story(story: Story | None, annotation: Annotation | None) -> StoryResu
 def find_missed_controls(
     connection: duckdb.DuckDBPyConnection, controls: Sequence[PlantedError]
 ) -> list[str]:
-    """The planted errors that the verifier judged supported."""
+    """The planted errors that their verifier let pass. A doubt finds the error: it goes to the
+    maintainer."""
     rows = connection.execute(
         "SELECT key, judgments FROM control_judgments ORDER BY run_id"
     ).fetchall()
+    memorial = {control.key for control in controls if control.memorial}
     verdicts = {}
     for key, judgments in rows:
+        model = MemorialJudgment if key in memorial else Judgment
         for row in json.loads(judgments):
-            judgment = Judgment.model_validate_json(json.dumps(row))
+            judgment = model.model_validate_json(json.dumps(row))
             verdicts[key, judgment.index] = judgment.verdict
     return [
         control.key
         for control in controls
-        if verdicts.get((control.key, control.index), Verdict.SUPPORTED) == Verdict.SUPPORTED
+        if verdicts.get((control.key, control.index), PASSED[0]) in PASSED
     ]
 
 
 def average_interest(reviewed: Reviewed) -> float | None:
-    scores = [verdict.interest for verdict in reviewed.verdicts.values()]
+    """Only the verdicts given before ADR-0068 have a score."""
+    scores = [
+        verdict.interest for verdict in reviewed.verdicts.values() if verdict.interest is not None
+    ]
     return round(sum(scores) / len(scores), 2) if scores else None
 
 
@@ -288,6 +333,7 @@ def describe_result(result: EvaluationResult, previous: EvaluationResult | None)
         "## Details",
         "",
         *describe_list("Control errors missed", result.controls_missed),
+        *describe_list("Control errors of tone missed", result.memorial_controls_missed),
         *describe_list("Accepted by the verifier, faulty in review", result.faulty),
         *describe_list(
             "Expected facts left out",
@@ -325,11 +371,22 @@ def describe_measures(result: EvaluationResult) -> dict[str, str]:
         "Stories verified": describe_rate(result.verified, result.stories),
         "Rejected by the checks": describe_rate(result.rejected_by_checks, result.checked),
         "Rejected by the verifier": describe_rate(result.rejected_by_verifier, result.judged),
+        "Doubted by the verifier": describe_rate(result.doubted_by_verifier, result.judged),
+        "Rejected by the memorial verifier": describe_rate(
+            result.rejected_by_memorial_verifier, result.memorial_judged
+        ),
+        "Doubted by the memorial verifier": describe_rate(
+            result.doubted_by_memorial_verifier, result.memorial_judged
+        ),
+        "Stories to review": describe_rate(result.needs_review, result.stories),
         "Expected facts used": describe_rate(
             result.must_use_facts - missing, result.must_use_facts
         ),
         "Stories with a trap": describe_rate(trapped, result.annotated_stories),
         "Control errors missed": describe_rate(len(result.controls_missed), result.controls),
+        "Control errors of tone missed": describe_rate(
+            len(result.memorial_controls_missed), result.memorial_controls
+        ),
         "Faulty stories in review": describe_rate(len(result.faulty), result.reviewed),
         "Average interest": f"{result.interest:.1f}" if result.interest else "not scored",
     }

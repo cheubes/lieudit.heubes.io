@@ -15,6 +15,10 @@ def verifier_instructions() -> list[Path]:
     return [prompt_path(f"{config.VERIFIER_PROMPT}.md")]
 
 
+def memorial_verifier_instructions() -> list[Path]:
+    return [prompt_path(f"{config.MEMORIAL_VERIFIER_PROMPT}.md")]
+
+
 def forbidden_phrases(language: Language) -> list[str]:
     return prompt_path(f"forbidden-{language}.txt").read_text(encoding="utf-8").splitlines()
 

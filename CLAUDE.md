@@ -47,7 +47,7 @@ uv run lieudit fetch                       # download the sources
 uv run lieudit build                       # places and facts
 uv run lieudit write --district paris-05 --dry-run  # stories left and estimated tokens
 uv run lieudit write --district paris-05   # one step of a data run (write-stories skill)
-uv run lieudit review --district paris-05 --lang fr  # stories to review
+uv run lieudit review --district paris-05  # stories a verifier doubts
 uv run lieudit export --district paris-05  # update data/published/
 uv run lieudit eval --writer 2 --verifier 1  # compare a prompt change on the evaluation set
 cd site && npm run dev                    # site on http://localhost:4321
@@ -58,7 +58,7 @@ npm run check && npm test && npm run build && npm run test:e2e
 
 - **Stories are written and verified by agents of a conversation, not through the API** (ADR-0032), with the `write-stories` skill. A run uses the maintainer's subscription: never start one without `--dry-run` first, and never on more than the district or the limit the maintainer approved for that run. CI never calls a language model (ADR-0013).
 - **Never write, correct or judge a story yourself**, and never edit an output file of an agent: only the agents write and judge, only the pipeline decides the statuses.
-- **Review verdicts and interest scores only come from the maintainer.** Record what they say, never propose or infer it.
+- **Review verdicts only come from the maintainer.** Record what they say, never propose or infer it.
 - **Sources are public services.** Respect their rate limits: the pipeline downloads full exports, not record by record.
 - **Test fixtures are synthetic** (ADR-0013). Never commit a raw download, a real API response or a full source export outside `data/published/`.
 - Exploration and proof-of-concept scripts live outside the repository.
@@ -70,14 +70,14 @@ npm run check && npm test && npm run build && npm run test:e2e
 - **If one or more specifications need adjusting** (to stay consistent with each other or with the change), block the commit: propose the updates and wait for approval before applying them, then commit.
 - **Update `specs/implementation-plan.md`**: check a step only when its exit condition holds.
 - **Check `README.md` at every commit**: its status matches the implementation plan, its scope matches the functional specifications.
-- **When `data/published/` changes**, check that every published story is `verified` and that the review of the run is recorded (see "Human review" in `writing-and-verification.md`).
+- **When `data/published/` changes**, check that every published story is `verified`, and that the maintainer's verdicts on the stories the verifiers doubted are recorded (see "Human review" in `writing-and-verification.md`).
 
 ## Pull requests
 
 Changes reach `main` through pull requests.
 
 - **One branch per plan step or self-contained change.** The pull request title follows Conventional Commits: it becomes the squash commit message.
-- **A data run** (new or regenerated stories) gets its own pull request, separate from code changes, with the output of `lieudit stats` and the review summary in its body.
+- **A data run** (new or regenerated stories) gets its own pull request, separate from code changes, with the output of `lieudit stats` and the maintainer's verdicts on the doubtful stories in its body.
 - **Wait for CI to pass**, then give the maintainer the link and a short summary.
 - **Merge only after the maintainer's explicit approval of that pull request**, with `gh pr merge --squash`. Approval of one pull request never extends to the next.
 

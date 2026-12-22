@@ -10,8 +10,9 @@ from lieudit_pipeline.models import Language
 
 WRITING = "w"
 VERIFICATION = "v"
+MEMORIAL_VERIFICATION = "m"
 
-NAME = re.compile(r"(?P<stage>[wv])(?P<attempt>\d)-(?P<language>fr|en)-(?P<number>\d+)")
+NAME = re.compile(r"(?P<stage>[wvm])(?P<attempt>\d)-(?P<language>fr|en)-(?P<number>\d+)")
 
 
 @dataclass(frozen=True)

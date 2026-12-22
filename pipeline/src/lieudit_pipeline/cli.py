@@ -39,7 +39,7 @@ from lieudit_pipeline.review import (
     TEASER,
     ReviewError,
     VerdictKind,
-    prepare_memorial,
+    prepare_doubts,
     prepare_sample,
     record_verdict,
 )
@@ -50,8 +50,8 @@ COMMANDS = {
     "fetch": "download the sources",
     "build": "build the places and the facts",
     "write": "run one step of the writing of a district",
-    "review": "prepare the human review or record a verdict",
-    "export": "publish a reviewed district",
+    "review": "list the stories that a verifier doubts, or record a verdict",
+    "export": "publish a district",
     "stats": "report the state of the places and the stories",
     "eval": "compare prompt versions on the evaluation set",
 }
@@ -98,20 +98,24 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument(
             "--verifier", type=positive_integer, metavar="N", help="prompt version"
         )
+        command.add_argument(
+            "--memorial-verifier",
+            type=natural_number,
+            metavar="N",
+            help="prompt version, 0 for none",
+        )
 
     subject = review.add_mutually_exclusive_group()
     subject.add_argument("--district", choices=DISTRICTS, metavar="ID", help="paris-01 to paris-20")
     subject.add_argument("--eval", action="store_true", help="the stories of the evaluation set")
-    action = review.add_mutually_exclusive_group(required=True)
-    action.add_argument("--lang", choices=list(Language), help="draw a sample in this language")
+    action = review.add_mutually_exclusive_group()
     action.add_argument(
-        "--memorial", action="store_true", help="every story of a memorial place not reviewed yet"
+        "--lang", choices=list(Language), help="draw a sample of the evaluation set"
     )
     action.add_argument("--record", metavar="KEY", help="record the verdict of the maintainer")
     review.add_argument("--sample", type=positive_integer, default=config.REVIEW_SAMPLE_SIZE)
     review.add_argument("--seed", type=positive_integer)
     review.add_argument("--verdict", choices=list(VerdictKind))
-    review.add_argument("--interest", type=int, choices=(1, 2, 3))
     review.add_argument(
         "--sentences", type=sentence_indexes, default=(), metavar="LIST", help="teaser,0,3"
     )
@@ -124,6 +128,12 @@ def sentence_indexes(text: str) -> tuple[int, ...]:
     if not all(part == "teaser" or part.isdecimal() for part in parts):
         raise argparse.ArgumentTypeError(f"not a list of sentences: {text}")
     return tuple(TEASER if part == "teaser" else int(part) for part in parts)
+
+
+def natural_number(text: str) -> int:
+    if not text.isdecimal():
+        raise argparse.ArgumentTypeError(f"not a number: {text}")
+    return int(text)
 
 
 def positive_integer(text: str) -> int:
@@ -212,7 +222,7 @@ def take_step(
     progress = advance(connection, run, controls)
     print(
         f"{run.id}: {progress.verified} of {progress.stories} stories verified, "
-        f"{progress.unwritten} unwritten"
+        f"{progress.unwritten} unwritten, {progress.needs_review} to review"
     )
     for batch in progress.waiting:
         print(describe_batch(batch))
@@ -227,24 +237,23 @@ def run_review(arguments: argparse.Namespace) -> int:
         raise ReviewError("no story to review")
     with open_database(config.DATABASE_PATH) as connection:
         if arguments.record:
-            if arguments.verdict is None or arguments.interest is None:
-                raise ReviewError("--record needs --verdict and --interest")
+            if arguments.verdict is None:
+                raise ReviewError("--record needs --verdict")
             verdict = record_verdict(
                 connection,
                 arguments.record,
                 VerdictKind(arguments.verdict),
-                arguments.interest,
                 arguments.sentences,
                 arguments.note,
             )
-            print(f"{verdict.key}: {verdict.verdict}, interest {verdict.interest}")
+            print(f"{verdict.key}: {verdict.verdict}")
             return 0
         if not arguments.eval and arguments.district is None:
             raise ReviewError("--district or --eval is missing")
-        if arguments.memorial:
-            if arguments.eval:
-                raise ReviewError("the evaluation set has no memorial review")
-            path, count = prepare_memorial(connection, arguments.district)
+        if arguments.lang is None:
+            path, count = prepare_doubts(connection, arguments.district)
+        elif not arguments.eval:
+            raise ReviewError("only the evaluation set is reviewed on a sample")
         else:
             path, count = prepare_sample(
                 connection,
@@ -309,10 +318,12 @@ def run_command(arguments: argparse.Namespace) -> int:
     if command == "build":
         return run_build()
     if command == "eval":
-        with evaluated_version(arguments.writer, arguments.verifier) as version:
+        with evaluated_version(
+            arguments.writer, arguments.verifier, arguments.memorial_verifier
+        ) as version:
             return run_evaluation(version, arguments.dry_run)
     if command == "review" and arguments.eval:
-        with evaluated_version(arguments.writer, arguments.verifier):
+        with evaluated_version(arguments.writer, arguments.verifier, arguments.memorial_verifier):
             return run_review(arguments)
     if not config.DATABASE_PATH.exists():
         print(f"lieudit {command}: run lieudit build first", file=sys.stderr)

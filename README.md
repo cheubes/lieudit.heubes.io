@@ -10,7 +10,7 @@ In development, not usable yet. The specifications in `specs/` are approved, and
 
 ## How it works
 
-- **Pipeline** (`pipeline/`, Python): downloads open datasets (historic monuments, commemorative plaques, current and former street names of Paris, Wikidata), builds places and facts, has one story per place written in French and English by Claude agents, from a Claude Code conversation, has every sentence checked against its facts by code and by a second agent, and publishes the result to `data/published/`, one district at a time, after a human review of a sample.
+- **Pipeline** (`pipeline/`, Python): downloads open datasets (historic monuments, commemorative plaques, current and former street names of Paris, Wikidata), builds places and facts, has one story per place written in French and English by Claude agents, from a Claude Code conversation, has every sentence checked against its facts by code and by a second agent, and the tone of memorial stories by a third, and publishes the result to `data/published/`, one district at a time, once the maintainer has settled the stories an agent doubts.
 - **Site** (`site/`, Astro): a static, bilingual site built from `data/published/`, with a map of Paris, an "Around me" mode, one page per place with its sources and historical maps, installable as a PWA and readable offline.
 
 The site never calls an AI model: everything it shows was written and verified beforehand, and is versioned in this repository.

@@ -29,29 +29,6 @@ def export(district: str = DISTRICT) -> int:
     return cli.main(["export", "--district", district])
 
 
-def accept(*place_ids: str) -> None:
-    """The maintainer draws both samples and finds nothing wrong."""
-    for language in ("fr", "en"):
-        cli.main(["review", "--district", DISTRICT, "--lang", language])
-        for place_id in place_ids:
-            record(f"{place_id}--{language}")
-
-
-def draw_sample_of(place_id: str, language: str) -> None:
-    """Draws samples of one story until it is the one of this place."""
-    for seed in range(1, 50):
-        options = ["--lang", language, "--seed", str(seed)]
-        cli.main(["review", "--district", DISTRICT, *options])
-        path = config.REVIEWS_DIRECTORY / f"{DISTRICT}-{language}.md"
-        if f"{place_id}--{language}" in path.read_text(encoding="utf-8"):
-            return
-
-
-def record(key: str, *error: str) -> None:
-    verdict = ["--verdict", "error", "--sentences", *error] if error else ["--verdict", "ok"]
-    assert cli.main(["review", "--record", key, "--interest", "2", *verdict]) == 0
-
-
 def published(name: str) -> list[dict[str, object]]:
     path = config.PUBLISHED_DIRECTORY / name
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -87,7 +64,6 @@ def test_the_same_inputs_give_the_same_files() -> None:
     """AC-PIPE-09"""
     set_places(*plaques(12))
     complete_run()
-    accept(*(f"plaque-{9000 + n}" for n in range(12)))
 
     assert export() == 0
     first = contents()
@@ -103,7 +79,6 @@ def test_a_slug_never_changes() -> None:
     """AC-PIPE-10"""
     set_places(*plaques(1))
     complete_run()
-    accept("plaque-9000")
     export()
     slug = document("slugs.json")["plaque-9000"]
     age_runs()
@@ -111,7 +86,6 @@ def test_a_slug_never_changes() -> None:
     renamed = plaque("9000", titre="Zélie Durand", retranscription="ICI VÉCUT ZÉLIE MARTIN. " * 12)
     set_places(renamed)
     complete_run()
-    accept("plaque-9000")
     assert export() == 0
 
     assert published("places.jsonl")[0]["name"] == "Zélie Durand"
@@ -138,7 +112,6 @@ def test_the_licenses_and_the_sources_are_published_with_the_data() -> None:
     """AC-PIPE-11"""
     set_places(*plaques(1))
     complete_run()
-    accept("plaque-9000")
 
     export()
 
@@ -158,7 +131,6 @@ def test_the_other_districts_stay_as_they_are() -> None:
     """AC-PIPE-16"""
     set_places(*plaques(1))
     complete_run()
-    accept("plaque-9000")
     export()
     path = config.PUBLISHED_DIRECTORY
     for name, field in (("places.jsonl", "id"), ("facts.jsonl", "place_id")):
@@ -183,7 +155,6 @@ def test_the_places_of_all_the_districts_are_sorted_together() -> None:
     """AC-PIPE-09"""
     set_places(*plaques(2))
     complete_run()
-    accept(*TWO)
     export()
     move_to_another_district("plaque-9001")
     set_places(*plaques(1))
@@ -196,7 +167,6 @@ def test_the_places_of_all_the_districts_are_sorted_together() -> None:
 def test_a_place_that_is_no_longer_eligible_leaves() -> None:
     set_places(*plaques(2))
     complete_run()
-    accept(*TWO)
     export()
 
     set_places(*plaques(1))
@@ -213,7 +183,6 @@ def test_an_excluded_place_leaves_whatever_its_district() -> None:
     """AC-PIPE-08"""
     set_places(*plaques(2))
     complete_run()
-    accept(*TWO)
     export()
     assert config.EXCLUSIONS_PATH.read_text(encoding="utf-8") == "[]\n"
 
@@ -231,7 +200,6 @@ def test_an_excluded_place_of_another_district_leaves() -> None:
     """AC-PIPE-08"""
     set_places(*plaques(2))
     complete_run()
-    accept(*TWO)
     export()
     move_to_another_district("plaque-9001")
     set_places(*plaques(1))
@@ -262,11 +230,6 @@ def test_a_place_with_one_language_is_not_published(capsys: pytest.CaptureFixtur
         for batch in inputs():
             answer(batch)
         write()
-    for language in ("fr", "en"):
-        cli.main(["review", "--district", DISTRICT, "--lang", language])
-    for key in ("plaque-9000--fr", "plaque-9000--en", "plaque-9001--fr"):
-        record(key)
-
     assert export() == 0
 
     assert ids() == ["plaque-9000"]
@@ -278,7 +241,6 @@ def test_a_published_story_says_where_it_comes_from() -> None:
     """AC-WRITE-11"""
     set_places(*plaques(1))
     complete_run()
-    accept("plaque-9000")
 
     export()
 
@@ -287,6 +249,7 @@ def test_a_published_story_says_where_it_comes_from() -> None:
     assert row["verifier_model"] == config.VERIFIER_MODEL
     assert row["prompt_version"] == config.WRITER_PROMPT
     assert row["verifier_prompt_version"] == config.VERIFIER_PROMPT
+    assert row["memorial_verifier_prompt_version"] is None
     assert row["status"] == "verified"
     assert row["attempts"] == 1
     assert str(row["generated_at"]).startswith("20")
@@ -319,36 +282,31 @@ def test_the_body_keeps_its_paragraphs() -> None:
             ],
         )
     write()
-    accept("plaque-9000")
 
     assert export() == 0
 
     assert " a.\n\nZélie Martin" in str(published("stories.jsonl")[0]["body"])
 
 
-def test_a_memorial_place_needs_two_accepted_stories(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """AC-WRITE-15"""
-    monkeypatch.setattr(config, "REVIEW_SAMPLE_SIZE", 1)
-    set_places(*plaques(1), plaque("9100", retranscription="MORT POUR LA FRANCE. " * 12))
+def test_a_memorial_place_is_published_once_both_verifiers_accept_it() -> None:
+    """AC-WRITE-23"""
+    set_places(plaque("9100", retranscription="MORT POUR LA FRANCE. " * 12))
     complete_run()
-    for language in ("fr", "en"):
-        draw_sample_of("plaque-9000", language)
-        record(f"plaque-9000--{language}")
 
     assert export() == 0
-    assert "plaque-9100" not in ids()
-    assert "memorial place not reviewed in both languages" in capsys.readouterr().out
 
-    record("plaque-9100--fr")
-    assert export() == 0
-    assert "plaque-9100" not in ids()
-
-    record("plaque-9100--en")
-    assert export() == 0
-    [row] = [row for row in published("places.jsonl") if row["id"] == "plaque-9100"]
+    [row] = published("places.jsonl")
     assert row["memorial"] is True
+    stories = published("stories.jsonl")
+    assert [story["memorial_verifier_prompt_version"] for story in stories] == [
+        config.MEMORIAL_VERIFIER_PROMPT,
+        config.MEMORIAL_VERIFIER_PROMPT,
+    ]
+    assert document("meta.json")["prompt_versions"] == [
+        config.MEMORIAL_VERIFIER_PROMPT,
+        config.VERIFIER_PROMPT,
+        config.WRITER_PROMPT,
+    ]
 
 
 def test_the_theme_of_a_story_makes_a_place_memorial() -> None:
@@ -360,7 +318,6 @@ def test_the_theme_of_a_story_makes_a_place_memorial() -> None:
     for batch in inputs():
         answer(batch)
     write()
-    accept("plaque-9000")
 
     assert export() == 0
 
@@ -381,7 +338,6 @@ def test_a_place_takes_war_and_resistance_from_its_english_story() -> None:
     for batch in inputs():
         answer(batch)
     write()
-    accept("plaque-9000")
 
     assert export() == 0
 
@@ -390,44 +346,29 @@ def test_a_place_takes_war_and_resistance_from_its_english_story() -> None:
     assert row["themes"] == ["people", "war-and-resistance"]
 
 
-def test_nothing_is_published_before_the_review(capsys: pytest.CaptureFixture[str]) -> None:
-    set_places(*plaques(2))
-
-    assert export() == 1
-    complete_run()
-    assert export() == 1
-    cli.main(["review", "--district", DISTRICT, "--lang", "fr"])
-    cli.main(["review", "--district", DISTRICT, "--lang", "en"])
-    record("plaque-9000--fr")
-    assert export() == 1
-
-    errors = capsys.readouterr().err.splitlines()
-    assert errors == [
-        "lieudit export: no verified story",
-        "lieudit export: no fr sample was drawn for review; no en sample was drawn for review",
-        "lieudit export: 1 stories of the fr sample have no verdict; "
-        "2 stories of the en sample have no verdict",
-    ]
-    assert not (config.PUBLISHED_DIRECTORY / "places.jsonl").exists()
-
-
-def test_too_many_faulty_sentences_forbid_the_publication(
+def test_nothing_is_published_without_a_verified_story(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     set_places(*plaques(2))
-    complete_run()
-    accept(*TWO)
-    record("plaque-9000--fr", "0")
-    age_runs()
-    complete_run()
-    record("plaque-9000--fr")
 
     assert export() == 1
 
-    # Written again since, the faulty story still counts among the 10 sentences read.
-    assert (
-        "1 of the 10 sentences reviewed are faulty (10.0%, 2% at most)" in capsys.readouterr().err
-    )
+    assert capsys.readouterr().err == "lieudit export: no verified story\n"
+    assert not (config.PUBLISHED_DIRECTORY / "places.jsonl").exists()
+
+
+def test_a_story_to_review_holds_back_its_place_only(capsys: pytest.CaptureFixture[str]) -> None:
+    """AC-WRITE-22"""
+    set_places(*plaques(2))
+    complete_run(doubted=["plaque-9000--en"])
+
+    assert export() == 0
+
+    assert ids() == ["plaque-9001"]
+    assert "1  left out: a story waits for the verdict of the maintainer" in capsys.readouterr().out
+    assert cli.main(["review", "--record", "plaque-9000--en", "--verdict", "ok"]) == 0
+    assert export() == 0
+    assert ids() == list(TWO)
 
 
 def test_the_districts_are_published_with_their_centers() -> None:
@@ -436,7 +377,6 @@ def test_the_districts_are_published_with_their_centers() -> None:
     ]
     set_places(*plaques(1), *districts, DISTRICT_RECORD)
     complete_run()
-    accept("plaque-9000")
 
     export()
 
@@ -461,7 +401,6 @@ def test_the_english_ordinals(number: int, suffix: str) -> None:
 def test_the_publication_describes_itself() -> None:
     set_places(*plaques(1))
     complete_run()
-    accept("plaque-9000")
 
     export()
 

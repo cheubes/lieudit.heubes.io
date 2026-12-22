@@ -8,7 +8,7 @@ Lieu-dit tells the invisible history of the places of Paris: who lived behind a 
 
 - Each story is written by an artificial intelligence model, from the facts listed under it, and only from them.
 - Each sentence cites the facts it rests on. An automatic check, then a second pass of the model, verify every sentence against its facts. A story that fails three times is not published.
-- Before a district is published, a person reads a sample of 50 stories per language: if more than 2% of the sentences are not supported by their facts, the district is not published. The stories of memorial places (deportations, executions, victims of wars or attacks) are all read.
+- The stories of memorial places (deportations, executions, victims of wars or attacks) go through a third pass of the model, which checks the restraint of their tone. A person reads, before they are published, the stories that the model is unsure about.
 - Errors remain possible. The facts shown under each story are the reference, and the "Report an error" link of each page is the way to correct them.
 
 ## Sources
