@@ -516,7 +516,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 - Place page: no JavaScript and no style sheet of MapLibre before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
 - Home page: MapLibre loaded with the page, but the district list, the "Around me" button and the address search are usable before the map is ready (AC-SITE-31).
-- A tile file stays under 60 kB uncompressed. If a cell exceeds it, the proof of concept revisits the precision (ADR-0015).
+- A tile file stays under 60 kB uncompressed (ADR-0015): the build fails and names the tile otherwise (ADR-0065, AC-SITE-39).
 - Scale of Paris, projected from the 5th district and the build of 2026-12-17 (6,441 eligible places): the fullest tile would hold 120 places, about 46 kB; the page of the 16th district, the largest with 604 places, about 630 kB of HTML, 50 kB once compressed; `facts.jsonl` about 39 MB and `stories.jsonl` about 22 MB, under the limit of 100 MB per file of GitHub. A published file that nears 50 MB, where GitHub starts to warn, is revisited.
 - Build: GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%. The proof of concept built 25,041 synthetic pages with Astro 7.5 in 10 s on the maintainer's machine, with a peak of 1.6 GB of memory: 220 MB of files, 29 MB once compressed.
 
