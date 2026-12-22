@@ -51,7 +51,7 @@ def test_verifier_gets_each_text_with_its_facts_and_their_kind(
     output = capsys.readouterr().out
     prompts = Path(config.__file__).parent / "prompts"
     assert f"story-verifier v1-fr-1\n  Instructions: {prompts / 'verifier-2.md'}" in output
-    assert "writer-1" not in output.split("story-verifier")[1]
+    assert "writer-2" not in output.split("story-verifier")[1]
 
 
 def test_verifier_is_told_the_names_to_check() -> None:
@@ -145,7 +145,7 @@ def test_second_writing_comes_with_its_own_instructions(
 
     prompts = Path(config.__file__).parent / "prompts"
     assert (
-        f"story-writer w2-fr-1\n  Instructions: {prompts / 'writer-1.fr.md'}\n"
+        f"story-writer w2-fr-1\n  Instructions: {prompts / 'writer-2.fr.md'}\n"
         f"  Instructions: {prompts / 'retry-1.fr.md'}\n"
     ) in capsys.readouterr().out
 
