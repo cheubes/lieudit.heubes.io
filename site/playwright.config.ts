@@ -20,7 +20,11 @@ export default defineConfig({
     // page.route does not see the requests of a service worker: only the scenarios about it allow one.
     serviceWorkers: 'block',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, grepInvert: /@mobile/ },
+    // Touch screen and phone screen, for the scenarios where a phone differs (ADR-0066).
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, grep: /@mobile/ },
+  ],
   webServer: [
     {
       // Without --ignore-lock, Astro moves the server to the background when an AI agent runs it.

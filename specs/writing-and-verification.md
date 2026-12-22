@@ -33,7 +33,7 @@ A fact is narrative unless it is one of these, which are sent to the writer and 
 - from `paris-streets` and `paris-streets-former`: the length and width, the date of the naming decree, and any sentence about a technical code ("voie AM/19");
 - from `wikidata`: the style and the heritage designation.
 
-In the proof of concept, 5,349 places were eligible: 3,681 streets, 945 plaques and 723 monuments, 253 of them in the 5th district. It read a few Wikidata properties more than the pipeline does: without them, 16 places fewer. An ineligible place is kept in the work database, never written, never published (AC-PIPE-07).
+The build of 2026-12-17 gives 6,441 eligible places: 4,788 streets, 946 plaques and 707 monuments, 283 of them in the 5th district. The proof of concept counted 5,349: since then, the streets gained the facts that Wikidata gives on the people they are named after (ADR-0048). An ineligible place is kept in the work database, never written, never published (AC-PIPE-07).
 
 ## 3. Writer input
 
@@ -91,7 +91,7 @@ A place is memorial when one of these holds (ADR-0030, AC-PIPE-14):
 
 The list holds one regular expression per line, applied to the text of each fact in lowercase, without accents, with punctuation replaced by spaces. It covers violent deaths, deportation, persecution, attacks and their victims: `fusillé`, `déporté`, `victime`, `assassiné`, `guillotiné`, `rafle`, `attentat`, `massacré`, `résistant`, `otage`, `morts`, `mort pour`, `mort en déportation`, the names of the camps, … Words that also have an ordinary meaning count only in an expression that removes the doubt: `mort` alone (a person who died at home), `exécuté` (works), `Martyrs` (the street), `déporté` (a staircase).
 
-The rule errs on the side of inclusion: a false positive only costs a review. In the proof of concept, 892 of the 5,349 eligible places are memorial (625 plaques, 249 streets, 18 monuments): about 1,780 stories to review.
+The rule errs on the side of inclusion: a false positive only costs a review. In the build of 2026-12-17, 1,069 of the 6,441 eligible places are memorial (627 plaques, 424 streets, 18 monuments): about 2,140 stories to review.
 
 ### Writer output
 
