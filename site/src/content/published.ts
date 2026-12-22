@@ -104,6 +104,8 @@ export const storySchema = z.strictObject({
   verifier_model: z.string().min(1),
   prompt_version: z.string().regex(/^writer-\d+$/),
   verifier_prompt_version: z.string().regex(/^verifier-\d+$/),
+  // Absent from the stories published before ADR-0069.
+  memorial_verifier_prompt_version: z.string().regex(/^memorial-verifier-\d+$/).nullable().optional(),
   input_hash: z.string().regex(/^[0-9a-f]{64}$/),
   generated_at: dateTimeSchema,
   status: z.literal('verified'),

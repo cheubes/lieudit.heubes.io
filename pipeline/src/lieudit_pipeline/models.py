@@ -84,6 +84,7 @@ class Language(StrEnum):
 
 class StoryStatus(StrEnum):
     VERIFIED = "verified"
+    NEEDS_REVIEW = "needs-review"
     REJECTED = "rejected"
     UNWRITTEN = "unwritten"
 
@@ -96,7 +97,7 @@ class Sentence(Model):
 
 
 class Story(Model):
-    """The text of one place in one language, once verified."""
+    """The text of one place in one language, once the agents accepted or doubted it."""
 
     place_id: str
     lang: Language
@@ -108,6 +109,8 @@ class Story(Model):
     verifier_model: str
     prompt_version: str
     verifier_prompt_version: str
+    # Null for a story that is not memorial (ADR-0069).
+    memorial_verifier_prompt_version: str | None
     input_hash: str
     generated_at: str
     status: StoryStatus

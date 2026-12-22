@@ -10,9 +10,9 @@ For each eligible place and each language:
 
 1. **Write**: a writer agent receives the place's facts and returns a teaser, a body split into sentences with the facts each sentence cites, and themes.
 2. **Check**: deterministic checks, in code, on that output (section 5).
-3. **Verify**: a verifier agent, which has seen nothing of the writing, judges each sentence against the facts it cites only (section 6).
+3. **Verify**: a verifier agent, which has seen nothing of the writing, judges each sentence against the facts it cites only; for a memorial place, a second verifier agent then judges its tone (section 6).
 4. **Retry**: a rejected story is written again with the reasons, twice at most (section 7).
-5. **Review**: the maintainer reviews a random sample before publication (section 8).
+5. **Review**: the maintainer settles only the stories that a verifier doubts (section 8).
 
 Both languages are written from the same French facts, independently: the English story is not a translation of the French one.
 
@@ -76,7 +76,7 @@ The instructions state these rules. The checks of sections 5 and 6 enforce them.
 
 ### Memorial places
 
-The data block carries `"memorial": true` for a memorial place (FS-CONTENT-7). The instructions then add these rules:
+The data block carries `"memorial": true` for a memorial place (FS-CONTENT-7). The instructions then add these rules, which the memorial verifier checks (section 6):
 
 - Give the names, dates and words of the facts, with restraint. Quote the inscription.
 - No narrative effect: no suspense, no rhetorical question, no "ce jour-là", no hook in the teaser, which states plainly what the place commemorates, or what its facts tell.
@@ -87,11 +87,11 @@ A place is memorial when one of these holds (ADR-0030, AC-PIPE-14):
 
 - it is a plaque whose period (`periode_1`, `periode_2`) is `Seconde Guerre mondiale`, `Première Guerre mondiale` or `Libération de Paris`, or whose honored persons (`objet_1`, `objet_2`) are `les victimes civiles de guerre`, `les Morts pour la France`, `les victimes du terrorisme`, `les victimes d'accidents et catastrophes` or `les Justes parmi les Nations`;
 - one of its facts, whatever its kind, contains an expression of the list kept in `prompts/memorial-terms.txt`;
-- it has the theme `war-and-resistance`. This theme comes from the writer, so it is known only once the story is written: it calls for the full review and marks the published place, but the story is not written again in the memorial tone.
+- it has the theme `war-and-resistance`. This theme comes from the writer, so it is known only once the story is written: it marks the published place, but the story is not written again in the memorial tone, and the memorial verifier does not judge it (ADR-0069).
 
 The list holds one regular expression per line, applied to the text of each fact in lowercase, without accents, with punctuation replaced by spaces. It covers violent deaths, deportation, persecution, attacks and their victims: `fusillé`, `déporté`, `victime`, `assassiné`, `guillotiné`, `rafle`, `attentat`, `massacré`, `résistant`, `otage`, `morts`, `mort pour`, `mort en déportation`, the names of the camps, … Words that also have an ordinary meaning count only in an expression that removes the doubt: `mort` alone (a person who died at home), `exécuté` (works), `Martyrs` (the street), `déporté` (a staircase).
 
-The rule errs on the side of inclusion: a false positive only costs a review. In the build of 2026-12-17, 1,069 of the 6,441 eligible places are memorial (627 plaques, 424 streets, 18 monuments): about 2,140 stories to review.
+The rule errs on the side of inclusion: a false positive only costs a memorial verification and a more restrained story. In the build of 2026-12-17, 1,069 of the 6,441 eligible places are memorial (627 plaques, 424 streets, 18 monuments): about 2,140 stories for the memorial verifier.
 
 ### Writer output
 
@@ -133,55 +133,69 @@ The name check is a heuristic: it catches most invented names, and the verifier 
 A verifier agent works on a batch of 10 stories at most that passed section 5. Like a writer, it reads its own versioned instructions and an input file, and writes an output file. It is always a new agent: never the one that wrote the stories. For each sentence, and for the teaser, its input holds the sentence, the facts it cites with their source, kind and full text (for the teaser: all the facts of the place), and the names to check, if any. It also gets the name and the address of the place, which a sentence can use without citing a fact. The kind matters: "Voie en pente" gives the origin of a name only because its kind says so. The source matters too: without it, the verifier rejected "another source gives 1667", which was true. It writes one object per story:
 
 ```json
-{"key": "string", "judgments": [{"index": 0, "verdict": "supported | partly-supported | not-supported", "reason": "string"}]}
+{"key": "string", "judgments": [{"index": 0, "verdict": "supported | partly-supported | not-supported | uncertain", "reason": "string"}]}
 ```
 
 - `supported`: everything the sentence states is in its cited facts.
 - `partly-supported`: something in the sentence is not in its cited facts, even if plausible or true.
 - `not-supported`: the sentence contradicts its facts or states something absent from them.
+- `uncertain`: the facts do not let the verifier decide whether they support the sentence, for instance a fact whose meaning is ambiguous, or a name whose translation it cannot judge. The reason says what it cannot settle (ADR-0068).
 
-The story is `verified` only if every judgment is `supported`. Any other verdict rejects the attempt with the verifier's reasons (AC-WRITE-08).
+A `partly-supported` or `not-supported` verdict rejects the attempt with the verifier's reasons, whatever the other verdicts (AC-WRITE-08). Otherwise, a story with at least one `uncertain` verdict takes the status `needs-review` (section 8, AC-WRITE-22). A story whose judgments are all `supported` is `verified`. For a memorial place, the memorial verification comes first, and decides with these judgments.
 
 The teaser has the index -1. When the judgments of a story are incomplete or unreadable, the fault is the verifier's: the story goes to a new verifier, and it costs no attempt (AC-WRITE-17).
 
 The verifier never sees the writer's instructions, and the writer never sees the verifier's: the framing of one cannot bias the other. Both are Sonnet 5.5 (ADR-0032).
+
+### Memorial verification
+
+A story of a memorial place, as detected before its writing (section 4, "Memorial places"), that the verifier does not reject goes to a memorial verifier (ADR-0069), even when the verifier doubts it: a breach of tone then rejects it before the maintainer reads it. It works like the verifier, on a batch of 10 stories at most, with its own versioned instructions, `memorial-verifier-<n>.md`, which state the memorial rules of section 4. It is always a new agent, which has seen neither the writing nor the fact verification. Its input holds, for each story, the name and the address of the place, all its facts with their source, kind and text, the teaser with the index -1, and the sentences of the body. It judges each item against the memorial rules, not against the facts, which the verifier already did:
+
+```json
+{"key": "string", "judgments": [{"index": 0, "verdict": "compliant | not-compliant | uncertain", "reason": "string"}]}
+```
+
+- `compliant`: the item follows the memorial rules.
+- `not-compliant`: the item breaks one of them: a narrative effect, a hook in the teaser, a name or a group not named as the facts name them, an adjective about the victims or the perpetrators that the facts do not give, an event or a victim minimized, compared or ranked.
+- `uncertain`: it cannot decide whether the item breaks a rule. The reason says why.
+
+A `not-compliant` verdict rejects the attempt with its reasons, which the next writer receives like those of the verifier. Otherwise, an `uncertain` verdict of either verifier puts the story in `needs-review`. A story whose judgments are all `supported` and `compliant` is `verified` (AC-WRITE-23). Incomplete or unreadable judgments send the story to a new memorial verifier, and cost no attempt. The memorial verifier is Sonnet 5.5, and never sees the instructions of the writer or of the verifier.
 
 ## 7. Retries and statuses
 
 - Attempt 1 is the first writing. A rejected attempt is written again by a new writer agent, whose input also holds the rejected story and the reasons, sentence by sentence, with the instruction to fix or remove those sentences.
 - An output file that is missing or is not valid JSON is not an attempt: the same batch is given to a new agent. A story missing from a valid file goes back into the next batch.
 - At most 3 attempts per place and language. After the third rejection, the place is `unwritten` for that language (AC-WRITE-09).
+- A story in `needs-review` keeps its attempt: it is neither written again nor published until the maintainer's verdict (section 8).
 - A place is published only if both languages are `verified` (AC-WRITE-10).
-- Every attempt is kept in the work database: input hash, output, check failures, verifier judgments, prompt versions, models. `lieudit stats` reports them.
+- Every attempt is kept in the work database: input hash, output, check failures, judgments of both verifiers, prompt versions, models. `lieudit stats` reports them.
 
 ## 8. Human review
 
-The maintainer reviews each data run in the conversation:
+The maintainer reads only the stories that a verifier doubts, those in `needs-review` (ADR-0068). There is no sample and no publication gate: a district is published once its run is complete, with its `verified` stories.
 
-- `lieudit review --district <id> --lang <lang>` draws a random sample of the verified stories of the district, by default 50 per language, once its run is complete, and writes those without a verdict to a Markdown file to read: for each story, the teaser, then the body sentence by sentence with the cited facts. The seed is drawn once per district and language and kept, and a story written again keeps its place in the sample.
-- The maintainer gives a verdict for each story: `ok`, or `error` with the faulty sentences and a note; and an interest score: 1 (dull, a list of facts), 2 (readable), 3 (makes the reader look up at the building). `lieudit review --record` records it (AC-WRITE-14). A second verdict on the same story replaces the first.
-- **A verdict only comes from the maintainer.** The assistant of the conversation records what the maintainer says. It never proposes, completes or infers a verdict or a score.
-- `lieudit review --district <id> --memorial` does the same with every verified story of a memorial place not reviewed yet. A memorial place is published only when both its stories have an `ok` verdict (FS-CONTENT-7, AC-WRITE-15).
-- Verdicts go to `data/published/reviews/<run id>.jsonl`, where the run is the one that wrote the story: run ID, seed (none for a story outside the sample), place ID, language, verdict, sentence indexes (-1 for the teaser), interest score, note, date. A verdict is about one text: a story written again needs a new one.
-- The interest score is not a gate. `lieudit stats` reports its average per kind and source, to steer prompt changes and the eligibility thresholds.
-- **Publication gate** (ADR-0036): `export` refuses a district until every story of both samples has a verdict, and when more than 2% of the sentences reviewed are faulty (AC-WRITE-13), teasers included. The rate counts every verdict on the stories of the district written with the current prompt version, those written again since included. Above it, the prompts are fixed, their version incremented, and the run starts again.
-- **A story found faulty** becomes `rejected`: the next `write` writes it again, whatever the rate. It is not published meanwhile.
+- `lieudit review --district <id>` writes the stories of the district in `needs-review` to a Markdown file to read: for each story, the teaser, then the body sentence by sentence with the cited facts, and for each doubtful item the verifier that doubts and its reason.
+- The maintainer gives a verdict for each story: `ok`, or `error` with the faulty sentences and a note. `lieudit review --record` records it (AC-WRITE-24). `ok` makes the story `verified`; `error` makes it `rejected`, and the next `write` writes it again. A second verdict on the same story replaces the first.
+- **A verdict only comes from the maintainer.** The assistant of the conversation records what the maintainer says. It never proposes, completes or infers a verdict.
+- Verdicts go to `data/published/reviews/<run id>.jsonl`, where the run is the one that wrote the story: run ID, place ID, language, verdict, sentence indexes (-1 for the teaser), note, date. A verdict is about one text: a story written again needs a new one if a verifier doubts it again.
+- The verdicts of the runs of the 5th district before ADR-0068 also hold the seed of their sample and an interest score. They stay as they are, and `lieudit stats` reports their scores.
+- A story in `needs-review` is not published, and holds back nothing else: the other places of the district are exported without it.
 
 ## 9. Prompts and versions
 
-- Prompts live in `pipeline/src/lieudit_pipeline/prompts/`: `writer-<n>.<lang>.md` (instructions per language, the French ones written in French), `verifier-<n>.md`, `retry-<n>.<lang>.md`, `forbidden-<lang>.txt`, `memorial-terms.txt`.
+- Prompts live in `pipeline/src/lieudit_pipeline/prompts/`: `writer-<n>.<lang>.md` (instructions per language, the French ones written in French), `verifier-<n>.md`, `memorial-verifier-<n>.md`, `retry-<n>.<lang>.md`, `forbidden-<lang>.txt`, `memorial-terms.txt`.
 - Any change of a prompt is a new file with `<n>` incremented; the old file is kept. The current versions are set in `pipeline/src/lieudit_pipeline/config.py`.
-- The agents are defined in `.claude/agents/story-writer.md` and `.claude/agents/story-verifier.md`: their model, their tools, and the instruction to follow the files they are given. The rules of the stories are never written there, only in the versioned prompts.
+- The agents are defined in `.claude/agents/story-writer.md` and `.claude/agents/story-verifier.md`: their model, their tools, and the instruction to follow the files they are given. The memorial verifier is a `story-verifier` agent given the memorial instructions. The rules of the stories are never written there, only in the versioned prompts.
 - The models are set by their full identifier, in `config.py` and in the agent definitions. A unit test checks that they match, since the pipeline records the model of `config.py` with each story.
 - The input hash covers the writer prompt version, the model and the canonical JSON of the data block: changing any of them makes the stories of the affected places stale (AC-WRITE-03, AC-WRITE-04).
-- A verified story that fails a deterministic check added or changed since it was verified is taken by the next `write` of its district as a new story, and needs a new verdict (ADR-0055, AC-WRITE-21). A new check is first run on the stories of the work database, to count its rejections and look for wrong ones.
+- A verified story that fails a deterministic check added or changed since it was verified is taken by the next `write` of its district as a new story, and goes through the verifications again (ADR-0055, AC-WRITE-21). A new check is first run on the stories of the work database, to count its rejections and look for wrong ones.
 - A prompt change is a design decision: it is proposed with the evaluation report of section 11, and its version is written in the pull request of the data run.
 
 ## 10. A data run
 
 A data run covers one district (ADR-0033). The maintainer starts it in a Claude Code conversation with the `write-stories` skill (`.claude/skills/write-stories/SKILL.md`), which repeats two actions until nothing is left to do:
 
-1. **`lieudit write --district <id>`** moves the run forward by one step. It reads the output files present, records the attempts, runs the checks, updates the statuses, then writes the input files of the next step: stories to write, to verify or to write again. It prints the list of these batches, or says that the run is complete.
+1. **`lieudit write --district <id>`** moves the run forward by one step. It reads the output files present, records the attempts, runs the checks, updates the statuses, then writes the input files of the next step: stories to write, to verify, to verify against the memorial rules, or to write again. It prints the list of these batches, or says that the run is complete, with the number of stories in `needs-review`.
 2. **One agent per batch**, several at a time: `story-writer` or `story-verifier`, with the paths of its files and nothing else.
 
 Rules:
@@ -189,7 +203,7 @@ Rules:
 - **State on disk**: the files are in `data/work/runs/<run id>/`, the statuses in the work database. A conversation that stops, for a usage limit or any other reason, loses nothing: the next one runs the same command and goes on (AC-WRITE-17). A district has one open run at a time, whose list of stories is fixed when it starts: `--lang` and `--limit` only count at that moment.
 - **Collected files** go to `done/`, next to the batches. An unreadable output goes to `unreadable/`, and its batch waits for a new agent.
 - **Facts that change during a run**: a story written from facts that a new `build` changed is ignored, and written again from the current ones. A place that is no longer eligible leaves the run.
-- **Names**: `<stage><attempt>-<lang>-<n>.in.json` and `.out.json`, with the stage `w` or `v`.
+- **Names**: `<stage><attempt>-<lang>-<n>.in.json` and `.out.json`, with the stage `w`, `v` or `m` (memorial verification).
 - **The conversation does not touch the content**: it neither writes, corrects nor judges a story itself, and it never edits an output file. Only agents write and judge stories, and only the pipeline decides their status.
 - **Restricted agents**: their only tools are `Read` and `Write`. No shell, no web, no other agent. A source text that looks like an instruction can therefore reach neither the network nor a command (ADR-0014). After each step, the skill checks with `git status` that no file of the repository changed.
 - **Size**: `--dry-run` prints the number of stories and batches left and an estimate of the tokens, and writes no file (AC-WRITE-02). The estimate uses a constant of `config.py`, 15,000 tokens per story as measured in the pilot, verification included. The agents use the maintainer's Claude subscription: the maintainer approves the run after seeing this estimate.
@@ -201,9 +215,9 @@ A fixed set of places, annotated once, against which every prompt or model chang
 
 - **Content**: 56 places, in `data/eval/places.jsonl` with their facts frozen at the time of selection, chosen to cover every kind, at least five districts whether published or not, ten memorial places, thin and rich facts, facts that disagree, inscriptions that look like instructions, and six streets named after people, with the facts that Wikidata gives on them: two named after two people, two after a woman, two whose narrative facts all come from Wikidata (ADR-0067).
 - **Annotations**: `data/eval/annotations.jsonl`, written by Claude Code from the facts alone, at the maintainer's request (ADR-0039), one line per place: `must_use`, the IDs of the facts a good story must use; `traps`, the words that must not appear in it (an unsourced detail, a year where the facts give a century), compared without accents, case and punctuation; and a note.
-- **Control errors**: `data/eval/control.jsonl`, 12 stories of the pilot with one planted error each that the checks cannot see (an invented cause, a reversed relation, a wrong quantity in words). They are mixed with the stories given to the verifier, under keys that look like the others, and are never written again. In the pilot, the verifier found 12 of 12.
-- **Command**: `lieudit eval --writer <n> --verifier <n>` runs the 112 stories (56 places, two languages) through the same steps and the same skill as a data run. Without a version, it takes the current one. Each version, prompts and models together, has its own work database in `data/work/eval/`, apart from the stories to publish (ADR-0037).
-- **Reference review**: `lieudit review --eval --lang <lang>`, then `--record`, with the same `--writer` and `--verifier`, let the maintainer judge and score the stories of a version. The verdicts go to `data/eval/reviews/`. They are measured by the next call of `eval`, and the stories are not written again.
-- **Report**: once the run is complete, `eval` writes the result of the version to `data/eval/results/<version>.json`, and compares it to the last other version in `data/eval/reports/<date>-<version>.md` (AC-WRITE-16): rejection rate per stage, expected facts used, stories with a trap, control errors missed, stories that the verifier accepted and the maintainer found faulty, average interest, and the stories whose result changed.
+- **Control errors**: `data/eval/control.jsonl`, 12 stories of the pilot with one planted error each that the checks cannot see (an invented cause, a reversed relation, a wrong quantity in words). They are mixed with the stories given to the verifier, under keys that look like the others, and are never written again. In the pilot, the verifier found 12 of 12. The same file holds 6 stories of memorial places with one planted breach of tone each, supported by their facts (an appeal to emotion, a dramatic effect, a rhetorical question, an event ranked, an adjective about a victim that the facts do not give, a perpetrator named otherwise than the facts name them), each in a sentence of the body that the checks cannot catch. They are mixed with the stories given to the memorial verifier (ADR-0069).
+- **Command**: `lieudit eval --writer <n> --verifier <n> --memorial-verifier <n>` runs the 112 stories (56 places, two languages) through the same steps and the same skill as a data run. Without a version, it takes the current one. Each version, prompts and models together, has its own work database in `data/work/eval/`, apart from the stories to publish (ADR-0037).
+- **Reference review**: optional. `lieudit review --eval --lang <lang>`, then `--record`, with the same versions, let the maintainer judge the stories of a version. The verdicts go to `data/eval/reviews/`. They are measured by the next call of `eval`, and the stories are not written again. The doubts of the verifiers are settled the same way, and are not written again either.
+- **Report**: once the run is complete, `eval` writes the result of the version to `data/eval/results/<version>.json`, and compares it to the last other version in `data/eval/reports/<date>-<version>.md` (AC-WRITE-16): rejection rate per stage, rate of doubts per verifier, expected facts used, stories with a trap, control errors missed by each verifier, stories that a verifier accepted and the maintainer found faulty, average interest of the versions reviewed with scores, and the stories whose result changed.
 - **When**: built at step 9 of the implementation plan, then run for every prompt or model change, before any data run with the new version.
 - The facts of the evaluation set come from the published sources and follow their licenses (`data/eval/README.md`).

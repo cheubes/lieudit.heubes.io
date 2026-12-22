@@ -10,6 +10,7 @@ from agents_at_work import (
     inscription,
     judgment,
     keys,
+    memorial_judgment,
     plaques,
     set_places,
     story,
@@ -202,21 +203,21 @@ def test_a_control_without_judgments_is_asked_again() -> None:
     assert keys("v1-fr-2") == [CONTROL]
 
 
-def test_the_maintainer_scores_the_stories_of_an_evaluation() -> None:
+def test_the_maintainer_judges_the_stories_of_an_evaluation() -> None:
     set_evaluation(*plaques(1))
     complete_evaluation()
     versions = ["--eval", "--writer", "1", "--verifier", "1"]
     assert cli.main(["review", *versions, "--lang", "fr"]) == 0
     assert "plaque-9000--fr" in (config.REVIEWS_DIRECTORY / "eval-fr.md").read_text("utf-8")
     key = "plaque-9000--fr"
-    error = ["--verdict", "error", "--sentences", "0", "--interest", "3"]
+    error = ["--verdict", "error", "--sentences", "0"]
     cli.main(["review", *versions, "--record", key, *error])
 
     evaluate()
 
     table = measures(report())
     assert table["Faulty stories in review"] == ["1 of 1 (100%)"]
-    assert table["Average interest"] == ["3.0"]
+    assert table["Average interest"] == ["not scored"]
     assert len(list((config.EVALUATION_DIRECTORY / "reviews").iterdir())) == 1
     # A faulty story is measured, not written again.
     assert not inputs()
@@ -260,13 +261,58 @@ def test_an_annotation_that_matches_nothing_is_refused(
     assert f"annotations.jsonl: {place_id}" in capsys.readouterr().err
 
 
-def test_the_memorial_review_is_for_districts_only(capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_doubts_of_an_evaluation_are_listed() -> None:
     set_evaluation(*plaques(1))
     complete_evaluation()
 
-    assert cli.main(["review", "--eval", "--memorial"]) == 1
+    assert cli.main(["review", "--eval", "--writer", "1", "--verifier", "1"]) == 0
 
-    assert "no memorial review" in capsys.readouterr().err
+    text = (config.REVIEWS_DIRECTORY / "eval-doubts.md").read_text("utf-8")
+    assert "eval: 0 stories doubted by a verifier" in text
+
+
+def test_the_control_errors_of_tone_go_to_the_memorial_verifier() -> None:
+    set_evaluation(*plaques(1))
+    memorial = build(plaque("8100", retranscription="MORT POUR LA FRANCE. " * 12))
+    row = {
+        "key": "plaque-8100--fr",
+        "lang": "fr",
+        "error": "rhetorical question",
+        "index": 0,
+        "data": data_block(memorial.places[0], memorial.facts),
+        "story": story("plaque-8100--fr"),
+        "memorial": True,
+    }
+    with (config.EVALUATION_DIRECTORY / "control.jsonl").open("a", encoding="utf-8") as file:
+        file.write(json.dumps(row, ensure_ascii=False) + "\n")
+    memorial_batches = []
+    evaluate()
+    while inputs():
+        for batch in inputs():
+            if batch.startswith("m"):
+                memorial_batches.append(keys(batch))
+                write_output(batch, [memorial_judgment(key) for key in keys(batch)])
+            else:
+                answer(batch)
+        evaluate()
+
+    assert memorial_batches == [["plaque-8100--fr"]]
+    table = measures(report())
+    assert table["Control errors missed"] == ["1 of 1 (100%)"]
+    assert table["Control errors of tone missed"] == ["1 of 1 (100%)"]
+
+
+def test_a_version_can_be_measured_without_memorial_verifier() -> None:
+    set_evaluation(*plaques(1))
+
+    assert evaluate(1, "--memorial-verifier", "0") == 0
+    assert evaluate(1) == 0
+
+    names = sorted(path.name for path in config.EVALUATION_WORK_DIRECTORY.iterdir())
+    assert names == [
+        "writer-1-sonnet-5-5--verifier-1-sonnet-5-5--memorial-verifier-1-sonnet-5-5.duckdb",
+        "writer-1-sonnet-5-5--verifier-1-sonnet-5-5.duckdb",
+    ]
 
 
 def test_the_committed_set_covers_what_the_specification_asks() -> None:
@@ -278,7 +324,9 @@ def test_the_committed_set_covers_what_the_specification_asks() -> None:
     assert {place.kind for place in places} == set(PlaceKind)
     assert len({place.district for place in places}) >= 5
     assert sum(place.memorial for place in places) == 10
-    assert len(controls) == 12
+    assert len([row for row in controls if not row.memorial]) == 12
+    assert len([row for row in controls if row.memorial]) == 6
+    assert all(row.data.get("memorial") for row in controls if row.memorial)
     # Their keys must not collide with those of the stories written from the set.
     assert not {place.id for place in places} & {row.key.split("--")[0] for row in controls}
 
@@ -289,3 +337,29 @@ def test_the_planted_errors_are_invisible_to_the_checks() -> None:
         failures = check_story(row.story, row.data, row.lang).failures
         assert [failure for failure in failures if not failure.startswith("body:")] == []
         assert row.index in range(len(row.story.sentences))
+
+
+def test_a_version_without_memorial_verifier_leaves_the_controls_of_tone_out() -> None:
+    set_evaluation(*plaques(1))
+    memorial = build(plaque("8100", retranscription="MORT POUR LA FRANCE. " * 12))
+    row = {
+        "key": "plaque-8100--fr",
+        "lang": "fr",
+        "error": "rhetorical question",
+        "index": 0,
+        "data": data_block(memorial.places[0], memorial.facts),
+        "story": story("plaque-8100--fr"),
+        "memorial": True,
+    }
+    with (config.EVALUATION_DIRECTORY / "control.jsonl").open("a", encoding="utf-8") as file:
+        file.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    evaluate(1, "--memorial-verifier", "0")
+    while inputs():
+        assert not [batch for batch in inputs() if batch.startswith("m")]
+        for batch in inputs():
+            answer(batch)
+        evaluate(1, "--memorial-verifier", "0")
+
+    table = measures(report())
+    assert table["Control errors of tone missed"] == ["none"]

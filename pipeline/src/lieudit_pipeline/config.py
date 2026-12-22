@@ -26,7 +26,9 @@ WRITER_MODEL = "claude-sonnet-5-5"
 VERIFIER_MODEL = "claude-sonnet-5-5"
 WRITER_PROMPT = "writer-1"
 RETRY_PROMPT = "retry-1"
-VERIFIER_PROMPT = "verifier-1"
+VERIFIER_PROMPT = "verifier-2"
+# None only in the evaluation of a version without memorial verifier.
+MEMORIAL_VERIFIER_PROMPT: str | None = "memorial-verifier-1"
 STORIES_PER_BATCH = 10
 # Measured in the pilot, verification included.
 TOKENS_PER_STORY = 15_000
@@ -35,6 +37,5 @@ MAXIMUM_TEASER_CHARACTERS = 140
 BODY_WORDS = range(40, 161)
 MAXIMUM_THEMES = 3
 
-# Human review and publication gate (specs/writing-and-verification.md, section 8).
+# Reference review of the evaluation set (specs/writing-and-verification.md, section 11).
 REVIEW_SAMPLE_SIZE = 50
-MAXIMUM_FAULTY_RATE = 0.02

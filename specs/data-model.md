@@ -98,6 +98,7 @@ The text of one place in one language.
 | `verifier_model` | string | |
 | `prompt_version` | string | `writer-<n>` (`writing-and-verification.md`) |
 | `verifier_prompt_version` | string | `verifier-<n>` |
+| `memorial_verifier_prompt_version` | string or null | `memorial-verifier-<n>` for a story checked by the memorial verifier, otherwise null (ADR-0069) |
 | `input_hash` | string | SHA-256 of the canonical writer input (facts, language, prompt version, model). Decides whether a story must be written again |
 | `generated_at` | string | UTC date-time |
 | `status` | StoryStatus | Only `verified` stories are exported |
@@ -107,7 +108,8 @@ The text of one place in one language.
 
 | Value | Meaning |
 |---|---|
-| `verified` | Passed the deterministic checks and the LLM verification |
+| `verified` | Passed the deterministic checks and the LLM verifications, or found right by the maintainer after a doubt |
+| `needs-review` | Doubted by a verifier, rejected by none. Waits for the maintainer's verdict, and is not published (ADR-0068) |
 | `rejected` | Failed an attempt, or found faulty by the maintainer. Kept in the work database with the reasons |
 | `unwritten` | Rejected three times, or not written yet. The place is not published |
 
@@ -170,7 +172,7 @@ A Wikidata item carrying a Mérimée reference (property P380) of a place in Par
 | `districts.json` | Districts without geometry | ODbL 1.0 |
 | `exclusions.yml` | Excluded place IDs, each with a reason and a date | CC0 1.0 |
 | `corrections.yml` | Names corrected by hand, by place ID, each with a reason and a date (ADR-0061) | CC0 1.0 |
-| `reviews/<run id>.jsonl` | Human review verdicts (`writing-and-verification.md`) | CC0 1.0 |
+| `reviews/<run id>.jsonl` | The maintainer's verdicts on the stories that a verifier doubted (`writing-and-verification.md`, section 8) | CC0 1.0 |
 | `meta.json` | Update date, pipeline version, counts per kind and district, prompt versions, models | CC0 1.0 |
 | `LICENSE-DATA.md` | Which file falls under which license | |
 | `ATTRIBUTION.md` | Every source used by a published fact: name, publisher, license, dataset URL, retrieval date (AC-PIPE-11) | |

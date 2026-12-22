@@ -83,7 +83,7 @@ Done when: the criteria are covered and all checks pass.
 
 Review files and recording of the verdicts, with interest scores and the memorial review, published files by district, slugs, attribution, statistics, evaluation command, and the evaluation set with its control errors.
 
-Delivers: AC-PIPE-09, AC-PIPE-10, AC-PIPE-11, AC-PIPE-16, AC-WRITE-10, AC-WRITE-11, AC-WRITE-14, AC-WRITE-15, AC-WRITE-16.
+Delivers: AC-PIPE-09, AC-PIPE-10, AC-PIPE-11, AC-PIPE-16, AC-WRITE-10, AC-WRITE-11, AC-WRITE-16.
 
 Done when: the criteria are covered, all checks pass, the evaluation set is annotated, and a trial of 10 places of the 5th district goes through `write`, `review` and `export` on the maintainer's machine.
 
@@ -139,7 +139,7 @@ The facts on the namesakes of streets (ADR-0048) are built before the data run, 
 
 Then, the data run itself, after a dry run approved by the maintainer, review of 50 stories per language, full review of its memorial places, fixes, export, data run pull request. The time and tokens it took are written in the pull request: they set the pace of step 18.
 
-Delivers: AC-PIPE-18, AC-PIPE-19, AC-WRITE-13, AC-WRITE-19.
+Delivers: AC-PIPE-18, AC-PIPE-19, AC-WRITE-19.
 
 Done when: the scores and the readings in the street are recorded, the review meets the publication gate, and the data run is merged.
 
@@ -165,7 +165,7 @@ Done when: the criteria are covered, all checks pass, and AC-SITE-27 has been ch
 
 ## [ ] 18. The other districts
 
-One data run and one pull request per district, each with its dry run, its review and its export, as in step 15. The maintainer chooses the order. It can start as soon as steps 16 and 19 are done, before step 17.
+One data run and one pull request per district, each with its dry run, the maintainer's verdicts on its doubtful stories, and its export. The maintainer chooses the order. It can start as soon as steps 16, 19 and 20 are done, before step 17.
 
 Delivers: none.
 
@@ -179,8 +179,24 @@ Before step 18, so that the other districts are written once. `writer-2` in both
 - no sentence that speaks of its own sources ("Les faits…", "the facts…"), which the reader does not see as such;
 - no French term left without its translation in the English stories, apart from names and quoted inscriptions.
 
-The change follows section 9 of `writing-and-verification.md`: the evaluation set is run with `writer-1`, which has no reference measure yet, then with `writer-2`, and the two reports are compared. Then one data run writes the 5th district again, with its dry run, its review and its export.
+The change follows section 9 of `writing-and-verification.md`: the evaluation set is run with `writer-1`, which has no reference measure yet, then with `writer-2`, and the two reports are compared. Then one data run writes the 5th district again, with its dry run, the maintainer's verdicts on its doubtful stories, and its export. Step 20 comes first, so that `writer-2` is measured and run with the verifiers of the other districts.
 
 Delivers: none.
 
 Done when: the evaluation report is accepted by the maintainer, and the 5th district is published with `writer-2`.
+
+## [x] 20. Review by exception
+
+Before the evaluation of step 19. The maintainer no longer reviews a sample: only the stories that a verifier doubts (ADR-0068), and the tone of memorial stories is checked by a dedicated verifier (ADR-0069).
+
+- `verifier-2`, with the verdict `uncertain`, and `memorial-verifier-1`; the stage `m` of a run and the status `needs-review`;
+- `review` that lists the stories in `needs-review`, and records verdicts without an interest score; `export` without publication gate nor memorial verdicts; `stats` with the rates of doubts;
+- the field `memorial_verifier_prompt_version` of a published story, in the pipeline and in the site schema;
+- the six control errors of tone of the evaluation set;
+- the `write-stories` skill, `CLAUDE.md`, and the "About" page in both languages.
+
+The change follows section 9 of `writing-and-verification.md`: the evaluation set is run with `verifier-1`, then with `verifier-2` and `memorial-verifier-1`, with `writer-1` for both, and the two reports are compared.
+
+Delivers: AC-WRITE-22, AC-WRITE-23, AC-WRITE-24.
+
+Done when: the criteria are covered, all checks pass, and the evaluation report is accepted by the maintainer.

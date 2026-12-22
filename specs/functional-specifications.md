@@ -102,7 +102,7 @@ No fact, story or page says where a living person lives or lived. A person linke
 A memorial place is a plaque or a place whose facts tell of deaths, deportation, executions, attacks or war victims (detection: `writing-and-verification.md`, "Memorial places"). All memorial places are kept, whatever the date of the events (ADR-0023). Their stories:
 
 - follow a dedicated tone: restraint, the names and words of the inscription, no narrative effect, no hook in the teaser;
-- are all reviewed by a person before publication, not only a sample.
+- are checked against these rules by a second verifier, dedicated to them, before publication (ADR-0069); a person reads those it doubts.
 
 ## 6. Pipeline
 
@@ -122,11 +122,11 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-PIPE-4: review
 
-`lieudit review` gives the maintainer a random sample of verified stories to read with their facts, and records the maintainer's verdict for each one (`writing-and-verification.md`, "Human review").
+`lieudit review` gives the maintainer the stories that a verifier doubts, to read with their facts and the reason of the doubt, and records the maintainer's verdict for each one (`writing-and-verification.md`, "Human review"). Human review is the exception: no sample is read (ADR-0068).
 
 ### FS-PIPE-5: export
 
-`lieudit export` adds a reviewed district to `data/published/`, or replaces it: places, facts, verified stories, slugs, with their licenses and attribution. The other districts do not change. Two runs on the same inputs give identical files.
+`lieudit export` adds a district to `data/published/`, or replaces it: places, facts, verified stories, slugs, with their licenses and attribution. The other districts do not change. Two runs on the same inputs give identical files.
 
 ### FS-PIPE-7: evaluation
 
@@ -134,7 +134,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-PIPE-6: stats
 
-`lieudit stats` reports, per district and language: places, eligible places, verified, reviewed, rejected and unwritten stories, rejection rate of each stage, average interest, retries, and the state of the current run.
+`lieudit stats` reports, per district and language: places, eligible places, verified, in review, rejected and unwritten stories, rejection rate of each stage and attempt, rate of doubts of each verifier, retries, the state of the current run, and the average interest of the runs reviewed with scores before ADR-0068.
 
 ## 7. Site behaviors
 
@@ -256,15 +256,18 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-WRITE-10** [test] Given a place with a verified story in one language only, when `export` runs, then the place is not published.
 - **AC-WRITE-11** [test] Every exported story records its model, prompt version, generation date and verification result.
 - **AC-WRITE-12** [test] Given a fact whose text looks like an instruction, when `write` prepares the batch, then the text is only a JSON string of the input file, and the instructions file is unchanged.
-- **AC-WRITE-13** [manual] Given the data run of a district, when the maintainer reviews a random sample of 50 stories per language, then at most 2% of the reviewed sentences are not supported by their facts. Otherwise the run is not published.
-- **AC-WRITE-14** [test] Given a review session, then each verdict is recorded with the place ID, the language, the verdict, the interest score and the note, in `data/published/reviews/`.
-- **AC-WRITE-15** [test] Given a memorial place whose stories lack an `ok` review verdict in either language, when `export` runs, then the place is not published.
+- **AC-WRITE-13** [retired] Retired by ADR-0068: no sample is reviewed.
+- **AC-WRITE-14** [retired] Retired by ADR-0068: no interest score is recorded. Replaced by AC-WRITE-24.
+- **AC-WRITE-15** [retired] Retired by ADR-0069: memorial stories are checked by the memorial verifier. Replaced by AC-WRITE-23.
 - **AC-WRITE-16** [test] Given the evaluation set, two prompt versions and synthetic agent outputs, when `eval` runs, then the report gives, for each version, the rejection rate, the agreement with the reference annotations, the control errors missed, and the places whose result changed.
 - **AC-WRITE-17** [test] Given a run stopped at any step, with output files missing, unreadable or incomplete, when `write` runs again, then it keeps the valid results, counts no attempt for the missing ones, and prepares again only what is left.
 - **AC-WRITE-18** [test] The models of the agent definitions are those of `config.py`, and the only tools of these agents are `Read` and `Write`.
 - **AC-WRITE-19** [test] Given a street whose name joins several people with "et", and a story whose body names one of them only, or names them only within the full name of the street, then the deterministic checks reject it.
 - **AC-WRITE-20** [test] Given a teaser or a sentence of the body that holds two sentences, or a sentence of the body that does not end with `.`, `!`, `?` or `…`, then the deterministic checks reject the story; given a full stop after an abbreviation, initials or capitals, inside a quote or inside the translation in parentheses that follows it, then they do not.
 - **AC-WRITE-21** [test] Given a verified story whose facts are unchanged and that fails a deterministic check, when `write` runs, then the story is written again; given a verified story that passes them, then it is not.
+- **AC-WRITE-22** [test] Given a verifier answer with an `uncertain` verdict and no `partly-supported` or `not-supported` one, then the story takes the status `needs-review`, costs no attempt, is not written again by `write`, and is not exported, while the other places of the district are; given an answer with both an `uncertain` and a `not-supported` verdict, then the story is rejected.
+- **AC-WRITE-23** [test] Given a story of a memorial place that the verifier does not reject, then `write` prepares its memorial verification, and the story is `verified` only when every memorial judgment is `compliant`: a `not-compliant` judgment rejects it with its reasons, an `uncertain` one puts it in `needs-review`. Given a place memorial only through the theme `war-and-resistance`, then no memorial verification is prepared.
+- **AC-WRITE-24** [test] Given a story in `needs-review`, when the maintainer's verdict is recorded, then it is written in `data/published/reviews/` with the place ID, the language, the verdict, the sentences and the note, and the story becomes `verified` for `ok` and `rejected` for `error`.
 
 ### Site
 

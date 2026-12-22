@@ -1,0 +1,591 @@
+{
+  "version": "writer-1-sonnet-5-5--verifier-2-sonnet-5-5--memorial-verifier-1-sonnet-5-5",
+  "finished_at": "2026-12-22T15:54:40+00:00",
+  "stories": 112,
+  "verified": 112,
+  "unwritten": 0,
+  "checked": 131,
+  "rejected_by_checks": 8,
+  "judged": 123,
+  "rejected_by_verifier": 11,
+  "annotated_stories": 112,
+  "must_use_facts": 244,
+  "controls": 12,
+  "controls_missed": [],
+  "reviewed": 0,
+  "needs_review": 0,
+  "doubted_by_verifier": 0,
+  "memorial_judged": 20,
+  "rejected_by_memorial_verifier": 0,
+  "doubted_by_memorial_verifier": 0,
+  "memorial_controls": 6,
+  "memorial_controls_missed": [],
+  "faulty": [],
+  "interest": null,
+  "results": {
+    "mh-pa00085819--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00085819--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00085998--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00085998--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086062--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086062--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086092--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086092--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086295--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086295--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086502--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086502--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086557--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086557--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086614--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086614--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086659--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086659--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086707--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00086707--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00088821--fr": {
+      "status": "verified",
+      "missing_facts": [
+        "mh-pa00088821/merimee/4"
+      ],
+      "traps": []
+    },
+    "mh-pa00088821--en": {
+      "status": "verified",
+      "missing_facts": [
+        "mh-pa00088821/merimee/4"
+      ],
+      "traps": []
+    },
+    "mh-pa00088999--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00088999--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00132985--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa00132985--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa75080007--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa75080007--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa75090002--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa75090002--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa75130009--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "mh-pa75130009--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-1-60d7f2aa--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-1-60d7f2aa--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-10809--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-10809--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-12008--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-12008--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-12917--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-12917--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-1604--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-1604--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-18909-d7fc8305--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-18909-d7fc8305--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-18913--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-18913--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-18933--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-18933--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-19902--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-19902--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-21053--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-21053--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-3904--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-3904--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-4957--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-4957--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-5905--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-5905--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-6207--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-6207--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-6945--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-6945--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-7081--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "plaque-7081--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10382--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10382--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10495--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10495--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10823--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10823--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10847--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-10847--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11003--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11003--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11627--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11627--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11669--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11669--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11806--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-11806--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-12518--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-12518--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-12539--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-12539--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13579--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13579--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13602--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13602--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13663--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13663--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13686--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-13686--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-14968--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-14968--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15013--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15013--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15038--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15038--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15105--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15105--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15339--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-15339--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9102--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9102--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9406--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9406--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9555--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9555--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9751--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9751--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9926--fr": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    },
+    "street-9926--en": {
+      "status": "verified",
+      "missing_facts": [],
+      "traps": []
+    }
+  }
+}

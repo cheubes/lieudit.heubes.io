@@ -142,10 +142,10 @@ pipeline/
             files.py          # batch files exchanged with the agents
             writer.py         # writer inputs, input hash and output schema
             checks.py         # deterministic checks
-            verifier.py       # verifier inputs and parsing
+            verifier.py       # inputs and parsing of both verifiers
             prompts.py        # prompt loading and versions
         prompts/              # writing-and-verification.md, section 9
-        review.py             # review files, verdicts, publication gate
+        review.py             # review files of the doubtful stories, verdicts
         evaluation.py         # versions of the prompts compared on data/eval/
         export.py
         stats.py
@@ -278,12 +278,12 @@ A download is accepted only once its adapter has read it whole, and found at lea
 | `lieudit fetch [--source ID]` | Download (section 4) into `data/raw/<source>/<YYYY-MM-DD>/`, update `data/raw/manifest.json` (AC-PIPE-01, AC-PIPE-02) |
 | `lieudit build` | Rebuild places, facts and eligibility in the work database from the latest raw files |
 | `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10) |
-| `lieudit review --district ID (--lang fr\|en [--sample 50] [--seed N] \| --memorial)` | Write the stories without a verdict to a Markdown file in `data/work/reviews/` |
-| `lieudit review --record KEY --verdict ok\|error --interest N [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/`. `LIST`: ranks of sentences, or `teaser`, separated by commas |
-| `lieudit review --eval [--writer N] [--verifier N] …` | The same for the stories of an evaluation, in `data/eval/reviews/` |
-| `lieudit export --district ID` | Add or replace a reviewed district in `data/published/` (section 7) |
+| `lieudit review --district ID` | Write the stories in `needs-review` to a Markdown file in `data/work/reviews/` |
+| `lieudit review --record KEY --verdict ok\|error [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/`, and set the status of the story (AC-WRITE-24). `LIST`: ranks of sentences, or `teaser`, separated by commas |
+| `lieudit review --eval [--writer N] [--verifier N] [--memorial-verifier N] [--lang fr\|en [--sample 50] [--seed N]] …` | The same for the stories of an evaluation: its doubts, or a sample of its stories with `--lang`; verdicts in `data/eval/reviews/` |
+| `lieudit export --district ID` | Add or replace a district in `data/published/` (section 7) |
 | `lieudit stats` | Report of FS-PIPE-6 |
-| `lieudit eval [--writer N] [--verifier N] [--dry-run]` | One step of an evaluation, then its report (`writing-and-verification.md`, section 11) |
+| `lieudit eval [--writer N] [--verifier N] [--memorial-verifier N] [--dry-run]` | One step of an evaluation, then its report (`writing-and-verification.md`, section 11) |
 
 Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs go to stderr through `logging`, level `INFO`. Full prompts are never logged.
 
@@ -296,7 +296,7 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 | `records` | yes | Normalized source records |
 | `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-12) |
 | `attempts`, `stories`, `runs` | no | Attempts of the agents, current stories with their status, data runs with their district |
-| `review_seeds`, `control_judgments` | no | Seed of the review sample of each district and language, judgments of the verifier on the control errors of the evaluation |
+| `review_seeds`, `control_judgments` | no | Seed of the review sample of the evaluation set in each language, and of the districts sampled before ADR-0068; judgments of the verifiers on the control errors of the evaluation |
 
 ### Facts
 
@@ -370,8 +370,7 @@ The pipeline calls no language model (ADR-0032). The steps and files of a run ar
 `lieudit export --district <id>` adds one district to the files of `data-model.md`, section 3, or replaces it, and leaves the others as they are (AC-PIPE-16):
 
 - reads the published places of the previous export and `slugs.json`, to keep slugs frozen (ADR-0019, AC-PIPE-10);
-- refuses a district whose review does not meet the publication gate (`writing-and-verification.md`, section 8);
-- keeps only places that are eligible, not excluded, with a `verified` story in both languages, written from the current facts (AC-WRITE-10), and for a memorial place an `ok` verdict on both (AC-WRITE-15). It prints how many places are left out, by reason. An excluded place leaves at the next export, whatever its district;
+- keeps only places that are eligible, not excluded, with a `verified` story in both languages, written from the current facts (AC-WRITE-10): a story in `needs-review` holds back its place only (AC-WRITE-22). It prints how many places are left out, by reason, stories waiting for a verdict included. An excluded place leaves at the next export, whatever its district;
 - writes each file sorted, with sorted keys and a final newline (AC-PIPE-09);
 - writes `ATTRIBUTION.md` from the sources and the retrieval dates of the published facts, and `LICENSE-DATA.md` (AC-PIPE-11);
 - writes `meta.json` with the update date: the date of the most recent `retrieved_at` among published facts, so that an export without new data gives the same file.

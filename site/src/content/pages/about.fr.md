@@ -8,7 +8,7 @@ Lieu-dit raconte l'histoire invisible des lieux de Paris : qui a vécu derrièr
 
 - Chaque histoire est rédigée par un modèle d'intelligence artificielle, à partir des faits listés sous elle, et uniquement de ces faits.
 - Chaque phrase cite les faits sur lesquels elle repose. Un contrôle automatique, puis un second passage du modèle, vérifient chaque phrase contre ses faits. Une histoire qui échoue trois fois n'est pas publiée.
-- Avant la publication d'un arrondissement, une personne relit un échantillon de 50 histoires par langue : au-delà de 2 % de phrases non fondées sur leurs faits, l'arrondissement n'est pas publié. Les histoires des lieux de mémoire (déportations, exécutions, victimes de guerre ou d'attentats) sont toutes relues.
+- Les histoires des lieux de mémoire (déportations, exécutions, victimes de guerre ou d'attentats) passent par un troisième passage du modèle, qui vérifie la retenue de leur ton. Une personne relit, avant leur publication, les histoires sur lesquelles le modèle a un doute.
 - Des erreurs restent possibles. Les faits affichés sous chaque histoire font foi, et le lien "Signaler une erreur" de chaque page permet de les corriger.
 
 ## Sources

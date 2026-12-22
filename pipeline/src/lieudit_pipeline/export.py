@@ -1,4 +1,4 @@
-"""Publication of a reviewed district in data/published/, the only input of the site."""
+"""Publication of a district in data/published/, the only input of the site."""
 
 import json
 import re
@@ -16,8 +16,9 @@ from lieudit_pipeline.build.spatial import Spatial
 from lieudit_pipeline.build.text import fold
 from lieudit_pipeline.db import read_facts
 from lieudit_pipeline.exclusions import read_excluded_places
-from lieudit_pipeline.models import Fact, Language, Place, PlaceKind, Story, Theme
-from lieudit_pipeline.review import Reviewed, VerdictKind, find_gate_problems, read_reviewed
+from lieudit_pipeline.llm.run import current_stories
+from lieudit_pipeline.models import Fact, Language, Place, PlaceKind, Story, StoryStatus, Theme
+from lieudit_pipeline.review import Reviewed, read_reviewed
 from lieudit_pipeline.sources import ADAPTERS
 
 MAXIMUM_SLUG_CHARACTERS = 60
@@ -53,12 +54,13 @@ def export_district(connection: duckdb.DuckDBPyConnection, district: str) -> Exp
     reviewed = read_reviewed(connection, district)
     if not reviewed.stories:
         raise ExportError("no verified story")
-    if problems := find_gate_problems(connection, district, reviewed):
-        raise ExportError("; ".join(problems))
 
     excluded = read_excluded_places(config.EXCLUSIONS_PATH)
+    doubted = {
+        story.key for story in current_stories(connection, district, [StoryStatus.NEEDS_REVIEW])
+    }
     reasons = {
-        place_id: find_reason(reviewed, place_id, place_id in excluded)
+        place_id: find_reason(reviewed, place_id, place_id in excluded, doubted)
         for place_id in reviewed.places
     }
     published = [place_id for place_id, reason in reasons.items() if reason is None]
@@ -69,17 +71,15 @@ def export_district(connection: duckdb.DuckDBPyConnection, district: str) -> Exp
     )
 
 
-def find_reason(reviewed: Reviewed, place_id: str, excluded: bool) -> str | None:
+def find_reason(reviewed: Reviewed, place_id: str, excluded: bool, doubted: set[str]) -> str | None:
     """Why a place cannot be published, or nothing when it can."""
     if excluded:
         return "excluded"
     keys = [f"{place_id}--{language}" for language in Language]
     if not {story.key for story in reviewed.stories}.issuperset(keys):
+        if doubted.intersection(keys):
+            return "a story waits for the verdict of the maintainer"
         return "no verified story in both languages"
-    verdicts = [reviewed.verdicts.get(key) for key in keys]
-    accepted = all(verdict and verdict.verdict == VerdictKind.OK for verdict in verdicts)
-    if reviewed.memorial(place_id) and not accepted:
-        return "memorial place not reviewed in both languages"
     return None
 
 
@@ -244,12 +244,14 @@ def describe_publication(
         "places_by_kind": {kind.value: kinds[kind] for kind in PlaceKind},
         "places_by_district": dict(Counter(str(place["district"]) for place in places)),
         "models": distinct(stories, "model", "verifier_model"),
-        "prompt_versions": distinct(stories, "prompt_version", "verifier_prompt_version"),
+        "prompt_versions": distinct(
+            stories, "prompt_version", "verifier_prompt_version", "memorial_verifier_prompt_version"
+        ),
     }
 
 
 def distinct(rows: Iterable[Row], *names: str) -> list[str]:
-    return sorted({str(row[name]) for row in rows for name in names})
+    return sorted({str(row[name]) for row in rows for name in names if row.get(name) is not None})
 
 
 def describe_attribution(facts: Sequence[Row]) -> str:

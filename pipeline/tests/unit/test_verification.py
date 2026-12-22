@@ -10,6 +10,7 @@ from agents_at_work import (
     inscription,
     judgment,
     keys,
+    memorial_judgment,
     plaques,
     query,
     run_directory,
@@ -49,7 +50,7 @@ def test_verifier_gets_each_text_with_its_facts_and_their_kind(
     ]
     output = capsys.readouterr().out
     prompts = Path(config.__file__).parent / "prompts"
-    assert f"story-verifier v1-fr-1\n  Instructions: {prompts / 'verifier-1.md'}" in output
+    assert f"story-verifier v1-fr-1\n  Instructions: {prompts / 'verifier-2.md'}" in output
     assert "writer-1" not in output.split("story-verifier")[1]
 
 
@@ -82,7 +83,7 @@ def test_supported_story_is_verified_and_closes_the_run(
         ("plaque-9000", "fr", "verified", 1)
     ]
     assert query("SELECT verifier_model, verifier_prompt FROM attempts") == [
-        (config.VERIFIER_MODEL, "verifier-1")
+        (config.VERIFIER_MODEL, "verifier-2")
     ]
     assert query("SELECT count(*) FROM runs WHERE closed_at IS NOT NULL") == [(1,)]
     output = capsys.readouterr().out
@@ -261,3 +262,137 @@ def test_whole_run_in_both_languages() -> None:
     assert len(done) == 16
     for path in config.RUNS_DIRECTORY.glob("*/done/*"):
         assert json.loads(path.read_text(encoding="utf-8"))
+
+
+MEMORIAL = "plaque-9100--fr"
+
+
+def start_memorial() -> None:
+    """A run whose memorial story waits for its fact verifier."""
+    set_places(plaque("9100", retranscription="MORT POUR LA FRANCE. " * 12))
+    write("--lang", "fr")
+    answer("w1-fr-1")
+    write()
+
+
+def test_a_doubt_puts_the_story_in_review_without_costing_an_attempt(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-WRITE-22"""
+    start(2)
+    write_output("v1-fr-1", [judgment(KEY, doubted="un fait ambigu"), judgment("plaque-9001--fr")])
+    capsys.readouterr()
+
+    write()
+
+    assert query("SELECT place_id, status, attempt FROM stories ORDER BY place_id") == [
+        ("plaque-9000", "needs-review", 1),
+        ("plaque-9001", "verified", 1),
+    ]
+    assert inputs() == {}
+    assert "1 of 2 stories verified, 0 unwritten, 1 to review" in capsys.readouterr().out
+    assert write("--lang", "fr", "--dry-run") == 0
+    assert "0 stories left" in capsys.readouterr().out
+
+
+def test_a_rejection_wins_over_a_doubt() -> None:
+    """AC-WRITE-22"""
+    start()
+    both = judgment(KEY, rejected="absent des faits", doubted="un fait ambigu")
+    write_output("v1-fr-1", [both])
+
+    write()
+
+    [(status, failures)] = query("SELECT status, failures FROM attempts")
+    assert status == "rejected"
+    assert failures == [
+        "teaser: uncertain: un fait ambigu",
+        "sentence 0: partly-supported: absent des faits",
+    ]
+    assert list(inputs()) == ["w2-fr-1"]
+
+
+def test_a_memorial_story_goes_to_the_memorial_verifier(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """AC-WRITE-23"""
+    start_memorial()
+    answer("v1-fr-1")
+    capsys.readouterr()
+
+    write()
+
+    [item] = inputs()["m1-fr-1"]
+    assert item.keys() == {"key", "place", "address", "facts", "items"}
+    assert json.loads(json.dumps(item["items"])) == [
+        {"index": -1, "sentence": "Une horlogère a vécu ici."},
+        {"index": 0, "sentence": f"Zélie Martin {'a vécu ici ' * 14}."},
+    ]
+    assert json.loads(json.dumps(item["facts"]))[1]["kind"] == "inscription"
+    prompts = Path(config.__file__).parent / "prompts"
+    output = capsys.readouterr().out
+    assert f"story-verifier m1-fr-1\n  Instructions: {prompts / 'memorial-verifier-1.md'}" in output
+    assert query("SELECT count(*) FROM stories") == [(0,)]
+
+    answer("m1-fr-1")
+    write()
+
+    assert query("SELECT status FROM stories") == [("verified",)]
+    assert query("SELECT memorial_verifier_prompt FROM attempts") == [("memorial-verifier-1",)]
+
+
+def test_a_breach_of_tone_rejects_the_memorial_story() -> None:
+    """AC-WRITE-23"""
+    start_memorial()
+    answer("v1-fr-1")
+    write()
+    write_output("m1-fr-1", [memorial_judgment(MEMORIAL, rejected="effet de récit")])
+
+    write()
+
+    reason = "sentence 0: not-compliant: effet de récit"
+    assert query("SELECT status, failures FROM attempts") == [("rejected", [reason])]
+    [item] = inputs()["w2-fr-1"]
+    assert item["reasons"] == [reason]
+
+
+@pytest.mark.parametrize("doubted_by", ["verifier", "memorial verifier"])
+def test_a_doubt_of_either_verifier_puts_the_memorial_story_in_review(doubted_by: str) -> None:
+    """AC-WRITE-23"""
+    start_memorial()
+    doubt = "un doute" if doubted_by == "verifier" else ""
+    write_output("v1-fr-1", [judgment(MEMORIAL, doubted=doubt)])
+    write()
+    doubt = "un doute" if doubted_by == "memorial verifier" else ""
+    write_output("m1-fr-1", [memorial_judgment(MEMORIAL, doubted=doubt)])
+
+    write()
+
+    assert query("SELECT status FROM stories") == [("needs-review",)]
+
+
+def test_a_place_memorial_by_its_theme_only_has_no_memorial_verification() -> None:
+    """AC-WRITE-23"""
+    set_places(*plaques(1))
+    write("--lang", "fr")
+    write_output("w1-fr-1", [story(KEY, themes=["war-and-resistance"])])
+    write()
+    answer("v1-fr-1")
+
+    write()
+
+    assert inputs() == {}
+    assert query("SELECT status FROM stories") == [("verified",)]
+
+
+def test_incomplete_memorial_judgments_cost_no_attempt() -> None:
+    """AC-WRITE-17"""
+    start_memorial()
+    answer("v1-fr-1")
+    write()
+    write_output("m1-fr-1", [{"key": MEMORIAL, "judgments": [{"index": 0}]}])
+
+    write()
+
+    assert list(inputs()) == ["m1-fr-2"]
+    assert query("SELECT status, memorial_judgments FROM attempts") == [(None, None)]

@@ -21,21 +21,34 @@ from lieudit_pipeline import config
 from lieudit_pipeline.db import read_eligible_places, read_facts, read_stories
 from lieudit_pipeline.llm.checks import check_story
 from lieudit_pipeline.llm.files import (
+    MEMORIAL_VERIFICATION,
     VERIFICATION,
     WRITING,
     Batch,
     pending_batches,
     write_batches,
 )
-from lieudit_pipeline.llm.prompts import verifier_instructions, writer_instructions
-from lieudit_pipeline.llm.verifier import read_judgments, rejection_reasons, verification_item
+from lieudit_pipeline.llm.prompts import (
+    memorial_verifier_instructions,
+    verifier_instructions,
+    writer_instructions,
+)
+from lieudit_pipeline.llm.verifier import (
+    Judgment,
+    doubts,
+    memorial_item,
+    read_judgments,
+    read_memorial_judgments,
+    rejection_reasons,
+    verification_item,
+)
 from lieudit_pipeline.llm.writer import WriterOutput, data_block, input_hash
 from lieudit_pipeline.models import Language, Story, StoryStatus
 
 logger = logging.getLogger(__name__)
 
 # A story with one of these statuses is left alone as long as what it was written from is the same.
-SETTLED = (StoryStatus.VERIFIED, StoryStatus.UNWRITTEN)
+SETTLED = (StoryStatus.VERIFIED, StoryStatus.NEEDS_REVIEW, StoryStatus.UNWRITTEN)
 
 
 @dataclass(frozen=True)
@@ -54,15 +67,26 @@ class StoryInput:
     def hash(self) -> str:
         return input_hash(self.data, self.language)
 
+    @property
+    def memorial(self) -> bool:
+        """Memorial before its writing: the memorial verifier judges its tone (ADR-0069)."""
+        return bool(self.data.get("memorial"))
+
 
 @dataclass(frozen=True)
 class Control:
-    """A story with a planted error, given to the verifier among the others."""
+    """A story with a planted error, given to a verifier among the others: the memorial verifier
+    for a breach of tone."""
 
     key: str
     language: Language
     data: Mapping[str, object]
     output: WriterOutput
+    memorial: bool = False
+
+    @property
+    def stage(self) -> str:
+        return MEMORIAL_VERIFICATION if self.memorial else VERIFICATION
 
 
 @dataclass(frozen=True)
@@ -85,6 +109,8 @@ class Attempt:
     row: object
     failures: tuple[str, ...]
     status: StoryStatus | None
+    # Those of the fact verifier, once it has judged.
+    judgments: tuple[Judgment, ...] | None = None
 
     @property
     def output(self) -> WriterOutput:
@@ -97,6 +123,7 @@ class Progress:
 
     stories: int
     verified: int
+    needs_review: int
     unwritten: int
     waiting: tuple[Batch, ...]
 
@@ -222,6 +249,7 @@ def advance(
     return Progress(
         stories=len(inputs),
         verified=counts[StoryStatus.VERIFIED],
+        needs_review=counts[StoryStatus.NEEDS_REVIEW],
         unwritten=counts[StoryStatus.UNWRITTEN],
         waiting=waiting,
     )
@@ -268,8 +296,12 @@ def collect(
             logger.warning("%s: %s left the run", batch.name, key)
         elif batch.stage == WRITING:
             collect_story(connection, run, batch, inputs[key], item["data"], rows[key])
-        else:
+        elif batch.stage == VERIFICATION:
             collect_judgments(connection, run, batch, inputs[key], attempts.get(key), rows[key])
+        else:
+            collect_memorial_judgments(
+                connection, run, batch, inputs[key], attempts.get(key), rows[key]
+            )
     for key in rows.keys() - items.keys():
         logger.warning("%s: %s was not asked for", batch.name, key)
     batch.archive()
@@ -290,7 +322,7 @@ def collect_story(
     failures = find_failures(story, row)
     connection.execute(
         "INSERT OR REPLACE INTO attempts "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, NULL, NULL, ?)",
+        "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, NULL, NULL, ?, NULL, NULL)",
         [
             run.id,
             story.place_id,
@@ -326,7 +358,12 @@ def collect_judgments(
     attempt: Attempt | None,
     row: object,
 ) -> None:
-    if attempt is None or attempt.number != batch.attempt or attempt.status is not None:
+    if (
+        attempt is None
+        or attempt.number != batch.attempt
+        or attempt.status is not None
+        or attempt.judgments is not None
+    ):
         logger.warning("%s: %s is no longer to verify", batch.name, story.key)
         return
     judgments = read_judgments(json.dumps(row), attempt.output)
@@ -335,15 +372,66 @@ def collect_judgments(
         logger.warning("%s: incomplete judgments for %s", batch.name, story.key)
         return
     reasons = rejection_reasons(judgments)
+    if reasons:
+        status: StoryStatus | None = StoryStatus.REJECTED
+    elif story.memorial and config.MEMORIAL_VERIFIER_PROMPT:
+        # Its tone is judged next, whatever the doubts on its facts.
+        status = None
+    else:
+        status = StoryStatus.NEEDS_REVIEW if doubts(judgments) else StoryStatus.VERIFIED
     connection.execute(
         "UPDATE attempts SET judgments = ?, failures = ?, status = ?, verifier_model = ?, "
         "verifier_prompt = ? WHERE run_id = ? AND place_id = ? AND lang = ? AND attempt = ?",
         [
             json.dumps([judgment.model_dump() for judgment in judgments], ensure_ascii=False),
             reasons,
-            StoryStatus.REJECTED if reasons else StoryStatus.VERIFIED,
+            status,
             config.VERIFIER_MODEL,
             config.VERIFIER_PROMPT,
+            run.id,
+            story.place_id,
+            story.language,
+            attempt.number,
+        ],
+    )
+
+
+def collect_memorial_judgments(
+    connection: duckdb.DuckDBPyConnection,
+    run: Run,
+    batch: Batch,
+    story: StoryInput,
+    attempt: Attempt | None,
+    row: object,
+) -> None:
+    if (
+        attempt is None
+        or attempt.number != batch.attempt
+        or attempt.status is not None
+        or attempt.judgments is None
+    ):
+        logger.warning("%s: %s is no longer to verify", batch.name, story.key)
+        return
+    judgments = read_memorial_judgments(json.dumps(row), attempt.output)
+    if judgments is None:
+        logger.warning("%s: incomplete judgments for %s", batch.name, story.key)
+        return
+    reasons = rejection_reasons(judgments)
+    if reasons:
+        status = StoryStatus.REJECTED
+    elif doubts(attempt.judgments) or doubts(judgments):
+        status = StoryStatus.NEEDS_REVIEW
+    else:
+        status = StoryStatus.VERIFIED
+    connection.execute(
+        "UPDATE attempts SET memorial_judgments = ?, failures = ?, status = ?, "
+        "memorial_verifier_prompt = ? "
+        "WHERE run_id = ? AND place_id = ? AND lang = ? AND attempt = ?",
+        [
+            json.dumps([judgment.model_dump() for judgment in judgments], ensure_ascii=False),
+            reasons,
+            status,
+            config.MEMORIAL_VERIFIER_PROMPT,
             run.id,
             story.place_id,
             story.language,
@@ -355,7 +443,8 @@ def collect_judgments(
 def collect_control(
     connection: duckdb.DuckDBPyConnection, run: Run, batch: Batch, control: Control, row: object
 ) -> None:
-    judgments = read_judgments(json.dumps(row), control.output)
+    read = read_memorial_judgments if control.memorial else read_judgments
+    judgments = read(json.dumps(row), control.output)
     if judgments is None:
         logger.warning("%s: incomplete judgments for %s", batch.name, control.key)
         return
@@ -384,12 +473,12 @@ def last_attempts(
 ) -> dict[str, Attempt]:
     """The last attempt of each story, leaving out those made from facts that changed since."""
     rows = connection.execute(
-        "SELECT place_id, lang, input_hash, attempt, output, failures, status FROM attempts "
-        "WHERE run_id = ? ORDER BY attempt",
+        "SELECT place_id, lang, input_hash, attempt, output, failures, status, judgments "
+        "FROM attempts WHERE run_id = ? ORDER BY attempt",
         [run.id],
     ).fetchall()
     attempts = {}
-    for place_id, language, hash_, number, output, failures, status in rows:
+    for place_id, language, hash_, number, output, failures, status, judgments in rows:
         key = f"{place_id}--{language}"
         if key in inputs and inputs[key].hash == hash_:
             attempts[key] = Attempt(
@@ -397,16 +486,25 @@ def last_attempts(
                 row=json.loads(output),
                 failures=tuple(failures),
                 status=StoryStatus(status) if status else None,
+                judgments=(
+                    tuple(
+                        Judgment.model_validate_json(json.dumps(item))
+                        for item in json.loads(judgments)
+                    )
+                    if judgments
+                    else None
+                ),
             )
     return attempts
 
 
 def final_statuses(attempts: Mapping[str, Attempt]) -> dict[str, StoryStatus]:
-    """The stories that need nothing more: verified, or rejected for the last time."""
-    statuses = {}
+    """The stories that need nothing more from the agents: verified, doubted, or rejected for the
+    last time."""
+    statuses: dict[str, StoryStatus] = {}
     for key, attempt in attempts.items():
-        if attempt.status == StoryStatus.VERIFIED:
-            statuses[key] = StoryStatus.VERIFIED
+        if attempt.status in (StoryStatus.VERIFIED, StoryStatus.NEEDS_REVIEW):
+            statuses[key] = attempt.status
         elif attempt.status == StoryStatus.REJECTED and attempt.number >= config.MAXIMUM_ATTEMPTS:
             statuses[key] = StoryStatus.UNWRITTEN
     return statuses
@@ -451,7 +549,10 @@ def prepare(
     batches: defaultdict[tuple[str, int, Language], list[dict[str, object]]] = defaultdict(list)
     for key, story in inputs.items():
         attempt = attempts.get(key)
-        if attempt is not None and attempt.status is None:
+        if attempt is not None and attempt.status is None and attempt.judgments is not None:
+            stage, number = MEMORIAL_VERIFICATION, attempt.number
+            item = memorial_item(key, attempt.output, story.data)
+        elif attempt is not None and attempt.status is None:
             stage, number = VERIFICATION, attempt.number
             names = check_story(attempt.output, story.data, story.language).names_to_check
             item = verification_item(key, attempt.output, story.data, names)
@@ -462,7 +563,7 @@ def prepare(
                 item |= {"rejected": attempt.row, "reasons": list(attempt.failures)}
         if (stage, key) not in waiting:
             batches[stage, number, story.language].append(item)
-    left = [control for control in controls if (VERIFICATION, control.key) not in waiting]
+    left = [control for control in controls if (control.stage, control.key) not in waiting]
     add_controls(batches, left, alone=not waiting and not batches)
     for (stage, number, language), items in batches.items():
         write_batches(run.directory, stage, number, language, items, config.STORIES_PER_BATCH)
@@ -475,31 +576,37 @@ def add_controls(
     alone: bool,
 ) -> None:
     """Mix the controls with the stories to verify, in an order that says nothing of them."""
-    for language in Language:
-        items = [
-            verification_item(
-                control.key,
-                control.output,
-                control.data,
-                check_story(control.output, control.data, language).names_to_check,
-            )
-            for control in controls
-            if control.language == language
-        ]
-        stories = batches.get((VERIFICATION, 1, language), [])
-        # Alone in a batch, they would be easy to recognize: they wait for stories to verify,
-        # unless none is left.
-        if items and (stories or alone):
-            batches[VERIFICATION, 1, language] = sorted(
-                stories + items, key=lambda item: hashlib.sha256(str(item["key"]).encode()).digest()
-            )
+    for stage in (VERIFICATION, MEMORIAL_VERIFICATION):
+        for language in Language:
+            items = [
+                control_item(control, language)
+                for control in controls
+                if control.language == language and control.stage == stage
+            ]
+            stories = batches.get((stage, 1, language), [])
+            # Alone in a batch, they would be easy to recognize: they wait for stories to verify,
+            # unless none is left.
+            if items and (stories or alone):
+                batches[stage, 1, language] = sorted(
+                    stories + items,
+                    key=lambda item: hashlib.sha256(str(item["key"]).encode()).digest(),
+                )
+
+
+def control_item(control: Control, language: Language) -> dict[str, object]:
+    if control.memorial:
+        return memorial_item(control.key, control.output, control.data)
+    names = check_story(control.output, control.data, language).names_to_check
+    return verification_item(control.key, control.output, control.data, names)
 
 
 def describe_batch(batch: Batch) -> str:
     if batch.stage == WRITING:
         agent, instructions = "story-writer", writer_instructions(batch.language, batch.attempt)
-    else:
+    elif batch.stage == VERIFICATION:
         agent, instructions = "story-verifier", verifier_instructions()
+    else:
+        agent, instructions = "story-verifier", memorial_verifier_instructions()
     return "\n".join(
         [
             f"{agent} {batch.name}",

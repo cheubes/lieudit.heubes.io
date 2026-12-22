@@ -66,8 +66,13 @@ CREATE TABLE IF NOT EXISTS attempts (
     verifier_model VARCHAR,
     verifier_prompt VARCHAR,
     created_at VARCHAR NOT NULL,
+    memorial_judgments JSON,
+    memorial_verifier_prompt VARCHAR,
     PRIMARY KEY (run_id, place_id, lang, attempt)
 );
+-- Added by ADR-0069 to the databases made before it.
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS memorial_judgments JSON;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS memorial_verifier_prompt VARCHAR;
 CREATE TABLE IF NOT EXISTS control_judgments (
     run_id VARCHAR,
     key VARCHAR,
@@ -128,12 +133,14 @@ def read_facts(
 
 
 def read_stories(connection: duckdb.DuckDBPyConnection, place_ids: Iterable[str]) -> list[Story]:
-    """The stories that the agents accepted, those that the maintainer rejected since included."""
+    """The stories that the agents accepted or doubted, those that the maintainer rejected since
+    included."""
     rows = connection.execute(
         "SELECT place_id, lang, attempts.output, model, verifier_model, prompt_version, "
         "verifier_prompt, attempts.input_hash, created_at, stories.status, stories.attempt, "
-        "stories.run_id FROM stories JOIN attempts USING (place_id, lang, run_id, attempt) "
-        "WHERE stories.status IN ('verified', 'rejected') "
+        "stories.run_id, memorial_verifier_prompt "
+        "FROM stories JOIN attempts USING (place_id, lang, run_id, attempt) "
+        "WHERE stories.status IN ('verified', 'needs-review', 'rejected') "
         "AND place_id IN (SELECT unnest(?::VARCHAR[])) "
         "ORDER BY place_id, lang",
         [list(place_ids)],
@@ -149,6 +156,7 @@ def read_stories(connection: duckdb.DuckDBPyConnection, place_ids: Iterable[str]
                     "verifier_model": row[4],
                     "prompt_version": row[5],
                     "verifier_prompt_version": row[6],
+                    "memorial_verifier_prompt_version": row[12],
                     "input_hash": row[7],
                     "generated_at": row[8],
                     "status": row[9],
