@@ -24,7 +24,7 @@ MAXIMUM_STREET_DISTANCE_METERS = 100.0
 # Stories (specs/writing-and-verification.md). The agent definitions hold the same models.
 WRITER_MODEL = "claude-sonnet-5-5"
 VERIFIER_MODEL = "claude-sonnet-5-5"
-WRITER_PROMPT = "writer-1"
+WRITER_PROMPT = "writer-2"
 RETRY_PROMPT = "retry-1"
 VERIFIER_PROMPT = "verifier-2"
 # None only in the evaluation of a version without memorial verifier.

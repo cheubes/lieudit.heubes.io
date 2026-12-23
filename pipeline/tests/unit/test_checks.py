@@ -165,6 +165,36 @@ def test_number_of_the_cited_facts_is_accepted(text: str, fact: str) -> None:
     assert not [failure for failure in check(text, fact).failures if "numbers" in failure]
 
 
+def test_a_century_in_roman_numerals_is_not_taken_for_a_name() -> None:
+    """AC-WRITE-06: Mérimée writes "18e siècle", the French stories "XVIIIe siècle"."""
+    facts = [
+        {
+            "id": "f1",
+            "kind": "history",
+            "date": None,
+            "text": "Campagne : 18e siècle ; 1er quart 19e siècle",
+        }
+    ]
+    output = WriterOutput(
+        key="p--fr",
+        teaser="Une maison du XVIIIe siècle.",
+        sentences=(
+            Sentence(
+                text="Bâtie au XVIIIe siècle, reprise au premier quart du XIXe siècle.",
+                fact_ids=("f1",),
+            ),
+            Sentence(text=FILLER, fact_ids=("f1",)),
+        ),
+        paragraph_breaks=(),
+        themes=(),
+    )
+
+    result = check_story(output, DATA | {"facts": facts}, Language.FRENCH)
+
+    assert result.failures == []
+    assert result.names_to_check == {}
+
+
 def test_reads_numbers_in_all_their_forms() -> None:
     assert numbers("XVIIIe, XIIIE SIÈCLE, Ier siècle, MDCLXXIII, premier, 1 200, 007") == {
         *("18", "13", "1", "1673", "1200", "200", "7"),

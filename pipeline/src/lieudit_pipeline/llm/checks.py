@@ -179,6 +179,9 @@ def unknown_names(text: str, source: str, language: Language) -> list[str]:
     if language == Language.ENGLISH:
         # The translation of a quote, between parentheses.
         without_quotes = re.sub(r"\([^)]*\)", lambda match: " " * len(match[0]), without_quotes)
+    # A Roman numeral, "XVIIe siècle", is a number: the check of numbers judges it.
+    for numeral in (ROMAN_NUMBER, ROMAN_LETTER):
+        without_quotes = numeral.sub(lambda match: " " * len(match[0]), without_quotes)
     known = set(fold(source).split()) | COMMON_CAPITALS
     unknown = []
     for match in CAPITALIZED.finditer(without_quotes):
