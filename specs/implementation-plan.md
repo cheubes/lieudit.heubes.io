@@ -145,7 +145,7 @@ Done when: the scores and the readings in the street are recorded, the review me
 
 Recorded: the interest scores are in `data/published/reviews/`. The maintainer reported on 2026-12-15 that the readings in the street by five people were done and their results satisfactory, with no change to the prompts or the eligibility threshold. The data run was merged in #22.
 
-## [ ] 16. Publication
+## [x] 16. Publication
 
 Q9 settled, legal notice completed, `deploy` job, custom domain, repository settings, README status, manual checks on the deployed site.
 
@@ -154,6 +154,8 @@ The fixes of the audit of 2026-12-16 come first: Wikidata fact IDs that do not d
 Delivers: AC-PIPE-20, AC-PIPE-21, AC-PIPE-22, AC-PIPE-23, AC-PIPE-24, AC-WRITE-20, AC-WRITE-21, AC-SITE-19, AC-SITE-20, AC-SITE-22, AC-SITE-26, AC-SITE-30, AC-SITE-31, AC-SITE-32, AC-SITE-33, AC-SITE-34, AC-SITE-35, AC-SITE-36, AC-SITE-37, AC-SITE-38, AC-SITE-39, AC-SITE-40.
 
 Done when: the site is live on its domain and the four manual criteria have been checked on it.
+
+Recorded: the site is live on `lieudit.heubes.io` since 2026-12-23, deployed by the `deploy` job (#59). The host's address in the legal notice matches GitHub's privacy statement in force since 2026-04-27. Lighthouse 13.9.1 on the deployed site gives 100 in accessibility to the home, place and district pages, on mobile and desktop (AC-SITE-19), and a Largest Contentful Paint of 0.9 s to the place page on mobile (AC-SITE-22). The maintainer reported on 2026-12-23 that the keyboard and VoiceOver check on iOS and macOS (AC-SITE-19) and "Around me" on a phone in Paris (AC-SITE-20) are satisfactory, and that the site is verified in Google Search Console and Bing Webmaster Tools with its sitemap submitted (AC-SITE-26).
 
 ## [ ] 17. Audience measurement
 
