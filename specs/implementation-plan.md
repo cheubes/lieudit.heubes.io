@@ -171,7 +171,7 @@ Delivers: none.
 
 Done when: the 20 districts are published.
 
-## [ ] 19. Second version of the writer prompts
+## [x] 19. Second version of the writer prompts
 
 Before step 18, so that the other districts are written once. `writer-2` in both languages, for what the audit of 2026-12-16 found in the stories of the 5th district:
 
