@@ -86,6 +86,10 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
       - run: npm run build
         env:
           LIEUDIT_DATA_DIR: e2e/fixtures/published
@@ -140,3 +144,19 @@ jobs:
         with:
           # Uploading results needs GitHub Advanced Security, absent from private repositories.
           advanced-security: false
+
+  deploy:
+    name: Deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [pipeline-lint, pipeline-types, pipeline-test, site, traceability, links, secrets, workflows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
