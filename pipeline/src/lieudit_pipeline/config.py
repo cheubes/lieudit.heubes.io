@@ -16,6 +16,9 @@ CORRECTIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "corrections.yml"
 REPOSITORY_URL = "https://github.com/cheubes/lieudit.heubes.io"
 USER_AGENT = f"lieudit.heubes.io/{version('lieudit-pipeline')} (+{REPOSITORY_URL})"
 DOWNLOAD_TIMEOUT_SECONDS = 120.0
+# Several districts are written at once, each in its own conversation (ADR-0070).
+DATABASE_LOCK_WAIT_SECONDS = 600.0
+DATABASE_LOCK_POLL_SECONDS = 1.0
 
 # Eligibility (ADR-0029) and attachment of the Wikidata streets (ADR-0028).
 MINIMUM_NARRATIVE_CHARACTERS = 200

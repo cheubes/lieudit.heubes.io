@@ -111,7 +111,7 @@ pipeline/
         __init__.py
         __main__.py           # python -m lieudit_pipeline
         cli.py                # fetch, build, write, review, export, stats, eval
-        config.py             # paths, thresholds, models, tokens per story, prompt versions, user agent
+        config.py             # paths, thresholds, models, tokens per story, prompt versions, user agent, database lock wait
         models.py             # pydantic models: Source, Place, Fact, Story, District, PlaceSummary
         db.py                 # work database schema and access
         fetch.py              # downloads and manifest
@@ -297,6 +297,8 @@ Exit status: 0 on success, 1 on failure, with a one-line message on stderr. Logs
 | `places`, `facts`, `dropped` | yes | Result of the build. `dropped` holds each discarded record with its reason (AC-PIPE-12) |
 | `attempts`, `stories`, `runs` | no | Attempts of the agents, current stories with their status, data runs with their district |
 | `review_seeds`, `control_judgments` | no | Seed of the review sample of the evaluation set in each language, and of the districts sampled before ADR-0068; judgments of the verifiers on the control errors of the evaluation |
+
+DuckDB admits one process at a time: a command that finds the database held by another one waits for it, so that several districts can be written at once (ADR-0070, AC-PIPE-25).
 
 ### Facts
 

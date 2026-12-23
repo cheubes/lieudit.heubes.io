@@ -241,6 +241,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-22** [test] Given a monument or a plaque whose source name has a bare capital ("Ecole"), its article in parentheses at the end or a line break, when `build` runs, then its place has the name that French typography gives; given a place listed in `corrections.yml`, then it has the name of this file.
 - **AC-PIPE-23** [test] Given a Wikidata resident of a place that is not a human, when `build` runs, then no fact about it is created, and the reason is recorded.
 - **AC-PIPE-24** [test] Given a place whose English story alone has the theme `war-and-resistance`, when `export` runs, then the place has the themes of its French story and this one; the other themes of the English story are left out.
+- **AC-PIPE-25** [test] Given the work database held by another `lieudit` command, when a command opens it, then it waits until the other one releases it; given a database still held after `DATABASE_LOCK_WAIT_SECONDS`, then the command fails with a one-line message.
 
 ### Writing and verification
 

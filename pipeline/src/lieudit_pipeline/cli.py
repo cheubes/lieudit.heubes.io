@@ -12,7 +12,7 @@ from lieudit_pipeline import config
 from lieudit_pipeline.build.normalize import Origin
 from lieudit_pipeline.build.places import BuildResult, SourceData, build_places
 from lieudit_pipeline.corrections import read_name_corrections
-from lieudit_pipeline.db import open_database, save_build
+from lieudit_pipeline.db import DatabaseLockedError, open_database, save_build
 from lieudit_pipeline.evaluation import (
     EvaluationError,
     evaluated_version,
@@ -306,7 +306,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         return run_command(arguments)
-    except (ReviewError, ExportError, EvaluationError) as error:
+    except (ReviewError, ExportError, EvaluationError, DatabaseLockedError) as error:
         print(f"lieudit {arguments.command}: {error}", file=sys.stderr)
         return 1
 
