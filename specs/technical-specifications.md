@@ -545,12 +545,12 @@ GitHub Actions, `.github/workflows/ci.yml`. Triggers: push to `main`, pull reque
 | `pipeline-lint` | `uv lock --check`, `ruff check`, `ruff format --check` |
 | `pipeline-types` | `mypy` |
 | `pipeline-test` | `coverage run -m pytest -m "not live"`, `coverage report` |
-| `site` | `npm ci`, `npm run check`, `npm test`, `npm run build` on the real `data/published/`, then `npm run build` on the e2e fixtures and `npm run test:e2e` |
+| `site` | `npm ci`, `npm run check`, `npm test`, `npm run build` on the real `data/published/`, which on push to `main` only is uploaded as the Pages artifact (`actions/upload-pages-artifact`), then `npm run build` on the e2e fixtures and `npm run test:e2e` |
 | `traceability` | `python scripts/check_traceability.py` |
 | `links` | lychee offline on Markdown files |
 | `secrets` | gitleaks on the full history, with its default rules and one exception, for the story identifiers of `data/eval/control.jsonl` (`.gitleaks.toml`, ADR-0038) |
 | `workflows` | zizmor on `.github/` |
-| `deploy` | On push to `main` only, after every other job: upload the real build to GitHub Pages (`actions/upload-pages-artifact`, `actions/deploy-pages`), with `pages: write` and `id-token: write` on this job only |
+| `deploy` | On push to `main` only, after every other job: deploy the artifact of the `site` job to GitHub Pages (`actions/deploy-pages`), so that the published build is the one the checks passed on, with `pages: write` and `id-token: write` on this job only |
 
 Supply chain: third-party actions pinned by commit SHA, `persist-credentials: false`, Dependabot weekly for `github-actions`, `uv` (`/pipeline`) and `npm` (`/site`), grouped, with a 7-day cooldown.
 
