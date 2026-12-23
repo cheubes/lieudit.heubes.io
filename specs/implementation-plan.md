@@ -167,9 +167,9 @@ Done when: the criteria are covered, all checks pass, and AC-SITE-27 has been ch
 
 ## [ ] 18. The other districts
 
-One data run and one pull request per district, each with its dry run, the maintainer's verdicts on its doubtful stories, and its export. The maintainer chooses the order. It can start as soon as steps 16, 19 and 20 are done, before step 17.
+One data run and one pull request per district, each with its dry run, the maintainer's verdicts on its doubtful stories, and its export. The maintainer chooses the order. It can start as soon as steps 16, 19 and 20 are done, before step 17. The districts are written in waves of three at once, each in its own conversation, then published one at a time (ADR-0070): a `lieudit` command first waits while another one holds the work database.
 
-Delivers: none.
+Delivers: AC-PIPE-25.
 
 Done when: the 20 districts are published.
 

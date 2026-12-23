@@ -1,14 +1,19 @@
 """The work database, data/work/lieudit.duckdb."""
 
 import json
+import logging
+import time
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 import duckdb
 
+from lieudit_pipeline import config
 from lieudit_pipeline.build.places import BuildResult
 from lieudit_pipeline.models import Fact, Place, Story
 from lieudit_pipeline.sources.base import SourceRecord
+
+logger = logging.getLogger(__name__)
 
 # Rebuilt from scratch by each build.
 BUILD_TABLES = {
@@ -97,9 +102,28 @@ CREATE TABLE IF NOT EXISTS stories (
 """
 
 
+class DatabaseLockedError(RuntimeError):
+    pass
+
+
 def open_database(path: Path) -> duckdb.DuckDBPyConnection:
+    """Waits while another command holds the database: DuckDB admits one process at a time."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    connection = duckdb.connect(path)
+    deadline = time.monotonic() + config.DATABASE_LOCK_WAIT_SECONDS
+    waiting = False
+    while True:
+        try:
+            connection = duckdb.connect(path)
+            break
+        except duckdb.IOException as error:
+            if "Could not set lock" not in str(error):
+                raise
+            if time.monotonic() >= deadline:
+                raise DatabaseLockedError(f"{path.name} is held by another command") from error
+            if not waiting:
+                logger.info("%s is held by another command, waiting", path.name)
+                waiting = True
+            time.sleep(config.DATABASE_LOCK_POLL_SECONDS)
     connection.execute(STORY_SCHEMA)
     return connection
 
