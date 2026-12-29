@@ -1,4 +1,4 @@
-# The only exception to the default rules (ADR-0038).
+# The only exceptions to the default rules (ADR-0038, ADR-0071).
 [extend]
 useDefault = true
 
@@ -8,3 +8,10 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^data/eval/control\.jsonl$''']
 regexes = ['''^(mh-pa|plaque-|street-)[0-9]+--(fr|en)$''']
+
+[[allowlists]]
+description = "Place identifiers in the slugs of the published places"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^data/published/slugs\.json$''']
+regexes = ['''^(mh-pa|plaque-|street-)[0-9]+$''']
