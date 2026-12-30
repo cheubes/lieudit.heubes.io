@@ -203,7 +203,7 @@ Delivers: AC-WRITE-22, AC-WRITE-23, AC-WRITE-24.
 
 Done when: the criteria are covered, all checks pass, and the evaluation report is accepted by the maintainer.
 
-## [ ] 21. Write again the unwritten stories
+## [x] 21. Write again the unwritten stories
 
 After step 18, 11 eligible places are left out, each with one story `unwritten` after three attempts (ADR-0072). The option `--unwritten` of `write`, then one data run for each district concerned, written as a wave (ADR-0070), and one data pull request for their exports, with the output of `lieudit stats` and the maintainer's verdicts on the doubtful stories.
 
