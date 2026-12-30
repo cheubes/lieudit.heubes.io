@@ -277,7 +277,7 @@ A download is accepted only once its adapter has read it whole, and found at lea
 |---|---|
 | `lieudit fetch [--source ID]` | Download (section 4) into `data/raw/<source>/<YYYY-MM-DD>/`, update `data/raw/manifest.json` (AC-PIPE-01, AC-PIPE-02) |
 | `lieudit build` | Rebuild places, facts and eligibility in the work database from the latest raw files |
-| `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10) |
+| `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--unwritten] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10). `--unwritten` also takes the `unwritten` stories of the district (ADR-0072) |
 | `lieudit review --district ID` | Write the stories in `needs-review` to a Markdown file in `data/work/reviews/` |
 | `lieudit review --record KEY --verdict ok\|error [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/`, and set the status of the story (AC-WRITE-24). `LIST`: ranks of sentences, or `teaser`, separated by commas |
 | `lieudit review --eval [--writer N] [--verifier N] [--memorial-verifier N] [--lang fr\|en [--sample 50] [--seed N]] …` | The same for the stories of an evaluation: its doubts, or a sample of its stories with `--lang`; verdicts in `data/eval/reviews/` |

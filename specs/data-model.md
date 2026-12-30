@@ -111,7 +111,7 @@ The text of one place in one language.
 | `verified` | Passed the deterministic checks and the LLM verifications, or found right by the maintainer after a doubt |
 | `needs-review` | Doubted by a verifier, rejected by none. Waits for the maintainer's verdict, and is not published (ADR-0068) |
 | `rejected` | Failed an attempt, or found faulty by the maintainer. Kept in the work database with the reasons |
-| `unwritten` | Rejected three times, or not written yet. The place is not published |
+| `unwritten` | Rejected three times, or not written yet. The place is not published. Written again when its facts change, or on request with `write --unwritten` (ADR-0072) |
 
 ### Theme
 
