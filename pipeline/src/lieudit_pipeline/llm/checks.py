@@ -101,7 +101,8 @@ def check_story(
 
 def missing_namesakes(street_name: str, sentences: Sequence[str]) -> list[str]:
     """The words of a street named after several people that the body gives only in that name."""
-    if not contains_words(street_name, "et"):
+    # The conjunction only, in lowercase: "ET" in "Voie ET/20" is a code.
+    if " et " not in f" {street_name} ":
         return []
     body = f" {fold(' '.join(sentences))} "
     # Each person must be named in the body itself, not only within the full name of the street.

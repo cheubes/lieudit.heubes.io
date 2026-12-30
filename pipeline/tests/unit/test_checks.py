@@ -93,6 +93,12 @@ def test_street_whose_namesakes_are_all_named_passes(name: str, text: str) -> No
     assert check_street(name, text) == []
 
 
+@pytest.mark.parametrize("name", ["Voie ET/20", "Rue de Sambre-Et-Meuse"])
+def test_street_without_the_conjunction_et_has_no_namesakes_to_name(name: str) -> None:
+    """AC-WRITE-19"""
+    assert check_street(name, "Elle relie deux avenues.") == []
+
+
 def test_only_streets_must_name_each_namesake() -> None:
     plaque = {
         "id": "p",
