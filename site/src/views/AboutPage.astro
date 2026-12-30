@@ -12,11 +12,15 @@ interface Props {
 }
 
 const IGN_URL = 'https://geoservices.ign.fr/';
+const MEASUREMENT_CONTROL = '<!-- measurement-control -->';
 
 const { language } = Astro.props;
 const html = await getPageHtml('about', language);
 const [introduction, afterIntroduction] = splitAt(html, '<!-- districts-covered -->');
 const [method, rest] = splitAt(afterIntroduction, '<!-- sources-table -->');
+// The control exists only in a build with audience measurement (`getPageHtml`).
+const measured = rest.includes(MEASUREMENT_CONTROL);
+const [beforeControl, afterControl] = measured ? splitAt(rest, MEASUREMENT_CONTROL) : [rest, ''];
 const sources = await getSources();
 const covered = await getCoveredDistricts();
 const allCovered = covered.length === (await getDistricts()).length;
@@ -101,11 +105,115 @@ function splitAt(text: string, marker: string): [string, string] {
         </tbody>
       </table>
     </div>
-    <Fragment set:html={rest} />
+    <Fragment set:html={beforeControl} />
+    {
+      measured && (
+        <div
+          class="measurement-control"
+          data-measurement-control
+          data-counted={translate(language, 'about.counted')}
+          data-not-counted={translate(language, 'about.not-counted')}
+          hidden
+        >
+          <span id="not-counted-label">{translate(language, 'about.not-counted-control')}</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="not-counted-label"
+            aria-describedby="not-counted-state"
+          >
+            <span class="thumb"></span>
+          </button>
+          <p id="not-counted-state" aria-live="polite"></p>
+        </div>
+      )
+    }
+    <Fragment set:html={afterControl} />
   </div>
 </BaseLayout>
 
+<script>
+  import { isCounted, setCounted } from '../lib/analytics';
+
+  const control = document.querySelector<HTMLElement>('[data-measurement-control]');
+  const button = control?.querySelector('button');
+  const state = control?.querySelector('p');
+  if (control && button && state) {
+    const show = () => {
+      const counted = isCounted();
+      button.setAttribute('aria-checked', String(!counted));
+      state.textContent = (counted ? control.dataset.counted : control.dataset.notCounted) ?? '';
+    };
+    // Without storage, the choice could not be kept: the control stays disabled, visits counted.
+    button.disabled = !setCounted(isCounted());
+    button.addEventListener('click', () => {
+      setCounted(!isCounted());
+      show();
+    });
+    show();
+    // Without JavaScript, the control could not work: it is shown by this script only.
+    control.hidden = false;
+  }
+</script>
+
 <style>
+  .measurement-control {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+  }
+
+  .measurement-control[hidden] {
+    display: none;
+  }
+
+  .measurement-control p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  [role='switch'] {
+    position: relative;
+    width: 76px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  [role='switch'][aria-checked='true'] {
+    background: var(--color-accent);
+  }
+
+  [role='switch']:disabled {
+    cursor: not-allowed;
+  }
+
+  .thumb {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  [aria-checked='true'] .thumb {
+    transform: translateX(32px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thumb {
+      transition: none;
+    }
+  }
+
   .page {
     max-width: var(--width-text-page);
     margin-inline: auto;

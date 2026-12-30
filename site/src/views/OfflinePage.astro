@@ -16,6 +16,7 @@ const { language } = Astro.props;
   title={translate(language, 'offline.title')}
   description={translate(language, 'offline.text')}
   indexable={false}
+  pageView={false}
 >
   <div class="page">
     <h1><Icon name="wifi-off" size={32} /> {translate(language, 'offline.title')}</h1>
@@ -23,6 +24,12 @@ const { language } = Astro.props;
     <p><a href={localizePath(language, '/')}>{translate(language, 'offline.back')}</a></p>
   </div>
 </BaseLayout>
+
+<script>
+  import { countOfflinePage } from '../lib/analytics';
+
+  countOfflinePage();
+</script>
 
 <style>
   .page {

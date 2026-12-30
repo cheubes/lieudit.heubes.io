@@ -156,6 +156,7 @@ const coverage =
 
 <script>
   import { LANGUAGES, type Language } from '../i18n';
+  import { countAddressSearch } from '../lib/analytics';
   import { parseDistrictSummaries, type DistrictSummary } from '../lib/map-data';
   import { createAroundMe } from '../map/around-me';
   import { isInParis } from '../lib/geo';
@@ -204,7 +205,10 @@ const coverage =
       status: element('[data-search-status]', HTMLElement),
     },
     language,
-    ({ point, label }) => aroundMe.showAround(point, label),
+    ({ point, label }) => {
+      countAddressSearch();
+      aroundMe.showAround(point, label);
+    },
   );
 
   const container = element('[data-map]', HTMLElement);

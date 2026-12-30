@@ -14,7 +14,7 @@ A text guide to the invisible heritage of Paris. Wherever the reader stands, or 
 - **Transparency.** Every story says it was written automatically from the sources listed under it, and every fact links to its source (ADR-0018).
 - **District by district.** The site is published with the 5th district, then completed one district at a time (ADR-0033). It always says which districts it covers (FS-SITE-10).
 - **First version: Paris, text only** (ADR-0003). Audio, other cities and guided walks come later, on the same data.
-- **No account, no tracking.** The site works without sign-in, sets no cookies and follows no one. After launch, audience is measured only in aggregate, without cookie and within the consent exemption of the CNIL (FS-SITE-9, ADR-0021). The reader's position never leaves their device (ADR-0017).
+- **No account, no tracking.** The site works without sign-in, sets no cookies and follows no one. After launch, audience is measured only in aggregate, without cookie and within the consent exemption of the CNIL (FS-SITE-9, ADR-0073). The reader's position never leaves their device (ADR-0017).
 
 ## 3. Scope
 
@@ -40,7 +40,7 @@ A text guide to the invisible heritage of Paris. Wherever the reader stands, or 
 - Photos of places. Wikimedia Commons images, with their per-file licenses, are a later step.
 - Filtering or browsing by theme. Themes are stored for a later filter (`data-model.md`).
 - User contributions, comments, ratings, accounts.
-- A back-office of our own, and any measurement that follows a reader across visits or sites (ADR-0021).
+- A back-office of our own, and any measurement that follows a reader across visits or sites (ADR-0073).
 - An explicit "download the city" offline pack. Offline covers what was already visited (FS-SITE-6).
 - Runtime LLM calls, chat or question answering on the site.
 - Dark theme.
@@ -174,7 +174,7 @@ On each place page, a small map centered on the place, with a control to switch 
 
 ### FS-SITE-7: privacy
 
-- No cookie, no advertising, no third-party script other than the audience measurement of FS-SITE-9.
+- No cookie, no advertising, no third-party script. The audience measurement of FS-SITE-9 is sent by the site's own code.
 - The position is used in the browser only: never sent, never stored, never measured (ADR-0017). The places and the map tiles of its area are requested from the site's host and from the IGN Géoplateforme, which can tell the area, not the coordinates; the "About" page says so.
 - The external requests are to the IGN Géoplateforme (map tiles, and the text typed in the address search), and, once FS-SITE-9 is enabled, to the audience measurement service. The "About" page says so.
 
@@ -184,13 +184,13 @@ WCAG 2.2 AA. Everything works with the keyboard and a screen reader. The map is 
 
 ### FS-SITE-9: usage measurement
 
-Two levels (ADR-0021):
+Two levels (ADR-0073):
 
 - **From launch, without anything on the site**: Google Search Console and Bing Webmaster Tools, verified by DNS records, with the sitemap submitted. They show the searches that lead to the site, the pages shown and clicked, and indexing errors. Together with `lieudit stats` and the error reports, they are the V1 monitoring.
 - **After launch** (implementation plan, step 17): an aggregate audience measurement, without cookie or storage on the device, hosted in the EU, configured to fall within the consent exemption of the CNIL:
-  - measured: page views (path only, without query string), the referring site, the country, the device type, and these events: "Around me" started, address search used (without its text), historical layer changed (its ID), "Report an error" clicked, offline fallback page shown;
+  - measured: page views (path only, without query string or fragment), the referring site, the country, the device type, and these events: "Around me" started, address search used (without its text), historical layer changed (its ID), "Report an error" clicked, offline fallback page shown;
   - never measured: the position, the text typed, any identifier of the reader across visits or sites;
-  - retention: 25 months at most;
+  - retention: 25 months at most, enforced by the service;
   - the "About" page explains what is measured and why, and offers a control to stop counting one's visits on that browser.
 
 The measurement serves two purposes only: knowing which places are read, to prioritize reviews and regenerations, and knowing how readers arrive (search, "Around me", address).
@@ -295,11 +295,11 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-20** [manual] On a phone in Paris, with real GPS over a mobile network, "Around me" lists the places within 200 m in under 3 seconds after the position is granted.
 - **AC-SITE-21** [e2e] With JavaScript disabled, place, district and About pages show their full content: story, facts, sources, links.
 - **AC-SITE-22** [manual] The place page reaches a Largest Contentful Paint under 2.5 s in Lighthouse mobile.
-- **AC-SITE-23** [e2e] Given audience measurement enabled, then the site sends only the page views and events listed in FS-SITE-9, and no request to the measurement host carries a coordinate, the text typed in the search, or a query string.
+- **AC-SITE-23** [e2e] Given audience measurement enabled, then the site sends only the page views and events listed in FS-SITE-9, and no request to the measurement host carries a coordinate, the text typed in the search, or the query string or fragment of the page.
 - **AC-SITE-24** [e2e] Given a reader who used the control of the "About" page to stop counting their visits, then no request reaches the measurement host on any page, after reload too.
-- **AC-SITE-25** [test] Given a build without the measurement configuration, then no page loads the measurement script.
+- **AC-SITE-25** [test] Given a build without the measurement configuration, then no page holds the measurement endpoint.
 - **AC-SITE-26** [manual] The site is verified in Google Search Console and Bing Webmaster Tools, and its sitemap is submitted and read without error.
-- **AC-SITE-27** [manual] The measurement service is configured with a retention of 25 months at most, no cross-site sharing, and no other goal than those of FS-SITE-9, as written in the "About" page.
+- **AC-SITE-27** [manual] The measurement service is configured with a data retention of 760 days, a private dashboard, no import and no shared access, and collects only the referrer, the screen size, the country and the visits, as written in the "About" page.
 - **AC-SITE-28** [e2e] The legal notice page exists in French and in English, and the footer of every page links to it.
 - **AC-SITE-29** [e2e] Given published places in one district only, then the home page names that district, marks the 19 others as coming soon, and "Around me" without any place within 500 m recalls the district covered; given places in the 20 districts, then none of these texts appears.
 - **AC-SITE-30** [test] Given an address, a fact or a French story with an ordinary space before `:`, `;`, `!` or `?`, then the site shows a no-break space there; given an English story, or one of these signs without a space before it, then the text is unchanged.

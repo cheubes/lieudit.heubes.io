@@ -6,6 +6,7 @@ import {
   type Language,
   type TranslationKey,
 } from '../i18n';
+import { countAroundMe } from '../lib/analytics';
 import { isInParis, nearestWithin, type Coordinates, type Nearby } from '../lib/geo';
 import { tilesAround, type PlaceSummary } from '../lib/map-data';
 import { placeCard, updateNearby } from './cards';
@@ -330,8 +331,10 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
 
   setupSheet(panel, language);
   button.addEventListener('click', () => {
-    if (button.dataset.state === 'idle') start();
-    else stop();
+    if (button.dataset.state === 'idle') {
+      countAroundMe();
+      start();
+    } else stop();
   });
   elements.close.addEventListener('click', () => {
     stop();

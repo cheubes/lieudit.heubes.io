@@ -193,7 +193,10 @@
     "sources-retrieved": "Téléchargée le",
     "sources-table": "Tableau des sources",
     "map-layers": "Fonds de carte",
-    "map-layers-publisher": "IGN, Géoplateforme"
+    "map-layers-publisher": "IGN, Géoplateforme",
+    "not-counted-control": "Ne pas compter mes visites sur ce navigateur",
+    "not-counted": "Vos visites ne sont pas comptées sur ce navigateur.",
+    "counted": "Vos visites sont comptées sur ce navigateur."
   },
   "legal": {
     "title": "Mentions légales",
