@@ -11,6 +11,12 @@ Christophe Heubès.
 - Site: GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States ([github.com](https://github.com/)). GitHub publishes no phone number: it can be reached through its [contact form](https://github.com/contact).
 - Map layers and address search: IGN, Géoplateforme ([ign.fr](https://www.ign.fr/)).
 
+<!-- measurement -->
+
+Audience measurement: GoatCounter, run by Martin Tournoij, Ireland ([goatcounter.com](https://www.goatcounter.com/)).
+
+<!-- /measurement -->
+
 ## Intellectual property
 
 The code of the site and the stories are under CC0 1.0. The places and the facts are under ODbL 1.0. The sources keep their own licenses, listed on the [About](/en/about/) page.

@@ -9,6 +9,12 @@ export const COVERAGE_VARIANTS = {
   'all-districts': 'http://localhost:4423',
 };
 
+/** The audience measurement scenarios run on their own build, which measures, with its host mocked. */
+export const MEASURED = {
+  url: 'http://localhost:4424',
+  endpoint: 'https://lieudit-test.goatcounter.com/count',
+};
+
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
@@ -42,5 +48,16 @@ export default defineConfig({
       timeout: 120_000,
       reuseExistingServer: false,
     })),
+    {
+      command: `npx astro build && npx astro preview --port ${new URL(MEASURED.url).port} --ignore-lock`,
+      env: {
+        LIEUDIT_DATA_DIR: 'e2e/fixtures/published',
+        LIEUDIT_OUT_DIR: 'e2e/.variants/measured/dist',
+        PUBLIC_ANALYTICS_ENDPOINT: MEASURED.endpoint,
+      },
+      url: MEASURED.url,
+      timeout: 120_000,
+      reuseExistingServer: false,
+    },
   ],
 });

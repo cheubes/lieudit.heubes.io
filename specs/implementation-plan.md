@@ -157,13 +157,15 @@ Done when: the site is live on its domain and the four manual criteria have been
 
 Recorded: the site is live on `lieudit.heubes.io` since 2026-12-23, deployed by the `deploy` job (#59). The host's address in the legal notice matches GitHub's privacy statement in force since 2026-04-27. Lighthouse 13.9.1 on the deployed site gives 100 in accessibility to the home, place and district pages, on mobile and desktop (AC-SITE-19), and a Largest Contentful Paint of 0.9 s to the place page on mobile (AC-SITE-22). The maintainer reported on 2026-12-23 that the keyboard and VoiceOver check on iOS and macOS (AC-SITE-19) and "Around me" on a phone in Paris (AC-SITE-20) are satisfactory, and that the site is verified in Google Search Console and Bing Webmaster Tools with its sitemap submitted (AC-SITE-26).
 
-## [ ] 17. Audience measurement
+## [x] 17. Audience measurement
 
-Some weeks after launch, once the maintainer confirms the need. Service account, `analytics.ts`, events, opt-out control on the "About" page, updated privacy section, e2e scenarios with the host mocked.
+Some weeks after launch, once the maintainer confirms the need. The maintainer confirmed it on 2026-12-30, with a free service (ADR-0073). GoatCounter account, `analytics.ts`, events, opt-out control on the "About" page, updated privacy section, e2e scenarios with the host mocked.
 
 Delivers: AC-SITE-23, AC-SITE-24, AC-SITE-25, AC-SITE-27.
 
 Done when: the criteria are covered, all checks pass, and AC-SITE-27 has been checked on the service's settings.
+
+Recorded: the GoatCounter site `christopheio` measures the deployed site, its endpoint in the repository variable `ANALYTICS_ENDPOINT`. The maintainer reported on 2026-12-30 that its settings are those of AC-SITE-27: data retention of 760 days, private dashboard, referrer, screen size, country and sessions collected, User-Agent, region and language not collected.
 
 ## [x] 18. The other districts
 

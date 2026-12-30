@@ -31,6 +31,21 @@ The code is on [GitHub](https://github.com/cheubes/lieudit.heubes.io), and the p
 - Your position, when you use "Around me", stays on your device: its coordinates are never sent or stored. To show what is around you, the site still asks GitHub, its host, for the places of the square of about 800 m by 600 m you are in and of the eight squares around it, and the map, centered on you, asks the IGN for its layers. These requests give away the area you are in.
 - The map layers and the address search come from the IGN Géoplateforme (`data.geopf.fr`), which receives the map area displayed and the text typed in the search.
 
+<!-- measurement -->
+
+### Audience measurement
+
+The site counts its visits, without cookie and without storing anything on your device, for two reasons only: knowing which places are read, to choose the stories to review first, and knowing how readers arrive, from a search engine, "Around me" or the address search.
+
+- What is counted: the pages viewed, by their path only; the site you come from; the country; the screen width; and these actions: starting "Around me", choosing an address in the search, without its text, changing the historical map, saying which, clicking "Report an error", showing the offline page.
+- What never is: your position, the text you type, any identifier that would follow you from one visit or site to another.
+- The service is [GoatCounter](https://www.goatcounter.com/), whose servers are in the European Union. The site sends this information itself, without loading any script of the service. GoatCounter also receives your IP address and the name of your browser, which it uses to count the visits and find the country, without keeping them.
+- The data is deleted after 25 months.
+
+<!-- measurement-control -->
+
+<!-- /measurement -->
+
 ## Report an error or ask for a removal
 
 Each place page has a "Report an error" link, which opens a [form on GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new?template=story-error.yml) already filled in with the place concerned. A place can be removed at any time, for any reason: an error, privacy, a request from a person concerned. It leaves the site at the next publication.

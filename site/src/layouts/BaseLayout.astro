@@ -17,6 +17,8 @@ interface Props {
   /** False for the 404 page, the same in every language and at every URL, and only shown online. */
   localized?: boolean;
   structuredData?: object;
+  /** False for the offline fallback page, which counts its event instead of a page view. */
+  pageView?: boolean;
 }
 
 const OPEN_GRAPH_LOCALES: Record<Language, string> = { fr: 'fr_FR', en: 'en_US' };
@@ -30,6 +32,7 @@ const {
   indexable = true,
   localized = true,
   structuredData,
+  pageView = true,
 } = Astro.props;
 const site = Astro.site ?? new URL('https://lieudit.heubes.io');
 const urlOf = (target: Language) => new URL(localizePath(target, path), site).href;
@@ -94,7 +97,7 @@ const structuredDataJson = structuredData && JSON.stringify(structuredData).repl
     />
     {structuredDataJson && <script type="application/ld+json" set:html={structuredDataJson} />}
   </head>
-  <body>
+  <body data-page-view={pageView ? '' : undefined}>
     <a class="skip-link" href="#content">{translate(language, 'site.skip-to-content')}</a>
     <Header language={language} path={path} languageSelector={localized} offlineNotice={localized} />
     <main id="content" tabindex="-1">
@@ -106,6 +109,10 @@ const structuredDataJson = structuredData && JSON.stringify(structuredData).repl
 </html>
 
 <script>
+  import { countPageView } from '../lib/analytics';
+
+  if ('pageView' in document.body.dataset) countPageView();
+
   // `scripts/build-sw.ts` writes the worker after `astro build`: there is none in development.
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     addEventListener('load', () => {

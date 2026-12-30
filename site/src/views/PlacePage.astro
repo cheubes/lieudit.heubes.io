@@ -144,6 +144,7 @@ const structuredData = {
     <footer>
       <a
         class="report"
+        data-report
         href={reportUrl.href}
         target="_blank"
         rel="noopener"
@@ -160,6 +161,10 @@ const structuredData = {
 </BaseLayout>
 
 <script>
+  import { countReportError } from '../lib/analytics';
+
+  document.querySelector('[data-report]')?.addEventListener('click', countReportError);
+
   const section = document.querySelector<HTMLElement>('[data-history]');
   if (section) {
     // The map script is loaded only when the map comes into view (technical-specifications.md).

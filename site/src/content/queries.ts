@@ -1,4 +1,5 @@
 import { getCollection, getEntry } from 'astro:content';
+import { analyticsEndpoint } from '../lib/analytics';
 import { groupByTile, type DistrictSummary, type PlaceSummary } from '../lib/map-data';
 import { nearestPlaces, type Neighbor } from '../lib/nearby';
 import { sitemapLastModified, sitemapPaths } from '../lib/sitemap';
@@ -6,6 +7,7 @@ import type { Language } from '../i18n';
 import type { District, Meta, PublishedPlace, SourceCredit } from './published';
 
 const NEARBY_COUNT = 5;
+const MEASUREMENT_BLOCK = /<!-- measurement -->([\s\S]*?)<!-- \/measurement -->/g;
 
 export async function getPlaces(): Promise<PublishedPlace[]> {
   return (await getCollection('places')).map((entry) => entry.data);
@@ -54,11 +56,16 @@ export function getNearby(): Promise<Map<string, Neighbor[]>> {
   return nearby;
 }
 
-/** HTML of a page of `src/content/pages/`, such as `about.fr.md`. */
+/**
+ * HTML of a page of `src/content/pages/`, such as `about.fr.md`. What it says between
+ * `<!-- measurement -->` and `<!-- /measurement -->` is kept only in a build with audience
+ * measurement (FS-SITE-9).
+ */
 export async function getPageHtml(name: string, language: Language): Promise<string> {
   const html = (await getEntry('pages', `${name}.${language}`))?.rendered?.html;
   if (html === undefined) throw new Error(`No page ${name}.${language}.md`);
-  return html;
+  const measured = analyticsEndpoint() !== null;
+  return html.replace(MEASUREMENT_BLOCK, (_, inside: string) => (measured ? inside : ''));
 }
 
 export async function getIndexablePaths(): Promise<string[]> {
