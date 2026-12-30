@@ -193,7 +193,10 @@
     "sources-retrieved": "Retrieved on",
     "sources-table": "Table of the sources",
     "map-layers": "Map layers",
-    "map-layers-publisher": "IGN, Géoplateforme"
+    "map-layers-publisher": "IGN, Géoplateforme",
+    "not-counted-control": "Don't count my visits on this browser",
+    "not-counted": "Your visits are not counted on this browser.",
+    "counted": "Your visits are counted on this browser."
   },
   "legal": {
     "title": "Legal notice",

@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 import { LANGUAGES, translate, type Language } from '../i18n';
+import { countLayerChange } from '../lib/analytics';
 import { PLACE_KINDS } from '../lib/map-data';
 import { newMap, watchBaseMap } from './map';
 import { MARKER_SIZE, markerImage } from './markers';
@@ -154,6 +155,7 @@ export async function showPlaceMap(section: HTMLElement): Promise<void> {
     map.setMaxZoom(lastZoomOf(layer));
     visible = layer;
     rememberLayer(layer);
+    countLayerChange(layer);
   });
   control.hidden = false;
   // The end-to-end tests read the visible layer through it.

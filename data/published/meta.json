@@ -3,20 +3,33 @@
     "claude-sonnet-5-5"
   ],
   "pipeline_version": "0.1.0",
-  "places": 1747,
+  "places": 6441,
   "places_by_district": {
     "paris-01": 275,
     "paris-02": 179,
-    "paris-03": 162,
-    "paris-04": 269,
+    "paris-03": 163,
+    "paris-04": 270,
     "paris-05": 283,
-    "paris-06": 290,
-    "paris-07": 289
+    "paris-06": 291,
+    "paris-07": 289,
+    "paris-08": 271,
+    "paris-09": 244,
+    "paris-10": 250,
+    "paris-11": 264,
+    "paris-12": 322,
+    "paris-13": 412,
+    "paris-14": 376,
+    "paris-15": 430,
+    "paris-16": 604,
+    "paris-17": 370,
+    "paris-18": 443,
+    "paris-19": 319,
+    "paris-20": 386
   },
   "places_by_kind": {
-    "monument": 316,
-    "plaque": 355,
-    "street": 1076
+    "monument": 707,
+    "plaque": 946,
+    "street": 4788
   },
   "prompt_versions": [
     "memorial-verifier-1",

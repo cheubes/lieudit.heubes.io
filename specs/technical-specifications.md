@@ -61,7 +61,7 @@ Versions: the latest stable version of each package at the "Repository scaffold"
 
 - No backend, no database at runtime, no serverless function.
 - No LLM call from the site (ADR-0004).
-- No cookie, no advertising, no tag manager. The only external hosts at runtime are the IGN Géoplateforme (ADR-0011) and, after step 17 of the plan, the audience measurement service (section 10, ADR-0021).
+- No cookie, no advertising, no tag manager. The only external hosts at runtime are the IGN Géoplateforme (ADR-0011) and, after step 17 of the plan, the audience measurement service (section 10, ADR-0073).
 - No UI framework.
 
 ## 2. Repository layout
@@ -82,7 +82,7 @@ Versions: the latest stable version of each package at the "Repository scaffold"
     workflows/
         ci.yml
 .gitignore                    # data/raw/, data/work/, site/dist/, node_modules/, .venv/
-.gitleaks.toml                # the only exception of the secret scan (ADR-0038)
+.gitleaks.toml                # the two exceptions of the secret scan (ADR-0038, ADR-0071)
 CLAUDE.md
 LICENSE                       # CC0 1.0, code and stories (ADR-0009)
 README.md
@@ -164,6 +164,7 @@ site/
     e2e/                      # *.e2e.ts
         geoplateforme.ts      # mocks of the Géoplateforme
         coverage-variants.ts  # variants of the fixtures for AC-SITE-29 (ADR-0043)
+        measurement.e2e.ts    # audience measurement, on its own build (AC-SITE-23, AC-SITE-24)
         fixtures/published/, fixtures/geoplateforme/
     public/
         robots.txt
@@ -207,6 +208,7 @@ site/
             sitemap.ts        # sitemap paths and files (pure)
             external-links.ts # external links and their screen reader note
             web-manifest.ts   # web app manifest of a language
+            analytics.ts      # audience measurement: page views, events, opt-out (ADR-0073)
             slugs.ts
         map/
             map.ts            # MapLibre setup, style, attribution
@@ -277,7 +279,7 @@ A download is accepted only once its adapter has read it whole, and found at lea
 |---|---|
 | `lieudit fetch [--source ID]` | Download (section 4) into `data/raw/<source>/<YYYY-MM-DD>/`, update `data/raw/manifest.json` (AC-PIPE-01, AC-PIPE-02) |
 | `lieudit build` | Rebuild places, facts and eligibility in the work database from the latest raw files |
-| `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10) |
+| `lieudit write --district ID [--lang fr\|en\|both] [--limit N] [--unwritten] [--dry-run]` | One step of a data run: collect the agents' outputs, check them, prepare the next batches (`writing-and-verification.md`, section 10). `--unwritten` also takes the `unwritten` stories of the district (ADR-0072) |
 | `lieudit review --district ID` | Write the stories in `needs-review` to a Markdown file in `data/work/reviews/` |
 | `lieudit review --record KEY --verdict ok\|error [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/`, and set the status of the story (AC-WRITE-24). `LIST`: ranks of sentences, or `teaser`, separated by commas |
 | `lieudit review --eval [--writer N] [--verifier N] [--memorial-verifier N] [--lang fr\|en [--sample 50] [--seed N]] …` | The same for the stories of an evaluation: its doubts, or a sample of its stories with `--lang`; verdicts in `data/eval/reviews/` |
@@ -446,7 +448,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 | Aerial photographs, 1950–1965 | `aerial-1950` | `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965` | `image/png` | 18 |
 | État-major map, 1820–1866 | `etat-major` | `GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40` | `image/jpeg` | 15 |
 
-- The ID of a layer is the value remembered in `lieudit:settings` (`data-model.md`, section 6) and the property of the `layer-change` event (FS-SITE-9).
+- The ID of a layer is the value remembered in `lieudit:settings` (`data-model.md`, section 6) and the end of the name of its `layer-change-<id>` event (FS-SITE-9).
 - The control is a group of radio buttons (one per layer, with its name and dates), not a slider: it is operable with arrow keys and readable by screen readers (AC-SITE-14). It appears with the map. The layer shown first is the one remembered in `lieudit:settings`, or `today`; the chosen layer is remembered there.
 - The map of the place page is static-looking: zoom 15 for every layer, the last level of the État-major map (ADR-0044), centered on the place, one marker, zoom buttons, no rotation. Its gestures are cooperative (ADR-0056): the scroll wheel and one finger scroll the page, Ctrl or ⌘ with the wheel, or two fingers, move and zoom the map, and a message says so at the first gesture ("Utilisez Ctrl et la molette pour zoomer sur la carte", "Utilisez ⌘ et la molette pour zoomer sur la carte", "Utilisez deux doigts pour déplacer la carte" / "Use Ctrl and the scroll wheel to zoom the map", "Use ⌘ and the scroll wheel to zoom the map", "Use two fingers to move the map"). Its maximum zoom is the last zoom of the visible layer: switching to a layer whose last zoom is under the current zoom zooms out to it.
 
@@ -473,14 +475,15 @@ One per language: `name`, `short_name`, `description`, `lang`, `start_url` (`/` 
 
 ### Audience measurement
 
-After step 17 of the implementation plan (FS-SITE-9, ADR-0021):
+After step 17 of the implementation plan (FS-SITE-9, ADR-0073):
 
-- **Service**: Plausible Analytics, cloud offer, hosted in the EU, without cookie. Its script is loaded with `defer` from its host by `BaseLayout`, only when the build variable `PUBLIC_ANALYTICS_DOMAIN` is set (AC-SITE-25). CI builds for e2e tests leave it unset, except in the dedicated scenarios, which mock the host.
-- **Page views**: the path only. The script's options strip the query string and the fragment.
-- **Events**: sent by a small module, `src/lib/analytics.ts`, which exposes one function per event of FS-SITE-9, with fixed names (`around-me`, `address-search`, `layer-change` with the property `layer`, `report-error`, `offline-page`) and no other property. No function accepts a free value (AC-SITE-23).
-- **Opt-out**: the control of the "About" page sets the service's own exclusion flag in `localStorage` (`plausible_ignore`), read by the script before sending anything (AC-SITE-24).
+- **Service**: GoatCounter, hosted offer (`goatcounter.com`), servers in the EU, without cookie or storage on the device. The site loads no script of the service: a small module, `src/lib/analytics.ts`, sends each count itself with `navigator.sendBeacon` to the `/count` endpoint of the site's code, `https://<code>.goatcounter.com/count`, as `count.js` does. The endpoint is the build variable `PUBLIC_ANALYTICS_ENDPOINT`: without it, `analytics.ts` sends nothing and no page holds the endpoint (AC-SITE-25). CI builds for e2e tests leave it unset, except in the dedicated scenarios, which mock the host.
+- **Parameters**: each request carries only `p`, the path of the page (`location.pathname`, never its query string or fragment) or the name of the event; `e=true` for an event; `r`, for a page view, the origin of `document.referrer` when it is another site's, and nothing otherwise; `s`, the screen width, from which the service derives the device type; `b`, the bot signal `count.js` computes from `navigator.webdriver` and the marks of headless browsers; `rnd`, a random value against caches. Never `q`, `t` or any other parameter (AC-SITE-23).
+- **Page views**: one per page loaded, sent by `BaseLayout`, except on the offline fallback page, which sends only its event.
+- **Events**: `analytics.ts` exposes one function per event of FS-SITE-9, each with a fixed name: `around-me`, `address-search`, `layer-change-<id>` (`layer-change-today`, `layer-change-aerial-1950`, `layer-change-etat-major`, one per layer of "Historical maps", whose function takes only the type of the layer IDs), `report-error`, `offline-page`. Events carry no property, and no function accepts a free value (AC-SITE-23).
+- **Opt-out**: the control of the "About" page sets the key `lieudit:not-counted` in `localStorage` (`data-model.md`, section 6), which `analytics.ts` reads before each request (AC-SITE-24). Without storage, the control is disabled and visits are counted.
 - **Service worker**: requests to the measurement host are never cached and never retried; offline events are lost.
-- **Configuration of the service** (AC-SITE-27): retention set to 25 months at most, no public dashboard, no shared links, no import of other data. The settings are recorded in `README.md`.
+- **Configuration of the service** (AC-SITE-27): data retention set to 760 days; dashboard private; collected data limited to the referrer, the screen size, the country and the visits, without the browser and system, the region and the language; no import, no other site, no shared access. The settings are recorded in `README.md`.
 
 ### Search monitoring
 
@@ -501,7 +504,7 @@ Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records
 | Host | Used for | Data sent |
 |---|---|---|
 | `data.geopf.fr` | Vector and raster map tiles, map style, glyphs, sprites, address suggestions | Tile coordinates of the visible area; the text typed in the search field |
-| `plausible.io` | Audience measurement, after step 17 (FS-SITE-9) | Page path, referrer, user agent and IP address, which the service uses to count visits without storing them; the events of FS-SITE-9 |
+| `<code>.goatcounter.com` | Audience measurement, after step 17 (FS-SITE-9) | The parameters of "Audience measurement" (section 8): page path or event name, origin of the referrer, screen width, bot signal; the user agent and IP address, which the service uses to count visits and find the country without storing them |
 
 No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Historical maps" (section 8). The "About" page lists this host and what it receives (FS-SITE-7).
 
@@ -532,6 +535,7 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 - **Fixtures are synthetic** (ADR-0013): small hand-written extracts with the structure of each source, fake identifiers and invented texts; fake LLM outputs. The e2e build uses a synthetic `data/published/` from `site/e2e/fixtures/published/`, selected by the `LIEUDIT_DATA_DIR` environment variable, so that tests do not depend on the real data.
 - **Coverage variants** (ADR-0043): for AC-SITE-29, Playwright builds two more sites from the fixtures, written by `e2e/coverage-variants.ts`: the places of the 5th district only, and a place in each of the 20 districts. Each goes to its own directory, named by the `LIEUDIT_OUT_DIR` environment variable, and is served on its own port.
+- **Measured build** (ADR-0073): for AC-SITE-23 and AC-SITE-24, Playwright builds one more site from the fixtures, with `PUBLIC_ANALYTICS_ENDPOINT` set to a fake GoatCounter endpoint, which the scenarios answer with `page.route`. The other builds leave the variable unset.
 - **No other host** (ADR-0043): Chromium resolves no host but `localhost`. The Géoplateforme is answered by `e2e/geoplateforme.ts` (`page.route`): a synthetic style from `e2e/fixtures/geoplateforme/`, empty vector tiles and glyphs, a blank image, and a geocoding fixture. Any other request fails.
 - **Map in e2e tests**: the home page and the place page put their MapLibre map on the map container, as the `maplibre` property, so that the tests can read the markers drawn on the canvas and the visible layer.
 - **Traceability**: each test cites the acceptance criteria it covers: pytest in the docstring of the module, class or function; Vitest and Playwright at the start of the test title (`test('AC-SITE-08: lists the nearest places', ...)`).
@@ -547,10 +551,10 @@ GitHub Actions, `.github/workflows/ci.yml`. Triggers: push to `main`, pull reque
 | `pipeline-lint` | `uv lock --check`, `ruff check`, `ruff format --check` |
 | `pipeline-types` | `mypy` |
 | `pipeline-test` | `coverage run -m pytest -m "not live"`, `coverage report` |
-| `site` | `npm ci`, `npm run check`, `npm test`, `npm run build` on the real `data/published/`, which on push to `main` only is uploaded as the Pages artifact (`actions/upload-pages-artifact`), then `npm run build` on the e2e fixtures and `npm run test:e2e` |
+| `site` | `npm ci`, `npm run check`, `npm test`, `npm run build` on the real `data/published/`, with `PUBLIC_ANALYTICS_ENDPOINT` from the repository variable `ANALYTICS_ENDPOINT` ("Audience measurement", section 8), which on push to `main` only is uploaded as the Pages artifact (`actions/upload-pages-artifact`), then `npm run build` on the e2e fixtures and `npm run test:e2e` |
 | `traceability` | `python scripts/check_traceability.py` |
 | `links` | lychee offline on Markdown files |
-| `secrets` | gitleaks on the full history, with its default rules and one exception, for the story identifiers of `data/eval/control.jsonl` (`.gitleaks.toml`, ADR-0038) |
+| `secrets` | gitleaks on the full history, with its default rules and two exceptions, for the story identifiers of `data/eval/control.jsonl` (ADR-0038) and the place identifiers of `data/published/slugs.json` (ADR-0071), in `.gitleaks.toml` |
 | `workflows` | zizmor on `.github/` |
 | `deploy` | On push to `main` only, after every other job: deploy the artifact of the `site` job to GitHub Pages (`actions/deploy-pages`), so that the published build is the one the checks passed on, with `pages: write` and `id-token: write` on this job only |
 

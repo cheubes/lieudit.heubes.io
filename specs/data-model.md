@@ -111,7 +111,7 @@ The text of one place in one language.
 | `verified` | Passed the deterministic checks and the LLM verifications, or found right by the maintainer after a doubt |
 | `needs-review` | Doubted by a verifier, rejected by none. Waits for the maintainer's verdict, and is not published (ADR-0068) |
 | `rejected` | Failed an attempt, or found faulty by the maintainer. Kept in the work database with the reasons |
-| `unwritten` | Rejected three times, or not written yet. The place is not published |
+| `unwritten` | Rejected three times, or not written yet. The place is not published. Written again when its facts change, or on request with `write --unwritten` (ADR-0072) |
 
 ### Theme
 
@@ -217,7 +217,7 @@ In the addresses, the facts and the French stories, the site writes a no-break s
 ## 6. Browser storage
 
 - `localStorage`, key `lieudit:settings`: `{ "version": 1, "data": { "historicalLayer": "<layer id>" } }`, the last historical layer chosen.
-- `localStorage`, key `plausible_ignore`: set only when the reader stops the counting of their visits (FS-SITE-9). Nothing else.
+- `localStorage`, key `lieudit:not-counted`: `"1"`, set only when the reader stops the counting of their visits on this browser, removed when they allow it again (FS-SITE-9, ADR-0073). A key apart from `lieudit:settings`, which is written whole when the layer changes.
 - Service worker caches (`technical-specifications.md`, "Service worker"): pages, assets, tiles, map tiles.
 - The position is never stored, in any storage (AC-SITE-16).
 - Unavailable storage: the site works without remembering the layer.

@@ -126,7 +126,7 @@ Run in code on every writer output, before any verification. Any failure rejects
 | Sentences | The teaser and each sentence of the body are one sentence: outside quotes, and outside the translation in parentheses that follows a quote, no sentence ends before the last one, and the text ends with `.`, `!`, `?` or `…`, before any closing quotation mark or parenthesis. A full stop ends a sentence only after a word ending in a lowercase letter or a number, and not after a short list of abbreviations (`no.`, `St.`, `Mme.`): capitals and initials ("P.C. DU", "J. Arnoux") end none (AC-WRITE-20) |
 | Teaser | The teaser is not one of the sentences. Its numbers and names pass the same checks against all the place's facts |
 | Forbidden phrases | None of the phrases of the language's list, unless a cited fact holds it (`on raconte`, `la légende`, `le plus`, `it is said`, `legend has it`, `the most`, …), kept in `prompts/forbidden-<lang>.txt` |
-| Namesakes | A street whose name joins several people with `et` ("Place Josette et Maurice Audin") names each of them in the body, outside the full name of the street: every capitalized word of the name after the type of way appears there, accents and case ignored (ADR-0047, AC-WRITE-19) |
+| Namesakes | A street whose name joins several people with `et`, in lowercase and as a word ("Place Josette et Maurice Audin"; not the code of "Voie ET/20"), names each of them in the body, outside the full name of the street: every capitalized word of the name after the type of way appears there, accents and case ignored (ADR-0047, AC-WRITE-19) |
 
 The name check is a heuristic: it catches most invented names, and the verifier covers the rest. In the pilot, the first version of these checks rejected 14 stories out of 60, all wrongly: the rules above come from those cases.
 
@@ -168,6 +168,7 @@ A `not-compliant` verdict rejects the attempt with its reasons, which the next w
 - Attempt 1 is the first writing. A rejected attempt is written again by a new writer agent, whose input also holds the rejected story and the reasons, sentence by sentence, with the instruction to fix or remove those sentences.
 - An output file that is missing or is not valid JSON is not an attempt: the same batch is given to a new agent. A story missing from a valid file goes back into the next batch.
 - At most 3 attempts per place and language. After the third rejection, the place is `unwritten` for that language (AC-WRITE-09).
+- An `unwritten` story is written again when its facts change, or when the maintainer starts a run with `--unwritten`: it then starts again from attempt 1, from its facts only, with three attempts again (ADR-0072, AC-WRITE-25).
 - A story in `needs-review` keeps its attempt: it is neither written again nor published until the maintainer's verdict (section 8).
 - A place is published only if both languages are `verified` (AC-WRITE-10).
 - Every attempt is kept in the work database: input hash, output, check failures, judgments of both verifiers, prompt versions, models. `lieudit stats` reports them.
@@ -202,7 +203,7 @@ A data run covers one district (ADR-0033). The maintainer starts it in a Claude 
 
 Rules:
 
-- **State on disk**: the files are in `data/work/runs/<run id>/`, the statuses in the work database. A conversation that stops, for a usage limit or any other reason, loses nothing: the next one runs the same command and goes on (AC-WRITE-17). A district has one open run at a time, whose list of stories is fixed when it starts: `--lang` and `--limit` only count at that moment.
+- **State on disk**: the files are in `data/work/runs/<run id>/`, the statuses in the work database. A conversation that stops, for a usage limit or any other reason, loses nothing: the next one runs the same command and goes on (AC-WRITE-17). A district has one open run at a time, whose list of stories is fixed when it starts: `--lang`, `--limit` and `--unwritten` only count at that moment.
 - **Collected files** go to `done/`, next to the batches. An unreadable output goes to `unreadable/`, and its batch waits for a new agent.
 - **Facts that change during a run**: a story written from facts that a new `build` changed is ignored, and written again from the current ones. A place that is no longer eligible leaves the run.
 - **Names**: `<stage><attempt>-<lang>-<n>.in.json` and `.out.json`, with the stage `w`, `v` or `m` (memorial verification).

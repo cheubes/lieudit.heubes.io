@@ -31,6 +31,21 @@ Le code est sur [GitHub](https://github.com/cheubes/lieudit.heubes.io), et les d
 - Votre position, quand vous utilisez "Autour de moi", reste sur votre appareil : ses coordonnées ne sont jamais envoyées ni enregistrées. Pour afficher ce qui vous entoure, le site demande toutefois à GitHub, qui l'héberge, les lieux du carré d'environ 800 m sur 600 m où vous vous trouvez et des huit carrés voisins, et la carte, centrée sur vous, demande ses fonds à l'IGN. Ces demandes laissent deviner la zone où vous êtes.
 - Les fonds de carte et la recherche d'adresse viennent de la Géoplateforme de l'IGN (`data.geopf.fr`), qui reçoit la zone de carte affichée et le texte tapé dans la recherche.
 
+<!-- measurement -->
+
+### Mesure d'audience
+
+Le site compte ses visites, sans cookie et sans rien enregistrer sur votre appareil, pour deux raisons seulement : savoir quels lieux sont lus, afin de choisir les histoires à relire en premier, et savoir comment les lecteurs arrivent, par un moteur de recherche, "Autour de moi" ou la recherche d'adresse.
+
+- Ce qui est compté : les pages vues, par leur chemin seul ; le site d'où vous venez ; le pays ; la largeur de l'écran ; et ces actions : lancer "Autour de moi", choisir une adresse dans la recherche, sans son texte, changer de carte historique, en disant laquelle, cliquer sur "Signaler une erreur", afficher la page hors ligne.
+- Ce qui ne l'est jamais : votre position, le texte que vous tapez, un identifiant qui vous suivrait d'une visite ou d'un site à l'autre.
+- Le service est [GoatCounter](https://www.goatcounter.com/), dont les serveurs sont dans l'Union européenne. Le site lui envoie lui-même ces informations, sans charger de script du service. GoatCounter reçoit aussi votre adresse IP et le nom de votre navigateur, qui lui servent à compter les visites et à trouver le pays, sans les conserver.
+- Les données sont effacées au bout de 25 mois.
+
+<!-- measurement-control -->
+
+<!-- /measurement -->
+
 ## Signaler une erreur ou demander un retrait
 
 Chaque page de lieu a un lien "Signaler une erreur", qui ouvre un [formulaire sur GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new?template=story-error.yml) déjà rempli avec le lieu concerné. Un lieu peut être retiré à tout moment, pour toute raison : une erreur, la vie privée, la demande d'une personne concernée. Il disparaît du site à la publication suivante.

@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-In development. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a verified district, and the 1,747 places of the 1st to 7th districts are verified and published. The site loads and validates the published data, builds the place, district, About and legal notice pages with their SEO tags and sitemap, its home page has the map of Paris, "Around me" and the address search, its place pages have their historical maps, and it installs as a PWA that reads offline what was already visited. The site is live on [lieudit.heubes.io](https://lieudit.heubes.io/); the other districts are next, written in waves of three (step 18 of the [implementation plan](specs/implementation-plan.md)).
+In development. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a verified district, and the 6,441 places of the 20 districts are verified and published. The site loads and validates the published data, builds the place, district, About and legal notice pages with their SEO tags and sitemap, its home page has the map of Paris, "Around me" and the address search, its place pages have their historical maps, and it installs as a PWA that reads offline what was already visited. The site is live on [lieudit.heubes.io](https://lieudit.heubes.io/). Its audience is measured in aggregate, without cookie (step 17 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 
@@ -34,6 +34,14 @@ cd pipeline && uv run lieudit fetch           # download the sources (130 MB, ab
 uv run lieudit build                          # build the places and the facts (a few seconds)
 cd site && npm ci && npm run dev              # site on http://localhost:4321
 ```
+
+## Audience measurement
+
+The site counts its page views and a few events with [GoatCounter](https://www.goatcounter.com/), without loading its script (ADR-0073). The deployed build takes the endpoint, `https://<code>.goatcounter.com/count`, from the repository variable `ANALYTICS_ENDPOINT`: without it, nothing is measured. The settings of the GoatCounter site (AC-SITE-27):
+
+- Data retention: 760 days.
+- Dashboard: private, no shared access, no other site, no import.
+- Data collected: referrer, screen size, country, sessions. Not collected: User-Agent (browser and system), region, language.
 
 ## Licenses
 
