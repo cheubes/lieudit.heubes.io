@@ -4764,6 +4764,7 @@
 {"address": "voie EH/20", "district": "paris-20", "id": "street-14326", "kind": "street", "lat": 48.855108, "lon": 2.413511, "memorial": false, "name": "Voie EH/20", "sources": ["paris-streets"], "themes": ["streets-and-names"]}
 {"address": "voie EL/20", "district": "paris-20", "id": "street-14330", "kind": "street", "lat": 48.862171, "lon": 2.414042, "memorial": false, "name": "Voie EL/20", "sources": ["paris-streets"], "themes": ["streets-and-names"]}
 {"address": "voie EP/20", "district": "paris-20", "id": "street-14335", "kind": "street", "lat": 48.866939, "lon": 2.413232, "memorial": false, "name": "Voie EP/20", "sources": ["paris-streets"], "themes": ["streets-and-names"]}
+{"address": "voie ET/20", "district": "paris-20", "id": "street-14339", "kind": "street", "lat": 48.867554, "lon": 2.412877, "memorial": false, "name": "Voie ET/20", "sources": ["paris-streets"], "themes": ["streets-and-names"]}
 {"address": "voie EX/20", "district": "paris-20", "id": "street-14347", "kind": "street", "lat": 48.876236, "lon": 2.409352, "memorial": false, "name": "Voie EX/20", "sources": ["paris-streets"], "themes": ["streets-and-names"]}
 {"address": "voie CR/19", "district": "paris-19", "id": "street-14349", "kind": "street", "lat": 48.879354, "lon": 2.407147, "memorial": false, "name": "Voie CR/19", "sources": ["paris-streets"], "themes": []}
 {"address": "voie CS/19", "district": "paris-19", "id": "street-14350", "kind": "street", "lat": 48.880322, "lon": 2.406689, "memorial": false, "name": "Voie CS/19", "sources": ["paris-streets"], "themes": []}
