@@ -129,15 +129,20 @@ class Progress:
 
 
 def stale_inputs(
-    connection: duckdb.DuckDBPyConnection, district: str | None, languages: Sequence[Language]
+    connection: duckdb.DuckDBPyConnection,
+    district: str | None,
+    languages: Sequence[Language],
+    unwritten: bool = False,
 ) -> list[StoryInput]:
-    """The stories of the district to write: new ones, those whose input changed, and those
-    that fail a check added since they were verified."""
+    """The stories of the district to write: new ones, those whose input changed, those that
+    fail a check added since they were verified, and with `unwritten`, those rejected three
+    times (ADR-0072)."""
+    statuses = [status for status in SETTLED if not unwritten or status != StoryStatus.UNWRITTEN]
     rows = connection.execute(
         "SELECT place_id, lang, stories.input_hash, stories.status, attempts.output "
         "FROM stories LEFT JOIN attempts USING (place_id, lang, run_id, attempt) "
         "WHERE list_contains(?, stories.status)",
-        [list(SETTLED)],
+        [statuses],
     ).fetchall()
     settled = {(place_id, language): hash_ for place_id, language, hash_, _, _ in rows}
     outputs = {

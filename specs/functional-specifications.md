@@ -118,7 +118,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 ### FS-PIPE-3: write
 
-`lieudit write` runs the writing and the verification of one district, for the eligible places whose facts, prompt or model changed since their last story. Each call checks what the agents wrote and prepares the files of the next step; the `write-stories` skill of Claude Code repeats it until the run is complete (`writing-and-verification.md`, "A data run"). `--dry-run` reports the stories left and the estimated tokens, and writes nothing.
+`lieudit write` runs the writing and the verification of one district, for the eligible places whose facts, prompt or model changed since their last story. Each call checks what the agents wrote and prepares the files of the next step; the `write-stories` skill of Claude Code repeats it until the run is complete (`writing-and-verification.md`, "A data run"). `--unwritten` also takes the `unwritten` stories of the district whose facts are unchanged, written again from attempt 1 (ADR-0072). `--dry-run` reports the stories left and the estimated tokens, and writes nothing.
 
 ### FS-PIPE-4: review
 
@@ -269,6 +269,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-WRITE-22** [test] Given a verifier answer with an `uncertain` verdict and no `partly-supported` or `not-supported` one, then the story takes the status `needs-review`, costs no attempt, is not written again by `write`, and is not exported, while the other places of the district are; given an answer with both an `uncertain` and a `not-supported` verdict, then the story is rejected.
 - **AC-WRITE-23** [test] Given a story of a memorial place that the verifier does not reject, then `write` prepares its memorial verification, and the story is `verified` only when every memorial judgment is `compliant`: a `not-compliant` judgment rejects it with its reasons, an `uncertain` one puts it in `needs-review`. Given a place memorial only through the theme `war-and-resistance`, then no memorial verification is prepared.
 - **AC-WRITE-24** [test] Given a story in `needs-review`, when the maintainer's verdict is recorded, then it is written in `data/published/reviews/` with the place ID, the language, the verdict, the sentences and the note, and the story becomes `verified` for `ok` and `rejected` for `error`.
+- **AC-WRITE-25** [test] Given an `unwritten` story whose facts are unchanged, when `write --unwritten` starts a run of its district, then the story is written again from attempt 1, with neither the rejected stories nor their reasons in the writer input; when `write` starts a run without the option, then it is not.
 
 ### Site
 

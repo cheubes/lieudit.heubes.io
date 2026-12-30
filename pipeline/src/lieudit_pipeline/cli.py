@@ -89,6 +89,9 @@ def build_parser() -> argparse.ArgumentParser:
     write.add_argument(
         "--limit", type=positive_integer, metavar="N", help="only N places, for a trial"
     )
+    write.add_argument(
+        "--unwritten", action="store_true", help="also write again the stories rejected 3 times"
+    )
     for command in (write, evaluate):
         command.add_argument(
             "--dry-run", action="store_true", help="say what is left to do, and change nothing"
@@ -191,10 +194,10 @@ def describe_build(result: BuildResult) -> str:
     return "\n".join(lines)
 
 
-def run_write(district: str, lang: str, limit: int | None, dry_run: bool) -> int:
+def run_write(district: str, lang: str, limit: int | None, unwritten: bool, dry_run: bool) -> int:
     languages = list(Language) if lang == "both" else [Language(lang)]
     with open_database(config.DATABASE_PATH) as connection:
-        take_step(connection, district, languages, limit, dry_run)
+        take_step(connection, district, languages, limit, dry_run, unwritten=unwritten)
     return 0
 
 
@@ -205,11 +208,12 @@ def take_step(
     limit: int | None,
     dry_run: bool,
     controls: Sequence[Control] = (),
+    unwritten: bool = False,
 ) -> bool:
     """Move the run of a district or of the evaluation set forward. Says if nothing is left."""
     run = open_run(connection, district)
     if run is None:
-        stories = limit_places(stale_inputs(connection, district, languages), limit)
+        stories = limit_places(stale_inputs(connection, district, languages, unwritten), limit)
         if dry_run or not stories:
             print(describe_work(district or "evaluation set", len(stories)))
             return not stories
@@ -329,7 +333,13 @@ def run_command(arguments: argparse.Namespace) -> int:
         print(f"lieudit {command}: run lieudit build first", file=sys.stderr)
         return 1
     if command == "write":
-        return run_write(arguments.district, arguments.lang, arguments.limit, arguments.dry_run)
+        return run_write(
+            arguments.district,
+            arguments.lang,
+            arguments.limit,
+            arguments.unwritten,
+            arguments.dry_run,
+        )
     if command == "review":
         return run_review(arguments)
     if command == "export":

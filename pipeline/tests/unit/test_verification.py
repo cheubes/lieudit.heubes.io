@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from agents_at_work import (
     INSCRIPTION,
+    age_runs,
     answer,
     complete_run,
     inputs,
@@ -194,6 +195,27 @@ def test_checks_and_verdicts_share_the_three_attempts() -> None:
 
     assert inputs() == {}
     assert query("SELECT status, attempt FROM stories") == [("unwritten", 3)]
+
+
+def test_unwritten_story_is_written_again_on_request() -> None:
+    """AC-WRITE-25"""
+    set_places(*plaques(1))
+    write("--lang", "fr")
+    for attempt in (1, 2, 3):
+        write_output(f"w{attempt}-fr-1", [story(KEY, teaser="x" * 141)])
+        write()
+    assert query("SELECT status, attempt FROM stories") == [("unwritten", 3)]
+    age_runs()
+
+    write("--lang", "fr")
+    assert query("SELECT count(*) FROM runs") == [(1,)]
+
+    write("--lang", "fr", "--unwritten")
+
+    [item] = inputs()["w1-fr-1"]
+    assert item.keys() == {"key", "data"}
+    assert item["key"] == KEY
+    assert query("SELECT count(*) FROM runs") == [(2,)]
 
 
 @pytest.mark.parametrize(
