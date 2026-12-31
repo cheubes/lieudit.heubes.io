@@ -297,7 +297,9 @@ const coverage =
     // The filter may have been used before the map was ready.
     added.setKinds(kinds);
     markers = added;
-    onPlacesLoaded((places) => added.setPlaces(places));
+    // "Around me" and the search may have loaded places before the map was ready.
+    added.setPlaces(places);
+    onPlacesLoaded((loaded) => added.setPlaces(loaded));
     aroundMe.attachMap(map, added);
     expansion.attachMap(map);
     if (view?.expanded) expansion.expand();

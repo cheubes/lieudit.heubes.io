@@ -104,6 +104,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   let markers: Markers | null = null;
   let watchId: number | null = null;
   let position: Coordinates | null = null;
+  let accuracy = 0;
   /** Kept until the page is left, for `isNearReader` only. */
   let lastPosition: Coordinates | null = null;
   let lastCentered: Coordinates | null = null;
@@ -363,13 +364,14 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     const first = position === null;
     position = next;
     lastPosition = next;
+    accuracy = coords.accuracy;
     if (first) {
       following = true;
       setButton('active');
       openPanel(translate(language, 'around-me.title'));
       northNote.hidden = heading !== null;
     }
-    markers?.setPosition(next, coords.accuracy);
+    markers?.setPosition(next, accuracy);
     if (following) {
       lastCentered = next;
       center(next, first ? CLOSE_ZOOM : undefined);
@@ -446,6 +448,12 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     attachMap(attached, attachedMarkers) {
       map = attached;
       markers = attachedMarkers;
+      // The list may be there before the map.
+      if (position) {
+        lastCentered = position;
+        markers.setPosition(position, accuracy);
+      }
+      if (listOrigin) center(listOrigin, CLOSE_ZOOM);
       map.on('dragstart', () => {
         if (!following) return;
         following = false;
