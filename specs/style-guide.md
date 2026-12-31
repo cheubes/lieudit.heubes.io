@@ -113,6 +113,10 @@ On `--color-surface-sunken`, `--radius-lg`, compact: `--space-3` between facts a
 - Panel header: the title and a close button (`x` icon, 44 px, "Fermer" / "Close" for screen readers).
 - List items: place card with the distance ("120 m") and an arrow icon (`navigation-2`) rotated by the bearing, plus the cardinal direction in text.
 
+### Kind filter (`KindFilter`)
+
+Over the top left of the home page map: three toggle buttons (`aria-pressed`) in a labeled group, "Monuments", "Plaques", "Rues" / "Monuments", "Plaques", "Streets", 44 px tall, `sm`, `--radius-md`, 1 px border, each with the shape of its marker (14 px) in the kind color. They are also the legend of the map. Shown: `--color-surface` background, `--color-text` text, `--color-text-muted` border, filled shape, 600. Hidden: `--color-surface-sunken` background, `--color-text-muted` text and border, hollow shape, 400. The last kind shown is `aria-disabled`. The buttons wrap on narrow screens. The "Recenter" button and the map failure message come under them.
+
 ### Search field
 
 Full width on mobile, `--color-surface-sunken`, 1 px `--color-text-muted` border, `search` icon, placeholder "Une adresse à Paris" / "An address in Paris". Suggestions in a listbox under the field, on `--color-surface`.

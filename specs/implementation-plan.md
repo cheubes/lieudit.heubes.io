@@ -212,3 +212,11 @@ After step 18, 11 eligible places are left out, each with one story `unwritten` 
 Delivers: AC-WRITE-25.
 
 Done when: the criterion is covered, all checks pass, and the data pull request of these runs is merged.
+
+## [x] 22. Filter by kind of place
+
+After the publication of the 20 districts, where streets are three places out of four (ADR-0075). The filter over the map of the home page, for the markers, the counts of the districts and the lists, and the counts by kind in `/data/districts.json`.
+
+Delivers: AC-SITE-41, AC-SITE-42.
+
+Done when: the criteria are covered, and all checks pass.

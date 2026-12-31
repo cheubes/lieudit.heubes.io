@@ -206,7 +206,7 @@ The site build reads `data/published/` and generates, as static files (`technica
 |---|---|
 | Place pages | One per place and language |
 | District pages | One per district and language |
-| `/data/districts.json` | ID, number, names, centroid, count of places |
+| `/data/districts.json` | ID, number, names, centroid, count of places, `counts` of places by kind (ADR-0075) |
 | `/data/tiles/<geohash>.json` | Places of one geohash cell of precision 6 (about 1.2 × 0.6 km), as `PlaceSummary` (ADR-0015) |
 | `sitemap.xml` | All indexable pages (AC-SITE-04) |
 

@@ -338,6 +338,117 @@ test.describe('home page map, on a phone', { tag: '@mobile' }, () => {
   });
 });
 
+test.describe('filter by kind', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  const kindButton = (page: Page, name: string) =>
+    page.getByRole('group', { name: 'Types de lieux affichés' }).getByRole('button', { name });
+
+  test('AC-SITE-41: a kind turned off leaves the map and the counts of the districts', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    const map = await openHome(page);
+    await expect
+      .poll(() => renderedIds(map, ['district-circles']))
+      .toEqual(['paris-04:1', 'paris-05:3']);
+
+    await kindButton(page, 'Monuments').click();
+    await expect.poll(() => renderedIds(map, ['district-circles'])).toEqual(['paris-05:2']);
+    await kindButton(page, 'Rues').click();
+    await expect(kindButton(page, 'Plaques')).toHaveAttribute('aria-disabled', 'true');
+    // Forced: Playwright waits for an `aria-disabled` button to be enabled.
+    await kindButton(page, 'Plaques').click({ force: true });
+    await expect(kindButton(page, 'Plaques')).toHaveAttribute('aria-pressed', 'true');
+
+    await map.evaluate((element: WithMap) =>
+      element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+    );
+    await expect.poll(() => renderedIds(map, ['places'])).toEqual(['plaque-9001:']);
+
+    await kindButton(page, 'Monuments').click();
+    await expect.poll(() => renderedIds(map, ['places'])).toEqual(['mh-pa99000001:', 'plaque-9001:']);
+    const point = await map.evaluate((element: WithMap) =>
+      element.maplibre.project([2.34412, 48.84621]),
+    );
+    const box = await map.boundingBox();
+    await page.mouse.click((box?.x ?? 0) + point.x, (box?.y ?? 0) + point.y);
+    await expect(page.locator('.place-popup')).toContainText('Hôtel de la Girafe');
+    await kindButton(page, 'Monuments').click();
+    await expect(page.locator('.place-popup')).toHaveCount(0);
+
+    await page.reload();
+    for (const name of ['Monuments', 'Plaques', 'Rues']) {
+      await expect(kindButton(page, name)).toHaveAttribute('aria-pressed', 'true');
+    }
+  });
+
+  test('AC-SITE-42: the lists hold the nearest places of the kinds shown', async ({ page }) => {
+    await mockGeoplateforme(page);
+    await openHome(page);
+    await kindButton(page, 'Monuments').click();
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    const names = aroundMeList(page).getByRole('heading');
+    await expect(names).toHaveText(['Zélie Martin', 'Rue Imaginaire']);
+    await kindButton(page, 'Rues').click();
+    await expect(names).toHaveText(['Zélie Martin']);
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await kindButton(page, 'Rues').click();
+    await expect(names).toHaveText(['Zélie Martin', 'Rue Imaginaire']);
+    await expect(page.locator('[data-panel-message]')).toContainText(
+      "Votre position n'est plus suivie.",
+    );
+
+    const field = page.getByRole('combobox', { name: 'Chercher une adresse' });
+    await field.fill('3 rue Imag');
+    await page.getByRole('option').first().click();
+    await expect(names).toHaveText(['Zélie Martin', 'Rue Imaginaire']);
+  });
+
+  test('AC-SITE-42: the filter comes before the limit of 20, and says when it hides everything', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    const cell = encodeGeohash(POSITION.latitude, POSITION.longitude, TILE_PRECISION);
+    const place = (kind: string, index: number) => ({
+      id: `${kind}-${index}`,
+      slug: `${kind}-${index}`,
+      kind,
+      name: `${kind} ${index}`,
+      lat: POSITION.latitude + index * 0.0001,
+      lon: POSITION.longitude,
+      teaser_fr: 'Un lieu fictif.',
+      teaser_en: 'A fictional place.',
+      themes: [],
+    });
+    const places = [
+      ...Array.from({ length: 21 }, (_, index) => place('street', index + 1)),
+      place('plaque', 30),
+    ];
+    await page.route('**/data/tiles/*.json', (route) =>
+      new URL(route.request().url()).pathname === `/data/tiles/${cell}.json`
+        ? route.fulfill({ json: places })
+        : route.fulfill({ status: 404 }),
+    );
+    await openHome(page);
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(aroundMeList(page)).toHaveCount(20);
+
+    await kindButton(page, 'Rues').click();
+    await expect(aroundMeList(page).getByRole('heading')).toHaveText(['plaque 30']);
+    await kindButton(page, 'Plaques').click();
+    await expect(aroundMeList(page)).toHaveCount(0);
+    await expect(page.locator('[data-panel-message]')).toHaveText(
+      "Aucun lieu des types choisis à moins de 500 m. Le filtre de la carte en masque d'autres.",
+    );
+  });
+});
+
 /** The relative luminance of a computed `rgb()` color (WCAG 2.2). */
 function luminance(color: string): number {
   const [red = 0, green = 0, blue = 0] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {

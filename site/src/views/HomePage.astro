@@ -1,5 +1,6 @@
 ---
 import Icon from '../components/Icon.astro';
+import KindFilter from '../components/KindFilter.astro';
 import PlaceCard from '../components/PlaceCard.astro';
 import { getDistrictSummaries } from '../content/queries';
 import {
@@ -93,14 +94,17 @@ const coverage =
       >
       </div>
       <p id="map-description" hidden>{translate(language, 'map.description')}</p>
-      <div class="map-failure" data-map-failure hidden>
-        <p>{translate(language, 'map.failure')}</p>
-        <a href="#districts">{translate(language, 'map.failure-link')}</a>
+      <div class="map-overlay">
+        <KindFilter language={language} />
+        <button type="button" class="recenter" data-recenter hidden>
+          <Icon name="locate-fixed" />
+          {translate(language, 'around-me.recenter')}
+        </button>
+        <div class="map-failure" data-map-failure hidden>
+          <p>{translate(language, 'map.failure')}</p>
+          <a href="#districts">{translate(language, 'map.failure-link')}</a>
+        </div>
       </div>
-      <button type="button" class="recenter" data-recenter hidden>
-        <Icon name="locate-fixed" />
-        {translate(language, 'around-me.recenter')}
-      </button>
       <div class="scrim" data-sheet-scrim></div>
     </div>
 
@@ -157,10 +161,12 @@ const coverage =
 <script>
   import { LANGUAGES, type Language } from '../i18n';
   import { countAddressSearch } from '../lib/analytics';
-  import { parseDistrictSummaries, type DistrictSummary } from '../lib/map-data';
+  import { parseDistrictSummaries, PLACE_KINDS, type DistrictSummary, type PlaceKind } from '../lib/map-data';
   import { createAroundMe } from '../map/around-me';
   import { isInParis } from '../lib/geo';
   import { CLOSE_ZOOM } from '../map/camera';
+  import { createKindFilter } from '../map/kind-filter';
+  import type { Markers } from '../map/markers';
   import { createSearch } from '../map/search';
   import { loadVisibleTiles, onPlacesLoaded } from '../map/tiles';
 
@@ -211,6 +217,14 @@ const coverage =
     },
   );
 
+  let kinds: ReadonlySet<PlaceKind> = new Set(PLACE_KINDS);
+  let markers: Markers | null = null;
+  createKindFilter(element('[data-kind-filter]', HTMLElement), (shown) => {
+    kinds = shown;
+    aroundMe.setKinds(shown);
+    markers?.setKinds(shown);
+  });
+
   const container = element('[data-map]', HTMLElement);
   const failure = element('[data-map-failure]', HTMLElement);
   const districts = await loadDistricts();
@@ -232,9 +246,12 @@ const coverage =
           district && { lon: district.centroid[0], lat: district.centroid[1] },
         );
     watchBaseMap(map, MARKER_SOURCES, (reachable) => (failure.hidden = reachable));
-    const markers = addMarkers(map, language, districts);
-    onPlacesLoaded((places) => markers.setPlaces(places));
-    aroundMe.attachMap(map, markers);
+    const added = addMarkers(map, language, districts);
+    // The filter may have been used before the map was ready.
+    added.setKinds(kinds);
+    markers = added;
+    onPlacesLoaded((places) => added.setPlaces(places));
+    aroundMe.attachMap(map, added);
     loadVisibleTiles(map);
     // The end-to-end tests read the markers drawn on the map through it.
     Object.defineProperty(container, 'maplibre', { value: map });
@@ -405,9 +422,24 @@ const coverage =
     background: var(--color-surface-sunken);
   }
 
-  .map-failure {
+  /* Beside the zoom buttons of the map, which stays reachable between its children. */
+  .map-overlay {
     position: absolute;
-    inset: var(--space-4) var(--space-4) auto;
+    top: 10px;
+    right: calc(10px + var(--size-touch-target) + var(--space-1));
+    left: var(--space-2);
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+    pointer-events: none;
+  }
+
+  .map-overlay :global(button),
+  .map-failure {
+    pointer-events: auto;
+  }
+
+  .map-failure {
     display: grid;
     gap: var(--space-2);
     padding: var(--space-4);
@@ -422,9 +454,6 @@ const coverage =
   }
 
   .recenter {
-    position: absolute;
-    top: var(--space-3);
-    left: var(--space-3);
     display: inline-flex;
     gap: var(--space-2);
     align-items: center;
@@ -669,6 +698,11 @@ const coverage =
 </style>
 
 <style is:global>
+  /* Over the kind filter, under the bottom sheet. */
+  .place-popup {
+    z-index: 1;
+  }
+
   .place-popup .maplibregl-popup-content {
     padding: 0;
     border-radius: var(--radius-lg);
