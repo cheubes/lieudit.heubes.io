@@ -11,6 +11,8 @@ export interface ExpandElements {
 
 export interface Expansion {
   attachMap(map: MapLibreMap): void;
+  isExpanded(): boolean;
+  expand(): void;
   collapse(): void;
 }
 
@@ -39,11 +41,12 @@ export function createExpansion(
     button.setAttribute('aria-label', label);
     button.title = label;
   };
+  const isExpanded = () => 'expanded' in block.dataset;
   const collapse = () => {
-    if ('expanded' in block.dataset) setExpanded(false);
+    if (isExpanded()) setExpanded(false);
   };
 
-  button.addEventListener('click', () => setExpanded(!('expanded' in block.dataset)));
+  button.addEventListener('click', () => setExpanded(!isExpanded()));
   // In the capture phase, before Escape closes the open card: one press closes one thing.
   document.addEventListener(
     'keydown',
@@ -58,6 +61,8 @@ export function createExpansion(
       control.hidden = false;
       map.addControl({ onAdd: () => control, onRemove: () => control.remove() }, 'top-right');
     },
+    isExpanded,
+    expand: () => setExpanded(true),
     collapse,
   };
 }

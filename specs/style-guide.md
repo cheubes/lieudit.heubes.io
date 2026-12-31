@@ -132,7 +132,7 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 ### Buttons and links
 
 - Primary: `--color-accent` background, `--color-on-accent` text, `--radius-md`, Public Sans 600.
-- Secondary: `--color-surface` background, `--color-text` text, 1 px `--color-border` border.
+- Secondary: `--color-surface` background, `--color-text` text, 1 px `--color-border` border. The "Back to the map" link of the place page takes this style, in `sm`, with the `arrow-left` icon.
 - Links: `--color-accent`, underlined, `text-underline-offset: 0.2em`.
 
 ## Map
@@ -149,7 +149,7 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 
 ## Iconography
 
-Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`, `maximize`, `minimize`. Default size 20 px, stroke 2, `currentColor`.
+Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`, `maximize`, `minimize`, `arrow-left`. Default size 20 px, stroke 2, `currentColor`.
 
 ## Focus
 

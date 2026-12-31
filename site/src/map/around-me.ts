@@ -7,7 +7,7 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { countAroundMe } from '../lib/analytics';
-import { isInParis, nearestWithin, type Coordinates, type Nearby } from '../lib/geo';
+import { distanceInMeters, isInParis, nearestWithin, type Coordinates, type Nearby } from '../lib/geo';
 import { PLACE_KINDS, tilesAround, type PlaceKind, type PlaceSummary } from '../lib/map-data';
 import { placeCard, updateNearby } from './cards';
 import { CLOSE_ZOOM, moveTo, prefersReducedMotion, showParis } from './camera';
@@ -16,6 +16,8 @@ import { loadTiles } from './tiles';
 
 const RADIUS_IN_METERS = 500;
 const MAXIMUM_PLACES = 20;
+/** Under this distance from the reader, a point tells their position (ADR-0078). */
+const NEAR_READER_IN_METERS = 100;
 /** The list is drawn again when a distance changes by this much (technical-specifications.md). */
 const DISTANCE_STEP_IN_METERS = 10;
 const HEADING_STEP_IN_DEGREES = 5;
@@ -52,6 +54,8 @@ export interface AroundMe {
   attachMap(map: MapLibreMap, markers: Markers): void;
   /** The list around an address, without following any position. */
   showAround(point: Coordinates, address: string): void;
+  /** Whether a point is where the reader is or was, or where the map was centered on them. */
+  isNearReader(point: Coordinates): boolean;
   /** Keeps only the places of these kinds in the list (ADR-0075). */
   setKinds(kinds: ReadonlySet<PlaceKind>): void;
 }
@@ -100,6 +104,9 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   let markers: Markers | null = null;
   let watchId: number | null = null;
   let position: Coordinates | null = null;
+  /** Kept until the page is left, for `isNearReader` only. */
+  let lastPosition: Coordinates | null = null;
+  let lastCentered: Coordinates | null = null;
   let following = false;
   let heading: number | null = null;
   let request = 0;
@@ -355,6 +362,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     }
     const first = position === null;
     position = next;
+    lastPosition = next;
     if (first) {
       following = true;
       setButton('active');
@@ -362,7 +370,10 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       northNote.hidden = heading !== null;
     }
     markers?.setPosition(next, coords.accuracy);
-    if (following) center(next, first ? CLOSE_ZOOM : undefined);
+    if (following) {
+      lastCentered = next;
+      center(next, first ? CLOSE_ZOOM : undefined);
+    }
     void updateList(next);
   };
 
@@ -416,7 +427,10 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   recenter.addEventListener('click', () => {
     following = true;
     recenter.hidden = true;
-    if (position) center(position);
+    if (position) {
+      lastCentered = position;
+      center(position);
+    }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && watchId !== null) pause();
@@ -447,6 +461,10 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       center(point, CLOSE_ZOOM);
       void updateList(point);
     },
+    isNearReader: (point) =>
+      [lastPosition, lastCentered].some(
+        (known) => known !== null && distanceInMeters(known, point) < NEAR_READER_IN_METERS,
+      ),
     setKinds(shownKinds) {
       kinds = shownKinds;
       if (listOrigin) void updateList(listOrigin);

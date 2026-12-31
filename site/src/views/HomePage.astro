@@ -173,7 +173,8 @@ const coverage =
 <script>
   import { LANGUAGES, type Language } from '../i18n';
   import { countAddressSearch } from '../lib/analytics';
-  import { parseDistrictSummaries, PLACE_KINDS, type DistrictSummary, type PlaceKind } from '../lib/map-data';
+  import { parseDistrictSummaries, PLACE_KINDS, type DistrictSummary, type PlaceKind, type PlaceSummary } from '../lib/map-data';
+  import { keepMapView, MAP_VIEW_HASH, readMapView, type MapView } from '../lib/map-view';
   import { createAroundMe } from '../map/around-me';
   import { isInParis } from '../lib/geo';
   import { CLOSE_ZOOM } from '../map/camera';
@@ -196,6 +197,16 @@ const coverage =
     } catch {
       return [];
     }
+  }
+
+  /** The view to come back to, after the back button or a link of a place page, not a reload. */
+  function viewToRestore(): MapView | null {
+    const [navigation] = performance.getEntriesByType('navigation');
+    const type = navigation instanceof PerformanceNavigationTiming ? navigation.type : 'navigate';
+    const linked = window.location.hash === MAP_VIEW_HASH;
+    // A reload of the page must not find the fragment again.
+    if (linked) history.replaceState(history.state, '', window.location.pathname);
+    return type === 'back_forward' || (linked && type !== 'reload') ? readMapView() : null;
   }
 
   const language: Language = LANGUAGES.find((each) => each === document.documentElement.lang) ?? 'fr';
@@ -239,12 +250,24 @@ const coverage =
     },
   );
 
-  let kinds: ReadonlySet<PlaceKind> = new Set(PLACE_KINDS);
+  const view = viewToRestore();
+  let kinds: ReadonlySet<PlaceKind> = new Set(view?.kinds ?? PLACE_KINDS);
+  aroundMe.setKinds(kinds);
   let markers: Markers | null = null;
-  createKindFilter(element('[data-kind-filter]', HTMLElement), (shown) => {
+  createKindFilter(element('[data-kind-filter]', HTMLElement), kinds, (shown) => {
     kinds = shown;
     aroundMe.setKinds(shown);
     markers?.setKinds(shown);
+  });
+
+  let places: PlaceSummary[] = [];
+  onPlacesLoaded((loaded) => (places = loaded));
+  /** The last place whose page was opened from the map or the list. */
+  let opened: PlaceSummary | null = null;
+  home.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a') : null;
+    const slug = link && /\/places\/([^/]+)\/$/.exec(link.pathname)?.[1];
+    if (slug) opened = places.find((place) => place.slug === slug) ?? null;
   });
 
   const container = element('[data-map]', HTMLElement);
@@ -261,8 +284,9 @@ const coverage =
       import('../map/map'),
       import('../map/markers'),
     ]);
-    const map = place && isInParis(place)
-      ? await createMap(container, language, place, CLOSE_ZOOM)
+    const start = view ?? (place && isInParis(place) ? { ...place, zoom: CLOSE_ZOOM } : null);
+    const map = start
+      ? await createMap(container, language, start, start.zoom)
       : await createMap(
           container,
           language,
@@ -276,6 +300,22 @@ const coverage =
     onPlacesLoaded((places) => added.setPlaces(places));
     aroundMe.attachMap(map, added);
     expansion.attachMap(map);
+    if (view?.expanded) expansion.expand();
+    window.addEventListener('pagehide', () => {
+      const { lat, lng } = map.getCenter();
+      const center = { lat, lon: lng };
+      // The position of the reader is never stored (ADR-0017): the place opened stands for it.
+      const kept = map.isMoving() || aroundMe.isNearReader(center) ? opened : center;
+      keepMapView(
+        kept && {
+          lat: kept.lat,
+          lon: kept.lon,
+          zoom: map.getZoom(),
+          kinds: [...kinds],
+          expanded: expansion.isExpanded(),
+        },
+      );
+    });
     loadVisibleTiles(map);
     // The end-to-end tests read the markers drawn on the map through it.
     Object.defineProperty(container, 'maplibre', { value: map });

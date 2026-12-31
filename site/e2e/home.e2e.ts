@@ -598,6 +598,117 @@ for (const { device, tag } of [
   });
 }
 
+test.describe('return to the map', () => {
+  const GIRAFE = '/places/hotel-de-la-girafe-pa99000001/';
+  const backToMap = (page: Page) => page.getByRole('link', { name: 'Retour à la carte' });
+
+  test('AC-SITE-45: the map comes back as it was left, not after a reload', async ({ page }) => {
+    await mockGeoplateforme(page);
+    const map = await openHome(page);
+    await page.getByRole('button', { name: 'Rues' }).click();
+    await page.getByRole('button', { name: 'Agrandir la carte' }).click();
+    await map.evaluate((element: WithMap) =>
+      element.maplibre.jumpTo({ center: [2.3447, 48.8464], zoom: 16.4 }),
+    );
+    await expect.poll(() => renderedIds(map, ['places'])).toHaveLength(2);
+
+    const expectSameMap = async () => {
+      await expect(map).toBeAttached();
+      const { lat, lon, zoom } = await centerOf(map);
+      expect(lat).toBeCloseTo(48.8464, 5);
+      expect(lon).toBeCloseTo(2.3447, 5);
+      expect(zoom).toBeCloseTo(16.4, 5);
+      await expect(page.getByRole('button', { name: 'Rues' })).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.getByRole('button', { name: 'Réduire la carte' })).toBeVisible();
+      await expect.poll(() => renderedIds(map, ['places'])).toHaveLength(2);
+    };
+    const openPlace = async () => {
+      const point = await map.evaluate((element: WithMap) =>
+        element.maplibre.project([2.34412, 48.84621]),
+      );
+      await page.mouse.click(point.x, point.y);
+      await page.locator('.place-popup').getByRole('link', { name: 'Hôtel de la Girafe' }).click();
+      await expect(page).toHaveURL(GIRAFE);
+    };
+
+    await openPlace();
+    await page.goBack();
+    await expectSameMap();
+
+    await openPlace();
+    await page.getByRole('link', { name: 'Zélie Martin' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zélie Martin');
+    await backToMap(page).click();
+    await expectSameMap();
+    await expect(page).toHaveURL('/');
+
+    await page.reload();
+    await expect(map).toBeAttached();
+    expect((await centerOf(map)).zoom).toBeLessThan(13);
+    await expect(page.getByRole('button', { name: 'Rues' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Agrandir la carte' })).toBeVisible();
+  });
+
+  test('AC-SITE-46: from a place page opened first, the button opens the map on the place', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    await page.goto(GIRAFE);
+    // The link of the page itself, which works without JavaScript.
+    await expect(backToMap(page)).toHaveAttribute('href', '/#place=48.84621,2.34412');
+
+    await backToMap(page).click();
+    const map = mapOf(page);
+    await expect(map).toBeAttached();
+    const { lat, lon, zoom } = await centerOf(map);
+    expect(lat).toBeCloseTo(48.84621, 5);
+    expect(lon).toBeCloseTo(2.34412, 5);
+    expect(zoom).toBe(16);
+  });
+
+  test.describe('with the map centered on the reader', () => {
+    /** About 250 m from the Hôtel de la Girafe, with digits that its coordinates do not have. */
+    const READER = { latitude: 48.8441, longitude: 2.3429 };
+    test.use({ geolocation: READER, permissions: ['geolocation'] });
+
+    for (const stopped of [false, true]) {
+      test(`AC-SITE-47: the position is not stored, ${stopped ? 'once stopped' : 'while followed'}`, async ({
+        page,
+      }) => {
+        await mockGeoplateforme(page);
+        const map = await openHome(page);
+        await page.getByRole('button', { name: 'Autour de moi' }).click();
+        await expect(aroundMeList(page)).toHaveCount(3);
+        await expect.poll(async () => (await centerOf(map)).lat).toBeCloseTo(READER.latitude, 5);
+        if (stopped) {
+          await page.getByRole('button', { name: 'Arrêter' }).click();
+          await expect.poll(() => renderedIds(map, ['places'])).toContain('mh-pa99000001:');
+          const point = await map.evaluate((element: WithMap) =>
+            element.maplibre.project([2.34412, 48.84621]),
+          );
+          const box = await map.boundingBox();
+          await page.mouse.click((box?.x ?? 0) + point.x, (box?.y ?? 0) + point.y);
+        }
+        await page.getByRole('link', { name: 'Hôtel de la Girafe' }).click();
+        await expect(page).toHaveURL(GIRAFE);
+
+        const stored = await page.evaluate(() =>
+          JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+        );
+        expect(stored).toContain('48.84621');
+        expect(stored).not.toContain('48.844');
+        expect(stored).not.toContain('2.3429');
+
+        await page.goBack();
+        await expect(map).toBeAttached();
+        const { lat, lon } = await centerOf(map);
+        expect(lat).toBeCloseTo(48.84621, 5);
+        expect(lon).toBeCloseTo(2.34412, 5);
+      });
+    }
+  });
+});
+
 /** The relative luminance of a computed `rgb()` color (WCAG 2.2). */
 function luminance(color: string): number {
   const [red = 0, green = 0, blue = 0] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
