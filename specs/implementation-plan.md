@@ -228,3 +228,11 @@ The button that expands the map of the home page to the whole window, on phones 
 Delivers: AC-SITE-43.
 
 Done when: the criterion is covered, and all checks pass.
+
+## [x] 24. Partial lists around the reader
+
+The tiles that fail are asked again, and the "Around me" panel says when its list may be incomplete (ADR-0077).
+
+Delivers: AC-SITE-44.
+
+Done when: the criterion is covered, and all checks pass.

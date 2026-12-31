@@ -30,6 +30,7 @@
     "empty": "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer.",
     "empty-filtered": "Aucun lieu des types choisis à moins de 500 m. Le filtre de la carte en masque d'autres.",
     "not-loaded": "Les lieux de cette zone n'ont pas pu être chargés.",
+    "partial": "La liste est peut-être incomplète : une partie de la zone n'a pas pu être chargée.",
     "unavailable": "Votre position n'est pas disponible. Cherchez une adresse à la place.",
     "outside": "Lieu-dit ne couvre que Paris pour l'instant.",
     "paused": "Votre position n'est plus suivie. Appuyez sur \"Autour de moi\" pour la suivre à nouveau.",

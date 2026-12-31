@@ -156,6 +156,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 - While active, the position is followed (foreground only) and the list shows the nearest places, up to 20, within 500 m, sorted by distance, each with its distance and a direction arrow. The map follows the reader until they move it by hand.
 - It stops when the reader stops it, leaves the page or hides the tab. When the tab is hidden, the last list stays, and says that the position is no longer followed (ADR-0057).
 - Position refused or unavailable: a message, and the address search instead. Position outside Paris: a message saying the guide covers Paris only.
+- When part of the places around the reader cannot be loaded, the site tries again by itself, and says that the list may be incomplete as long as it fails (ADR-0077).
 
 ### FS-SITE-4: map
 
@@ -318,6 +319,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-41** [e2e] On the home page, given a kind turned off in the filter, then the map shows neither its places nor its share of the district counts, a district left without any place has no marker, the open card of a hidden place closes, the last kind shown cannot be turned off, and every kind is shown again after reload.
 - **AC-SITE-42** [e2e] Given a kind turned off in the filter, then the lists of "Around me" and of the address search hold the nearest places of the other kinds, up to 20, also after the position is no longer followed; when the filter hides every place within 500 m, a message says so.
 - **AC-SITE-43** [e2e] On the home page, on a phone and on a desktop, the button of the map expands it to the whole window and `Esc` or the same button reduces it, with the same center and zoom; while it is expanded, the kind filter and "Around me" work, and the rest of the page cannot take the focus; given a refused position, the map is reduced and the address search gets the focus.
+- **AC-SITE-44** [e2e] Given a tile around the position that fails once, then "Around me" adds its places to the list without any action of the reader; given a tile that keeps failing, then the list shows the places of the others with a message saying that it may be incomplete, and the message leaves once the tile loads.
 
 ### Live
 
