@@ -205,6 +205,62 @@ test.describe('around me, before the map has loaded', () => {
   });
 });
 
+test.describe('a list opened before the map has loaded', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  /** Holds the chunk of MapLibre until the function returned is called. */
+  async function holdMap(page: Page): Promise<() => void> {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/_astro\/map\.[\w-]+\.js$/, async (route) => {
+      await released;
+      await route.continue();
+    });
+    return release;
+  }
+
+  async function expectPlacesAround(page: Page, lat: number, lon: number): Promise<void> {
+    const map = mapOf(page);
+    await expect(map).toBeAttached();
+    await expect
+      .poll(async () => {
+        const center = await centerOf(map);
+        return Math.abs(center.lat - lat) + Math.abs(center.lon - lon);
+      })
+      .toBeLessThan(0.0001);
+    expect((await centerOf(map)).zoom).toBe(16);
+    await expect
+      .poll(() => renderedIds(map, ['places']))
+      .toEqual(['mh-pa99000001:', 'plaque-9001:', 'street-90001:']);
+  }
+
+  test('AC-SITE-07, AC-SITE-08: the map starts on the reader, with their position and the places', async ({
+    page,
+  }) => {
+    await mockGeoplateforme(page);
+    const release = await holdMap(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(aroundMeList(page)).toHaveCount(3);
+
+    release();
+    await expectPlacesAround(page, POSITION.latitude, POSITION.longitude);
+    expect(await renderedIds(mapOf(page), ['position'])).toHaveLength(1);
+  });
+
+  test('AC-SITE-07, AC-SITE-13: the map starts on the address, with the places', async ({ page }) => {
+    await mockGeoplateforme(page);
+    const release = await holdMap(page);
+    await page.goto('/');
+    await page.getByRole('combobox', { name: 'Chercher une adresse' }).fill('3 rue Imag');
+    await page.getByRole('option').first().click();
+    await expect(aroundMeList(page)).toHaveCount(3);
+
+    release();
+    await expectPlacesAround(page, 48.8462, 2.3442);
+  });
+});
+
 test.describe('around me, when the page is hidden', () => {
   test.use({ geolocation: POSITION, permissions: ['geolocation'] });
 
