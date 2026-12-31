@@ -217,6 +217,7 @@ site/
             cards.ts          # copies of PlaceCard filled by the scripts
             tiles.ts          # tile loading for the visible area
             kind-filter.ts    # kinds of places shown (ADR-0075)
+            expand.ts         # map expanded to the window (ADR-0076)
             around-me.ts      # geolocation, list, follow mode
             search.ts         # address suggestions
             history.ts        # historical layers control
@@ -422,6 +423,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 - **Markers**: MapLibre layers fed by GeoJSON sources, not DOM markers, so that thousands of points stay fluid. Below zoom 15, the `districts` source (one circle per district with its count). From zoom 15, the `places` source, filled from the tiles of the visible area.
 - **Tiles** (ADR-0015): `map/tiles.ts` computes the geohash cells of precision 6 covering the visible area (`lib/geohash.ts`), fetches the missing ones, keeps them in memory for the visit, and rebuilds the `places` source. Empty cells have no file: a 404 counts as an empty cell. A cell that cannot be fetched, offline for instance, does not: it is left out and asked again at the next load.
 - **Filter by kind** (ADR-0075): `map/kind-filter.ts` holds the kinds shown, in memory only. The `places` layer is filtered by MapLibre, and the `districts` source is rebuilt from the `counts` of `/data/districts.json`. A copy of this file without `counts`, served by the worker of an earlier build, keeps its total counts. The filter works before the map is ready, for the lists.
+- **Expanded map** (ADR-0076): `map/expand.ts` adds the button under the zoom buttons, as a MapLibre control, and sets `data-expanded` on the home page block, which CSS then fixes over the window. The Fullscreen API is not used. The rest of the page is `inert` meanwhile. MapLibre follows the size of its container, and keeps its center and zoom.
 - **Cards**: a click or a tap on a place marker opens a popup with `PlaceCard` content. Keyboard access to places goes through the "Around me" list, not the map (FS-SITE-8).
 - **Attribution**: IGN attribution always visible, in the language of the page.
 - **Readiness and failure**: the markers are added as soon as the style is loaded, without waiting for the tiles, so that a tile that never answers does not hold them back. The map failure of `pages/home-page.md` is shown when the style cannot be reached, when the browser cannot draw the map, or when tiles of the base map fail before any has loaded; it is hidden again as soon as one loads.

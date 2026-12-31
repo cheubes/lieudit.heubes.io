@@ -220,3 +220,11 @@ After the publication of the 20 districts, where streets are three places out of
 Delivers: AC-SITE-41, AC-SITE-42.
 
 Done when: the criteria are covered, and all checks pass.
+
+## [x] 23. Expanded map
+
+The button that expands the map of the home page to the whole window, on phones above all (ADR-0076).
+
+Delivers: AC-SITE-43.
+
+Done when: the criterion is covered, and all checks pass.

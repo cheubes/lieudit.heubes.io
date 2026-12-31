@@ -39,6 +39,8 @@ export interface AroundMeElements {
   /** Stops "Around me" and closes the panel, as the button does. */
   close: HTMLButtonElement;
   search: HTMLInputElement;
+  /** Brings the search field back when the expanded map hides it (ADR-0076). */
+  revealSearch: () => void;
   /** The line that names the districts covered, while some are not. */
   coverage: string | null;
 }
@@ -339,6 +341,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     openPanel(translate(language, 'around-me.title'));
     northNote.hidden = true;
     showMessage(translate(language, 'around-me.unavailable'), true);
+    elements.revealSearch();
     search.focus();
   };
 

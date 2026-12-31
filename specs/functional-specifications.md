@@ -161,6 +161,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 - Map of Paris. At district level, one marker per district with its number of places. Closer, one marker per place, whose shape and color tell its kind (`style-guide.md`).
 - A filter by kind of place, over the map: monuments, plaques and streets, all shown at first. It applies to the place markers, to the counts of the districts, and to the lists of "Around me" and of the address search. At least one kind stays shown. The choice lasts until the page is left: it is never stored (ADR-0075).
+- A button expands the map of the home page to the whole window, and reduces it again. "Around me", its list and the filter stay usable there (ADR-0076).
 - A tap or click on a marker opens a card: name, kind, teaser, link to the place page.
 - Address search: suggestions as the reader types, limited to Paris. Choosing one centers the map and lists the nearest places as in FS-SITE-3.
 
@@ -316,6 +317,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-40** [e2e] On a phone with a touch screen, one finger over the map of a place page scrolls the page, leaves the map where it was and shows the two-finger message; on the home page, a tap on a place marker opens its card.
 - **AC-SITE-41** [e2e] On the home page, given a kind turned off in the filter, then the map shows neither its places nor its share of the district counts, a district left without any place has no marker, the open card of a hidden place closes, the last kind shown cannot be turned off, and every kind is shown again after reload.
 - **AC-SITE-42** [e2e] Given a kind turned off in the filter, then the lists of "Around me" and of the address search hold the nearest places of the other kinds, up to 20, also after the position is no longer followed; when the filter hides every place within 500 m, a message says so.
+- **AC-SITE-43** [e2e] On the home page, on a phone and on a desktop, the button of the map expands it to the whole window and `Esc` or the same button reduces it, with the same center and zoom; while it is expanded, the kind filter and "Around me" work, and the rest of the page cannot take the focus; given a refused position, the map is reduced and the address search gets the focus.
 
 ### Live
 
