@@ -1,8 +1,8 @@
 [
   {
     "centroid": [
-      2.336443,
-      48.862563
+      2.340539,
+      48.863025
     ],
     "id": "paris-01",
     "name_en": "1st arrondissement",
@@ -11,8 +11,8 @@
   },
   {
     "centroid": [
-      2.342803,
-      48.868279
+      2.343216,
+      48.86816
     ],
     "id": "paris-02",
     "name_en": "2nd arrondissement",
@@ -21,8 +21,8 @@
   },
   {
     "centroid": [
-      2.360001,
-      48.862872
+      2.361124,
+      48.862998
     ],
     "id": "paris-03",
     "name_en": "3rd arrondissement",
@@ -31,8 +31,8 @@
   },
   {
     "centroid": [
-      2.35763,
-      48.854341
+      2.356869,
+      48.854811
     ],
     "id": "paris-04",
     "name_en": "4th arrondissement",
@@ -41,8 +41,8 @@
   },
   {
     "centroid": [
-      2.350715,
-      48.844443
+      2.347767,
+      48.845662
     ],
     "id": "paris-05",
     "name_en": "5th arrondissement",
@@ -51,8 +51,8 @@
   },
   {
     "centroid": [
-      2.332898,
-      48.84913
+      2.335243,
+      48.851242
     ],
     "id": "paris-06",
     "name_en": "6th arrondissement",
@@ -61,8 +61,8 @@
   },
   {
     "centroid": [
-      2.312188,
-      48.856174
+      2.313372,
+      48.856854
     ],
     "id": "paris-07",
     "name_en": "7th arrondissement",
@@ -71,8 +71,8 @@
   },
   {
     "centroid": [
-      2.312554,
-      48.872721
+      2.312781,
+      48.87324
     ],
     "id": "paris-08",
     "name_en": "8th arrondissement",
@@ -81,8 +81,8 @@
   },
   {
     "centroid": [
-      2.337458,
-      48.877164
+      2.336483,
+      48.877336
     ],
     "id": "paris-09",
     "name_en": "9th arrondissement",
@@ -91,8 +91,8 @@
   },
   {
     "centroid": [
-      2.360728,
-      48.87613
+      2.360372,
+      48.874929
     ],
     "id": "paris-10",
     "name_en": "10th arrondissement",
@@ -101,8 +101,8 @@
   },
   {
     "centroid": [
-      2.380058,
-      48.859059
+      2.379492,
+      48.858772
     ],
     "id": "paris-11",
     "name_en": "11th arrondissement",
@@ -111,8 +111,8 @@
   },
   {
     "centroid": [
-      2.421324,
-      48.834974
+      2.390407,
+      48.841716
     ],
     "id": "paris-12",
     "name_en": "12th arrondissement",
@@ -121,8 +121,8 @@
   },
   {
     "centroid": [
-      2.36227,
-      48.828388
+      2.36081,
+      48.827912
     ],
     "id": "paris-13",
     "name_en": "13th arrondissement",
@@ -131,8 +131,8 @@
   },
   {
     "centroid": [
-      2.326542,
-      48.829245
+      2.327445,
+      48.830328
     ],
     "id": "paris-14",
     "name_en": "14th arrondissement",
@@ -141,8 +141,8 @@
   },
   {
     "centroid": [
-      2.292826,
-      48.840085
+      2.296236,
+      48.841175
     ],
     "id": "paris-15",
     "name_en": "15th arrondissement",
@@ -151,8 +151,8 @@
   },
   {
     "centroid": [
-      2.261971,
-      48.860392
+      2.273447,
+      48.857603
     ],
     "id": "paris-16",
     "name_en": "16th arrondissement",
@@ -161,8 +161,8 @@
   },
   {
     "centroid": [
-      2.306777,
-      48.887327
+      2.305031,
+      48.886236
     ],
     "id": "paris-17",
     "name_en": "17th arrondissement",
@@ -171,8 +171,8 @@
   },
   {
     "centroid": [
-      2.348161,
-      48.892569
+      2.341996,
+      48.889895
     ],
     "id": "paris-18",
     "name_en": "18th arrondissement",
@@ -181,8 +181,8 @@
   },
   {
     "centroid": [
-      2.384821,
-      48.887076
+      2.382991,
+      48.883393
     ],
     "id": "paris-19",
     "name_en": "19th arrondissement",
@@ -191,8 +191,8 @@
   },
   {
     "centroid": [
-      2.401188,
-      48.863461
+      2.402751,
+      48.865971
     ],
     "id": "paris-20",
     "name_en": "20th arrondissement",

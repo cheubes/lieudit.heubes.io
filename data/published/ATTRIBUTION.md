@@ -8,4 +8,4 @@
 | [Dénominations caduques des voies](https://opendata.paris.fr/explore/dataset/denominations-des-voies-caduques/) | Ville de Paris | ODbL 1.0 | 2026-12-11 |
 | [Wikidata](https://www.wikidata.org/) | Wikimedia | CC0 1.0 | 2026-12-17 |
 
-The names and the centers of the districts come from [Arrondissements de Paris](https://opendata.paris.fr/explore/dataset/arrondissements/), Ville de Paris, ODbL 1.0.
+The names of the districts, and the centers of those without a published place, come from [Arrondissements de Paris](https://opendata.paris.fr/explore/dataset/arrondissements/), Ville de Paris, ODbL 1.0.

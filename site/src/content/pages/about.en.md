@@ -15,7 +15,7 @@ Lieu-dit tells the invisible history of the places of Paris: who lived behind a 
 
 <!-- sources-table -->
 
-The names and the centers of the districts come from the [Arrondissements de Paris](https://opendata.paris.fr/explore/dataset/arrondissements/) dataset of the Ville de Paris, under ODbL 1.0. No text from Wikipedia is used.
+The names of the districts come from the [Arrondissements de Paris](https://opendata.paris.fr/explore/dataset/arrondissements/) dataset of the Ville de Paris, under ODbL 1.0. No text from Wikipedia is used.
 
 ## Licenses
 

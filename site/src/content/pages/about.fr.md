@@ -15,7 +15,7 @@ Lieu-dit raconte l'histoire invisible des lieux de Paris : qui a vécu derrièr
 
 <!-- sources-table -->
 
-Les noms et les centres des arrondissements viennent du jeu de données [Arrondissements de Paris](https://opendata.paris.fr/explore/dataset/arrondissements/) de la Ville de Paris, sous ODbL 1.0. Aucun texte de Wikipédia n'est utilisé.
+Les noms des arrondissements viennent du jeu de données [Arrondissements de Paris](https://opendata.paris.fr/explore/dataset/arrondissements/) de la Ville de Paris, sous ODbL 1.0. Aucun texte de Wikipédia n'est utilisé.
 
 ## Licences
 

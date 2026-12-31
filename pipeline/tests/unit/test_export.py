@@ -391,6 +391,25 @@ def test_the_districts_are_published_with_their_centers() -> None:
     }
 
 
+def test_a_far_place_does_not_move_the_center_of_its_district() -> None:
+    positions = [(2.35, 48.85), (2.351, 48.851), (2.359, 48.841)]
+    set_places(
+        *(
+            plaque(record.record_id, **{**record.fields, "geo_point_2d": {"lon": lon, "lat": lat}})
+            for record, (lon, lat) in zip(plaques(3), positions, strict=True)
+        ),
+        DISTRICT_RECORD,
+    )
+    complete_run()
+
+    export()
+
+    [district] = json.loads(
+        (config.PUBLISHED_DIRECTORY / "districts.json").read_text(encoding="utf-8")
+    )
+    assert district["centroid"] == [2.351, 48.85]
+
+
 @pytest.mark.parametrize(
     ("number", "suffix"), [(1, "st"), (2, "nd"), (3, "rd"), (4, "th"), (11, "th"), (12, "th")]
 )
