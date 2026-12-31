@@ -138,7 +138,8 @@
     "paris-streets": "Dénominations des voies actuelles",
     "paris-streets-former": "Dénominations caduques des voies",
     "paris-districts": "Arrondissements de Paris",
-    "wikidata": "Wikidata"
+    "wikidata": "Wikidata",
+    "wikimedia-commons": "Wikimedia Commons"
   },
   "place": {
     "back-to-map": "Retour à la carte",
@@ -148,6 +149,12 @@
     "sources-language": "Les sources sont citées en français, telles que publiées.",
     "nearby-title": "À proximité",
     "report-error": "Signaler une erreur"
+  },
+  "photo": {
+    "alternative": "Vue de : {name}",
+    "credit": "Photo :",
+    "reduced": "(réduite)",
+    "public-domain": "domaine public"
   },
   "history": {
     "title": "Hier et aujourd'hui",

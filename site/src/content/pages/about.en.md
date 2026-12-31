@@ -22,6 +22,7 @@ The names of the districts come from the [Arrondissements de Paris](https://open
 - The code of the site and the stories are in the public domain, under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 - The places and the facts are published under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), because they derive from databases of the Ville de Paris published under that license.
 - The IGN map layers are under the Licence Ouverte 2.0.
+- The photos of the monuments come from [Wikimedia Commons](https://commons.wikimedia.org/). Each keeps its own license, written under it with the name of its author. They are reduced copies, neither cropped nor retouched.
 
 The code is on [GitHub](https://github.com/cheubes/lieudit.heubes.io), and the published data is in the [data/published](https://github.com/cheubes/lieudit.heubes.io/tree/main/data/published) folder.
 
@@ -49,7 +50,7 @@ The site counts its visits, without cookie and without storing anything on your 
 
 ## Report an error or ask for a removal
 
-Each place page has a "Report an error" link, which opens a [form on GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new?template=story-error.yml) already filled in with the place concerned. A place can be removed at any time, for any reason: an error, privacy, a request from a person concerned. It leaves the site at the next publication.
+Each place page has a "Report an error" link, which opens a [form on GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new?template=story-error.yml) already filled in with the place concerned. A place can be removed at any time, for any reason: an error, privacy, a request from a person concerned. So can a photo, without its place. The removal takes effect at the next publication.
 
 ## Legal notice
 

@@ -49,6 +49,7 @@ uv run lieudit write --district paris-05 --dry-run  # stories left and estimated
 uv run lieudit write --district paris-05   # one step of a data run (write-stories skill)
 uv run lieudit review --district paris-05  # stories a verifier doubts
 uv run lieudit export --district paris-05  # update data/published/
+uv run lieudit photos --district paris-05  # photos of the monuments, then look at the contact sheet
 uv run lieudit eval --writer 2 --verifier 1  # compare a prompt change on the evaluation set
 cd site && npm run dev                    # site on http://localhost:4321
 npm run check && npm test && npm run build && npm run test:e2e
@@ -70,7 +71,7 @@ npm run check && npm test && npm run build && npm run test:e2e
 - **If one or more specifications need adjusting** (to stay consistent with each other or with the change), block the commit: propose the updates and wait for approval before applying them, then commit.
 - **Update `specs/implementation-plan.md`**: check a step only when its exit condition holds.
 - **Check `README.md` at every commit**: its status matches the implementation plan, its scope matches the functional specifications.
-- **When `data/published/` changes**, check that every published story is `verified`, and that the maintainer's verdicts on the stories the verifiers doubted are recorded (see "Human review" in `writing-and-verification.md`).
+- **When `data/published/` changes**, check that every published story is `verified`, and that the maintainer's verdicts on the stories the verifiers doubted are recorded (see "Human review" in `writing-and-verification.md`). When its photos change, check that the maintainer has looked at the contact sheet of each district concerned (ADR-0080).
 
 ## Pull requests
 

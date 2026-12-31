@@ -8,6 +8,8 @@ class License(StrEnum):
     CC0 = "CC0 1.0"
     LICENCE_OUVERTE = "Licence Ouverte 2.0"
     ODBL = "ODbL 1.0"
+    # In French, like the names of the sources in ATTRIBUTION.md.
+    PER_PHOTO = "propre à chaque photo"
 
 
 class Model(BaseModel):
@@ -155,6 +157,22 @@ class Place(Model):
     sources: tuple[str, ...]
     eligible: bool
     memorial: bool
+
+
+class Photo(Model):
+    """The reduced copy of a photo of Wikimedia Commons, with its credit (ADR-0080)."""
+
+    place_id: str
+    file: str
+    page_url: str
+    author: str | None
+    license: str
+    license_url: str | None
+    width: int
+    height: int
+    source_sha1: str
+    copy_sha256: str
+    retrieved_at: AwareDatetime
 
 
 class DroppedRecord(Model):

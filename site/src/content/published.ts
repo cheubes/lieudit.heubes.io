@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { z } from 'astro/zod';
 import { parse as parseYaml } from 'yaml';
 import { PARIS_BOUNDS } from '../lib/geo';
@@ -44,6 +44,12 @@ export const SOURCE_IDS = [
   'paris-districts',
   'wikidata',
 ] as const;
+
+/** The accepted licenses of the photos; those of `LICENSES_WITHOUT_CREDIT` need no author (ADR-0080). */
+const PHOTO_LICENSE = /^(?:CC0|Public domain|CC BY(?:-SA)? \d\.\d(?: [a-z]{2,})?)$/;
+export const PUBLIC_DOMAIN = 'Public domain';
+const LICENSES_WITHOUT_CREDIT = ['CC0', PUBLIC_DOMAIN];
+const MAXIMUM_PHOTO_PIXELS = 960;
 
 const MAXIMUM_TEASER_CHARACTERS = 140;
 const BODY_WORDS = { minimum: 40, maximum: 160 };
@@ -148,14 +154,41 @@ const exclusionsSchema = z.array(
   }),
 );
 
+export const photoSchema = z
+  .strictObject({
+    place_id: placeIdSchema,
+    file: z.string().min(1),
+    page_url: z.url({ protocol: /^https$/ }),
+    author: z.string().min(1).nullable(),
+    license: z.string().regex(PHOTO_LICENSE),
+    license_url: z.url({ protocol: /^https$/ }).nullable(),
+    width: z.number().int().min(1).max(MAXIMUM_PHOTO_PIXELS),
+    height: z.number().int().min(1).max(MAXIMUM_PHOTO_PIXELS),
+    source_sha1: z.string().min(1),
+    copy_sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    retrieved_at: dateTimeSchema,
+  })
+  .refine((photo) => photo.author !== null || LICENSES_WITHOUT_CREDIT.includes(photo.license), {
+    message: 'No author for a license that requires a credit',
+  })
+  .refine((photo) => photo.license_url !== null || photo.license === PUBLIC_DOMAIN, {
+    message: 'No address for the license',
+  });
+
+const photoExclusionsSchema = z.array(
+  z.strictObject({ file: z.string().min(1), reason: z.string().min(1), date: z.iso.date() }),
+);
+
 export const publishedPlaceSchema = placeSchema.extend({
   slug: z.string(),
+  photo: photoSchema.nullable(),
   facts: z.array(factSchema),
   stories: z.strictObject({ fr: storySchema, en: storySchema }),
 });
 
 export type Place = z.infer<typeof placeSchema>;
 export type Fact = z.infer<typeof factSchema>;
+export type Photo = z.infer<typeof photoSchema>;
 export type Story = z.infer<typeof storySchema>;
 export type District = z.infer<typeof districtSchema>;
 export type PublishedPlace = z.infer<typeof publishedPlaceSchema>;
@@ -171,6 +204,10 @@ export interface PublishedFiles {
   exclusions: string;
   meta: string;
   attribution: string;
+  photos: string;
+  photoExclusions: string;
+  /** Names of the files of `photos/`. */
+  photoFiles: string[];
 }
 
 export interface PublishedData {
@@ -190,6 +227,11 @@ export class PublishedDataError extends Error {
   }
 }
 
+/** The directory of the published data, from the directory of the site. */
+export function publishedDirectory(site = '.'): string {
+  return resolve(site, process.env.LIEUDIT_DATA_DIR ?? '../data/published');
+}
+
 export async function readPublishedFiles(directory: string): Promise<PublishedFiles> {
   const read = (name: string) => readFile(join(directory, name), 'utf-8');
   const [places, facts, stories, slugs, districts, exclusions, meta, attribution] =
@@ -203,7 +245,32 @@ export async function readPublishedFiles(directory: string): Promise<PublishedFi
       read('meta.json'),
       read('ATTRIBUTION.md'),
     ]);
-  return { places, facts, stories, slugs, districts, exclusions, meta, attribution };
+  // Absent from data published without any photo.
+  const [photos, photoExclusions, photoFiles] = await Promise.all([
+    read('photos.jsonl').catch(emptyWhenMissing('')),
+    read('photo-exclusions.yml').catch(emptyWhenMissing('')),
+    readdir(join(directory, 'photos')).catch(emptyWhenMissing<string[]>([])),
+  ]);
+  return {
+    places,
+    facts,
+    stories,
+    slugs,
+    districts,
+    exclusions,
+    meta,
+    attribution,
+    photos,
+    photoExclusions,
+    photoFiles,
+  };
+}
+
+function emptyWhenMissing<T>(empty: T): (error: NodeJS.ErrnoException) => T {
+  return (error) => {
+    if (error.code === 'ENOENT') return empty;
+    throw error;
+  };
 }
 
 /** Validates the published files, rules of data-model.md section 7, and joins them by place. */
@@ -227,6 +294,16 @@ export function validatePublishedData(files: PublishedFiles): PublishedData {
   const meta = parseDocument('meta.json', files.meta, JSON.parse, metaSchema, problems);
   const sources = parseAttribution(files.attribution, problems);
 
+  const photos = parseLines('photos.jsonl', files.photos, photoSchema, problems);
+  const photoExclusions =
+    parseDocument(
+      'photo-exclusions.yml',
+      files.photoExclusions,
+      (text) => parseYaml(text) ?? [],
+      photoExclusionsSchema,
+      problems,
+    ) ?? [];
+
   const report = (problem: string) => problems.push(problem);
   reportDuplicates('places.jsonl', 'place', places.map((place) => place.id), report);
   reportDuplicates('facts.jsonl', 'fact', facts.map((fact) => fact.id), report);
@@ -248,6 +325,26 @@ export function validatePublishedData(files: PublishedFiles): PublishedData {
     if (!placeIds.has(story.place_id)) {
       report(`stories.jsonl: ${story.place_id} ${story.lang}: belongs to no published place`);
     }
+  }
+
+  reportDuplicates('photos.jsonl', 'photo', photos.map((photo) => photo.place_id), report);
+  const photosByPlace = new Map(photos.map((photo) => [photo.place_id, photo]));
+  const photoFiles = new Set(files.photoFiles);
+  const monumentIds = new Set(
+    places.filter((place) => place.kind === 'monument').map((place) => place.id),
+  );
+  // Commons takes an underscore for a space.
+  const excludedPhotos = new Set(photoExclusions.map(({ file }) => file.replaceAll('_', ' ').trim()));
+  for (const { place_id: placeId, file } of photos) {
+    const reportPhoto = (problem: string) => report(`photos.jsonl: ${placeId}: ${problem}`);
+    if (!monumentIds.has(placeId)) reportPhoto('belongs to no published monument');
+    if (!photoFiles.has(`${placeId}.webp`)) reportPhoto('no file in photos/');
+    if (excludedPhotos.has(file)) reportPhoto('excluded in photo-exclusions.yml');
+  }
+  // A photo already reported as invalid has its record.
+  const photoIds = listedIds(files.photos, 'place_id');
+  for (const name of files.photoFiles) {
+    if (!photoIds.has(name.replace(/\.webp$/, ''))) report(`photos/${name}: no record in photos.jsonl`);
   }
 
   const publishedPlaces: PublishedPlace[] = [];
@@ -283,6 +380,7 @@ export function validatePublishedData(files: PublishedFiles): PublishedData {
         ...place,
         address: place.address && withFrenchSpaces(place.address),
         slug,
+        photo: photosByPlace.get(place.id) ?? null,
         facts: placeFacts.map((fact) => ({ ...fact, text: withFrenchSpaces(fact.text) })),
         stories: { fr: withFrenchStorySpaces(french), en: english },
       });
@@ -397,14 +495,13 @@ function reportDuplicates(
   }
 }
 
-function listedIds(text: string): Set<string> {
+function listedIds(text: string, field = 'id'): Set<string> {
   const ids = new Set<string>();
   for (const line of text.split('\n')) {
     try {
       const row: unknown = JSON.parse(line);
-      if (typeof row === 'object' && row !== null && 'id' in row && typeof row.id === 'string') {
-        ids.add(row.id);
-      }
+      const id: unknown = typeof row === 'object' && row !== null ? Reflect.get(row, field) : undefined;
+      if (typeof id === 'string') ids.add(id);
     } catch {
       continue;
     }

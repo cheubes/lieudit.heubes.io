@@ -1,0 +1,67 @@
+---
+import { PUBLIC_DOMAIN, type Photo } from '../content/published';
+import { interpolate, translate, type Language } from '../i18n';
+import { EXTERNAL_LINK_NOTE_ID } from '../lib/external-links';
+import { photoPath } from '../lib/photos';
+
+interface Props {
+  language: Language;
+  name: string;
+  photo: Photo;
+}
+
+const MAXIMUM_HEIGHT = 480;
+
+const { language, name, photo } = Astro.props;
+const license =
+  photo.license === PUBLIC_DOMAIN ? translate(language, 'photo.public-domain') : photo.license;
+// Never enlarged, and its place reserved before it loads.
+const width = Math.floor(Math.min(photo.width, (MAXIMUM_HEIGHT * photo.width) / photo.height));
+const link = { target: '_blank', rel: 'noopener', 'aria-describedby': EXTERNAL_LINK_NOTE_ID };
+---
+
+<figure>
+  <div class="frame">
+    <img
+      src={photoPath(photo)}
+      alt={interpolate(translate(language, 'photo.alternative'), { name })}
+      width={photo.width}
+      height={photo.height}
+      style={`width: min(100%, ${width}px)`}
+      fetchpriority="high"
+    />
+  </div>
+  <figcaption>
+    {translate(language, 'photo.credit')}{' '}
+    {photo.author && `${photo.author}, `}
+    {photo.license_url ? <a href={photo.license_url} {...link}>{license}</a> : license}, via{' '}
+    <a href={photo.page_url} {...link}>Wikimedia Commons</a>{' '}
+    {translate(language, 'photo.reduced')}
+  </figcaption>
+</figure>
+
+<style>
+  figure {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .frame {
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-sunken);
+  }
+
+  img {
+    display: block;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  figcaption {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+  }
+</style>

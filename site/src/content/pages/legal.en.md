@@ -19,7 +19,7 @@ Audience measurement: GoatCounter, run by Martin Tournoij, Ireland ([goatcounter
 
 ## Intellectual property
 
-The code of the site and the stories are under CC0 1.0. The places and the facts are under ODbL 1.0. The sources keep their own licenses, listed on the [About](/en/about/) page.
+The code of the site and the stories are under CC0 1.0. The places and the facts are under ODbL 1.0. Each photo is under the license written under it. The sources keep their own licenses, listed on the [About](/en/about/) page.
 
 ## Personal data
 

@@ -98,6 +98,10 @@ Used in map popups and in lists. Left rule of 4 px in the kind color. Kind badge
 
 Kind badge: icon and label, kind color text on `--color-surface`. Theme badge: `--color-text-muted` text on `--color-surface-sunken`, `--radius-sm`, not a link in V1.
 
+### Place photo (`PlacePhoto`)
+
+Under the teaser: a `<figure>` as wide as the column. The photo is whole, never cropped nor enlarged, 480 px tall at most, centered on `--color-surface-sunken`, `--radius-lg`. Its place is reserved from its size, so that the text under it does not move. Credit under it, in `xs`, `--color-text-muted`: "Photo : {author}, {license}, via Wikimedia Commons (réduite)" / "Photo: {author}, {license}, via Wikimedia Commons (reduced)", where the license links to its text and "Wikimedia Commons" to the page of the file. Without an author, the credit starts at the license; the public domain reads "domaine public" / "public domain", without a link.
+
 ### Automatic writing note (`AiNote`)
 
 Under the story, before the facts: `sparkles` icon in `--color-text-muted`, `sm` text: "Texte rédigé automatiquement à partir des faits ci-dessous, puis vérifié phrase par phrase. Comment ?" / "Text written automatically from the facts below, then checked sentence by sentence. How?" The last word links to the method section of the "About" page.

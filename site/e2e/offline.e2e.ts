@@ -115,6 +115,34 @@ test('AC-SITE-17: offline, the place page a reader landed on first reloads with 
   expect(await pageStyles()).toBe(styles);
 });
 
+test('AC-SITE-51: offline, the first place page visited reloads with its photo, and so does a later one', async ({
+  page,
+  context,
+}) => {
+  const photo = page.getByRole('figure').getByRole('img');
+  const storedPhotos = () =>
+    page.evaluate(async () => (await (await caches.open('lieudit-photos')).keys()).length);
+  await mockGeoplateforme(page);
+  await openControlled(page, PLACE_PAGE);
+  await expect.poll(storedPhotos).toBe(1);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(offlineNotice(page)).toBeVisible();
+  await expect(photo).toHaveJSProperty('naturalWidth', 960);
+
+  // Once the worker controls the site, it stores the photo of each page opened.
+  await context.setOffline(false);
+  await page.goto('/');
+  await page.evaluate(() => Promise.all(['pages', 'photos'].map((name) => caches.delete(`lieudit-${name}`))));
+  await page.goto(PLACE_PAGE);
+  await expect.poll(storedPhotos).toBe(1);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(offlineNotice(page)).toBeVisible();
+  await expect(photo).toHaveJSProperty('naturalWidth', 960);
+});
+
 test('offline, a page never opened gives the offline page of its language', async ({
   page,
   context,
