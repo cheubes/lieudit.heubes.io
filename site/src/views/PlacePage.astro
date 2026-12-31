@@ -5,6 +5,7 @@ import FactList from '../components/FactList.astro';
 import Icon from '../components/Icon.astro';
 import KindBadge from '../components/KindBadge.astro';
 import NearbyList from '../components/NearbyList.astro';
+import PlacePhoto from '../components/PlacePhoto.astro';
 import ThemeBadge from '../components/ThemeBadge.astro';
 import type { District, PublishedPlace } from '../content/published';
 import { getMeta } from '../content/queries';
@@ -85,6 +86,7 @@ const structuredData = {
       {place.address && <p class="address">{place.address}</p>}
     </header>
     <p class="teaser">{story.teaser}</p>
+    {place.photo && <PlacePhoto language={language} name={place.name} photo={place.photo} />}
     <div class="story">
       {story.body.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
     </div>

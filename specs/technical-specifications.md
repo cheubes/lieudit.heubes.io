@@ -18,12 +18,13 @@ One repository, two parts (ADR-0005): a Python pipeline that runs on the maintai
 | Data models | `pydantic` v2 |
 | LLM | None in the pipeline: agents of a Claude Code conversation, through files (ADR-0032) |
 | Exclusions file | `pyyaml` |
+| Photos | `pillow`: reduction and WebP compression (ADR-0080) |
 | CLI | `argparse` (standard library) |
 | Tests | `pytest`, `httpx2.MockTransport`, synthetic agent outputs (`tests/fixtures/`) |
 | Lint and format | `ruff` |
 | Type checking | `mypy`, strict mode, with the pydantic plugin |
 
-Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `pyyaml`. Development dependencies (`dev` group, PEP 735): `pytest`, `coverage`, `ruff`, `mypy`, `types-pyyaml`.
+Runtime dependencies: `httpx2`, `duckdb`, `pydantic`, `pyyaml`, `pillow`. Development dependencies (`dev` group, PEP 735): `pytest`, `coverage`, `ruff`, `mypy`, `types-pyyaml`.
 
 ### Site
 
@@ -110,7 +111,7 @@ pipeline/
     src/lieudit_pipeline/
         __init__.py
         __main__.py           # python -m lieudit_pipeline
-        cli.py                # fetch, build, write, review, export, stats, eval
+        cli.py                # fetch, build, write, review, export, photos, stats, eval
         config.py             # paths, thresholds, models, tokens per story, prompt versions, user agent, database lock wait
         models.py             # pydantic models: Source, Place, Fact, Story, District, PlaceSummary
         db.py                 # work database schema and access
@@ -124,6 +125,7 @@ pipeline/
             paris_districts.py
             wikidata.py
             wikidata.sparql
+            commons.py        # image names on Wikidata, credits and images on Wikimedia Commons (ADR-0080)
         exclusions.py         # places left out (data/published/exclusions.yml)
         corrections.py        # names corrected by hand (data/published/corrections.yml)
         build/
@@ -148,6 +150,7 @@ pipeline/
         review.py             # review files of the doubtful stories, verdicts
         evaluation.py         # versions of the prompts compared on data/eval/
         export.py
+        photos.py             # choice, reduction and contact sheet of the photos (ADR-0080)
         stats.py
     tests/
         conftest.py
@@ -185,7 +188,7 @@ site/
         icons/*.svg, LICENSE
         styles/tokens.css, global.css, prose.css
         layouts/BaseLayout.astro
-        components/           # Header, OfflineNotice, RefreshButton, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, KindFilter, ThemeBadge, AiNote, NearbyList
+        components/           # Header, OfflineNotice, RefreshButton, PlacePhoto, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, KindFilter, ThemeBadge, AiNote, NearbyList
         views/                # HomePage, PlacePage, DistrictPage, AboutPage, LegalPage, OfflinePage
             paths.ts          # static paths and props of the place and district pages
         pages/
@@ -197,6 +200,7 @@ site/
             en/districts/[id].astro
             404.astro
             data/districts.json.ts
+            photos/[name].webp.ts # copies of data/published/photos/
             data/tiles/[cell].json.ts
             sitemap.xml.ts, sitemap-[number].xml.ts
             manifest.webmanifest.ts, en/manifest.webmanifest.ts
@@ -205,6 +209,7 @@ site/
             geohash.ts        # encode, neighbors (pure)
             nearby.ts         # nearest places at build time (pure)
             map-data.ts       # tiles and districts of the map: grouping, parsing (pure)
+            photos.ts         # addresses of the photos (pure)
             sitemap.ts        # sitemap paths and files (pure)
             external-links.ts # external links and their screen reader note
             web-manifest.ts   # web app manifest of a language
@@ -260,6 +265,12 @@ Every source is downloaded as a full export (FS-PIPE-1). Endpoints, fields and c
 | `paris-districts` | Arrondissements (`arrondissements`) | Ville de Paris | Opendatasoft export of `opendata.paris.fr` | GeoJSON | District polygons and names. 20 records |
 | `wikidata` | Wikidata | Wikimedia | SPARQL endpoint `query.wikidata.org` (section 5, "Wikidata") | SPARQL JSON results | Facts added to monuments and to current streets, and about the persons a street is named after (ADR-0048). No place (ADR-0028) |
 
+The photos come from one more source, read by `lieudit photos` and not by `fetch` (section 5, "Photos", ADR-0080):
+
+| ID | Dataset | Publisher | Access | Format | Gives |
+|---|---|---|---|---|---|
+| `wikimedia-commons` | Wikimedia Commons | Wikimedia | API `https://commons.wikimedia.org/w/api.php` for the credits, by batches of 50 files, and `upload.wikimedia.org` for the images. The file names come from Wikidata (P18) | JSON, JPEG, PNG | The photo of `monument` places, with its author and license. 676 of the 707 published monuments on 2026-12-31 |
+
 Opendatasoft exports are at `https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/<dataset id>/exports/<geojson|csv>`.
 
 Fields read, and what the adapters must handle:
@@ -288,6 +299,7 @@ A download is accepted only once its adapter has read it whole, and found at lea
 | `lieudit review --record KEY --verdict ok\|error [--sentences LIST] [--note TEXT]` | Record one verdict of the maintainer in `data/published/reviews/`, and set the status of the story (AC-WRITE-24). `LIST`: ranks of sentences, or `teaser`, separated by commas |
 | `lieudit review --eval [--writer N] [--verifier N] [--memorial-verifier N] [--lang fr\|en [--sample 50] [--seed N]] …` | The same for the stories of an evaluation: its doubts, or a sample of its stories with `--lang`; verdicts in `data/eval/reviews/` |
 | `lieudit export --district ID` | Add or replace a district in `data/published/` (section 7) |
+| `lieudit photos --district ID` | Add or replace the photos of a district in `data/published/`, and write their contact sheet ("Photos" below) |
 | `lieudit stats` | Report of FS-PIPE-6 |
 | `lieudit eval [--writer N] [--verifier N] [--memorial-verifier N] [--dry-run]` | One step of an evaluation, then its report (`writing-and-verification.md`, section 11) |
 
@@ -363,6 +375,27 @@ Constraints of the endpoint, met during the proof of concept:
   date: 2027-03-02
 ```
 
+### Photos
+
+`lieudit photos --district <id>` (ADR-0080) reads the published monuments of the district in `data/published/places.jsonl`. It uses neither the work database nor `data/raw/`:
+
+1. **Files**: one Wikidata query gives the images (P18) of the items located in Paris that carry a Mérimée reference (P380), statements of the best rank only. When a monument has several, the first one by item ID, then by file name, is kept: the choice is stable. The files of `data/published/photo-exclusions.yml` are left out first:
+
+   ```yaml
+   - file: Example of a facade.jpg
+     reason: "The building was restored since"
+     date: 2027-03-02
+   ```
+
+2. **Credits**: the `imageinfo` property of the Commons API gives the address, the size, the type, the SHA-1, the author and the license of each file. A file that no longer exists, or that fails a rule of AC-PIPE-27, gives no photo: the reason is printed.
+3. **Copies**: a photo whose `source_sha1` is the published one keeps its copy; only its credits are read again. For the others, the reduced image of 1,280 px that Commons serves (the original when it is smaller) is downloaded, turned upright by its EXIF orientation, reduced to fit in 960 × 960 px without ever being enlarged, and written as WebP at quality 70, without metadata.
+4. **Writing**: once every photo of the district is ready, the command replaces its files and lines, and leaves the other districts as they are. It writes `ATTRIBUTION.md` and `LICENSE-DATA.md` as `export` does.
+5. **Contact sheet**: `data/work/photos/<district id>.html`, a local page with each photo, the name and address of its place, its credit and its file name, to copy into `photo-exclusions.yml`, then the places without a photo and why.
+
+Requests go one at a time, 1 s apart, with the `User-Agent` of section 4, and are sent again as those of Wikidata are, after the delay of `Retry-After` when there is one. A request that still fails, or an image that cannot be read, stops the command, and nothing is written (AC-PIPE-29). `export` removes the photos of the places that are no longer published (AC-PIPE-30).
+
+The authors and file names come from Commons, which anyone can edit: they are untrusted text (ADR-0014), kept without HTML, and escaped wherever they are shown, contact sheet included.
+
 ## 6. Story agents
 
 The pipeline calls no language model (ADR-0032). The steps and files of a run are in `writing-and-verification.md`, section 10; this section says how they are built.
@@ -390,6 +423,7 @@ Every file is computed before the first one is replaced. `exclusions.yml` is onl
 ### Content loading
 
 - `src/content.config.ts` defines a `places` collection with a custom loader that reads `../data/published/places.jsonl`, `facts.jsonl` and `stories.jsonl` (or the directory named by `LIEUDIT_DATA_DIR`), joins them by place ID, and validates each entry with a Zod schema mirroring `data-model.md` (AC-SITE-01). A `districts` collection reads `districts.json`, a `meta` collection `meta.json` (the update date), and a `sources` collection the rows of the sources table of `ATTRIBUTION.md`, in their order, for the "About" page. A `pages` collection reads the Markdown pages of `src/content/pages/`.
+- The loader also joins each place with its photo, from `photos.jsonl`, checked against `photos/` and `photo-exclusions.yml` (AC-SITE-52). A directory without `photos.jsonl` has no photo.
 - The names of the sources shown next to the facts are those of `data-model.md` ("Source"), kept in `src/i18n/` (`sources.<source id>`), since the published files do not hold them. The English About page uses them too (`pages/about-page.md`).
 - Markdown is rendered without smart punctuation, so that the straight quotation marks of the texts stay as written.
 - `src/content/published.ts` holds the schemas and the rules of `data-model.md`, section 7, that a schema cannot express: unique IDs and slugs, slugs matching `slugs.json`, facts and stories belonging to a published place, no excluded place. The loader applies both, so that invalid data fails the build. `src/content/content.test.ts` covers them on synthetic data. The identical keys of `fr.json` and `en.json` are checked by `src/i18n/index.test.ts`.
@@ -408,6 +442,7 @@ Every file is computed before the first one is replaced. `exclusions.yml` is onl
 | 404 | Any unknown URL (`404.html`), in French | |
 | Districts data | `/data/districts.json` | |
 | Tiles | `/data/tiles/<geohash6>.json` | |
+| Photos | `/photos/<place id>-<hash>.webp` | |
 | Manifest | `/manifest.webmanifest` | `/en/manifest.webmanifest` |
 | Sitemap | `/sitemap.xml` (index), `/sitemap-<n>.xml` | |
 
@@ -468,6 +503,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 |---|---|
 | Precache: `/`, `/en/`, `/offline/`, `/en/offline/`, hashed CSS and JS of the shell (those of these four pages and of the scripts they load), fonts, favicons and PWA icons, `/data/districts.json`, manifests | Cache at install, from the network (`cache: 'reload'`): the HTTP cache of the browser may still hold the files of the previous build |
 | Hashed assets (`/_astro/*`) | Cache first |
+| Photos (`/photos/*`) | Cache first, in a separate cache shared by the builds and trimmed to its 300 latest entries on each write. At activation, the worker also stores the photo of the pages open in a window, as it does for their CSS and JS (AC-SITE-51) |
 | HTML pages | Network first with a 3 s timeout, then cache, then the offline page of the language |
 | `/data/tiles/*` | Stale while revalidate. A 404, a cell left without places, deletes the stored copy |
 | `/data/*` with the `x-lieudit-refresh` header, after the refresh button (ADR-0079) | Network first with a 3 s timeout, then the stored copy |
@@ -505,7 +541,7 @@ Google Search Console and Bing Webmaster Tools are verified by DNS `TXT` records
 - `<title>`: `<place name>, <district> | Lieu-dit` on place pages; `<page title> | Lieu-dit` elsewhere. When another published place has the same name, the address replaces the district, in lower case when its source writes it in capitals ("9 bis rue Jean de Beauvais"), followed by the start of the inscription, in quotes, when the address is shared too (ADR-0059, AC-SITE-36).
 - Meta description: the teaser on place pages, a dedicated text elsewhere (`src/i18n/`).
 - `<link rel="canonical">`, `<link rel="alternate" hreflang>` for `fr`, `en` and `x-default` (French) (AC-SITE-03).
-- Open Graph tags: `og:type` (`website`), `og:site_name`, `og:locale` and `og:locale:alternate`, `og:title`, `og:description`, `og:url` (the canonical URL), `og:image` with its type, width, height and alternative text. Twitter Card tags: `twitter:card` (`summary_large_image`) and `twitter:image:alt`. The generic share image (`og-image.png`) is used on every page until place photos exist.
+- Open Graph tags: `og:type` (`website`), `og:site_name`, `og:locale` and `og:locale:alternate`, `og:title`, `og:description`, `og:url` (the canonical URL), `og:image` with its type, width, height and alternative text. Twitter Card tags: `twitter:card` (`summary_large_image`) and `twitter:image:alt`. The generic share image (`og-image.png`) is used on every page, also when the place has a photo: a share card has no room for its credit (ADR-0080).
 - Structured data on place pages (ADR-0060): JSON-LD `Article` for the story, with `headline` (the place name), `description` (the teaser), `url`, `inLanguage`, `dateModified` (the `generated_at` of the story), `about` a `Place` (or `LandmarksOrHistoricalBuildings` for monuments) with name, address and geo coordinates, and `isBasedOn` pointing to the source records.
 - `sitemap.xml` generated by an endpoint, split into a sitemap index (`/sitemap.xml`) and files of 10,000 URLs at most (`/sitemap-1.xml`, `/sitemap-2.xml`, …), referenced by `robots.txt` (AC-SITE-04). A place page has a `lastmod`, the day its story was written in the language of the page; a district page, the latest of its places; other pages have none (AC-SITE-37).
 - 404 and offline pages: `noindex`.
@@ -529,18 +565,19 @@ No other host (AC-SITE-15). The paths are in "Map", "Address search" and "Histor
 
 ## 12. Performance
 
-- Place page: no JavaScript and no style sheet of MapLibre before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22).
+- Place page: no JavaScript and no style sheet of MapLibre before the map comes into view, fonts preloaded (two files), LCP under 2.5 s on Lighthouse mobile (AC-SITE-22), also with a photo: its size is in the HTML, so that the text does not move, and it is loaded at once with a high priority, since it is often the largest element of the first screen.
+- Photos: about 100 kB each on average, about 70 MB for the 676 monuments (sample of 12 on 2026-12-31, ADR-0080).
 - Home page: MapLibre loaded with the page, but the district list, the "Around me" button and the address search are usable before the map is ready (AC-SITE-31).
 - A tile file stays under 60 kB uncompressed (ADR-0015): the build fails and names the tile otherwise (ADR-0065, AC-SITE-39).
 - Scale of Paris, projected from the 5th district and the build of 2026-12-17 (6,441 eligible places): the fullest tile would hold 120 places, about 46 kB; the page of the 16th district, the largest with 604 places, about 630 kB of HTML, 50 kB once compressed; `facts.jsonl` about 39 MB and `stories.jsonl` about 22 MB, under the limit of 100 MB per file of GitHub. A published file that nears 50 MB, where GitHub starts to warn, is revisited.
-- Build: GitHub Pages limits (1 GB published site, 10 minutes per deployment) must hold with a margin of 50%. The proof of concept built 25,041 synthetic pages with Astro 7.5 in 10 s on the maintainer's machine, with a peak of 1.6 GB of memory: 220 MB of files, 29 MB once compressed.
+- Build: the limits of GitHub Pages must hold with a margin: 30% for the 1 GB of the published site, so 700 MB at most (ADR-0080), and 50% for the 10 minutes of a deployment. On 2026-12-31, the site weighs 443 MB with the photos of the 5th district, 434 MB of them HTML, and would weigh about 515 MB with those of every monument. The proof of concept built 25,041 synthetic pages with Astro 7.5 in 10 s on the maintainer's machine, with a peak of 1.6 GB of memory: 220 MB of files, 29 MB once compressed.
 
 ## 13. Tests
 
 | Suite | Location | Scope | Runs in CI |
 |---|---|---|---|
 | Pipeline unit | `pipeline/tests/unit/` | Adapters on synthetic extracts, build steps, templates, sentence splitting, steps of a run on synthetic agent outputs, deterministic checks, retries, resume, agent definitions, review recording, export | yes |
-| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, IGN layers, address search. Any other test that reaches the network fails | no (ADR-0013) |
+| Pipeline live | `pipeline/tests/live/`, marker `live` | `[live]` criteria: sources, photos, IGN layers, address search. Any other test that reaches the network fails | no (ADR-0013) |
 | Site unit | `site/src/**/*.test.ts` | `lib/` pure functions, content validation | yes |
 | End to end | `site/e2e/*.e2e.ts` | `[e2e]` criteria on the built site (`astro preview`), Chromium on a desktop screen, and on an emulated phone (Pixel 7: touch screen, phone screen) for the scenarios tagged `@mobile` only (ADR-0066), with routes of the browser context mocking `data.geopf.fr` (a synthetic style, tiles answered by empty files or a blank image, geocoding by a fixture; ADR-0043) and Playwright's geolocation and offline emulation. Service workers are blocked, since `page.route` does not see their requests, except in the scenarios about them (AC-SITE-16, AC-SITE-17, AC-SITE-18) | yes |
 

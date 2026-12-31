@@ -10,7 +10,7 @@ An open dataset the pipeline reads. The list, with endpoints and adapters, is "S
 
 | Attribute | Type | Description |
 |---|---|---|
-| `id` | string | Kebab-case identifier: `merimee`, `paris-plaques`, `paris-streets`, `paris-streets-former`, `paris-districts`, `wikidata` |
+| `id` | string | Kebab-case identifier: `merimee`, `paris-plaques`, `paris-streets`, `paris-streets-former`, `paris-districts`, `wikidata`, `wikimedia-commons` (photos only, no fact) |
 | `name_fr`, `name_en` | string | Display name, shown next to each fact |
 | `publisher` | string | Producer, for the attribution |
 | `license` | License | See "Licenses and attribution" |
@@ -113,6 +113,25 @@ The text of one place in one language.
 | `rejected` | Failed an attempt, or found faulty by the maintainer. Kept in the work database with the reasons |
 | `unwritten` | Rejected three times, or not written yet. The place is not published. Written again when its facts change, or on request with `write --unwritten` (ADR-0072) |
 
+### Photo
+
+The photo of a place, from Wikimedia Commons (ADR-0080). One at most per place, for the `monument` kind only.
+
+| Attribute | Type | Description |
+|---|---|---|
+| `place_id` | string | |
+| `file` | string | Name of the file on Commons, without `File:` |
+| `page_url` | string | Page of the file on Commons |
+| `author` | string or null | Plain text: the `Attribution` field of Commons when the author asks for a given credit, otherwise `Artist`, without its HTML. Null only when the license requires no credit |
+| `license` | string | Short name given by Commons: `CC BY-SA 4.0` |
+| `license_url` | string or null | Null for the public domain |
+| `width`, `height` | integer | Size of the published copy, in pixels |
+| `source_sha1` | string | SHA-1 of the original, given by Commons. Decides whether the photo must be downloaded again |
+| `copy_sha256` | string | SHA-256 of the published copy. Its first 8 digits are in the URL of the photo on the site |
+| `retrieved_at` | string | UTC date-time of the download of the photo |
+
+Accepted licenses, a closed list: `CC0`, `Public domain`, `CC BY` and `CC BY-SA`, in any version and any national adaptation (`CC BY-SA 3.0 de`).
+
 ### Theme
 
 Closed list. Assigned to a place by the writer among these values only.
@@ -172,14 +191,17 @@ A Wikidata item carrying a Mérimée reference (property P380) of a place in Par
 | `districts.json` | Districts without geometry | ODbL 1.0 |
 | `exclusions.yml` | Excluded place IDs, each with a reason and a date | CC0 1.0 |
 | `corrections.yml` | Names corrected by hand, by place ID, each with a reason and a date (ADR-0061) | CC0 1.0 |
+| `photos.jsonl` | One Photo per line | CC0 1.0 |
+| `photos/<place id>.webp` | Reduced copy of each photo | The one of the photo, in `photos.jsonl` |
+| `photo-exclusions.yml` | Photos left out, by file name on Commons, each with a reason and a date (ADR-0080) | CC0 1.0 |
 | `reviews/<run id>.jsonl` | The maintainer's verdicts on the stories that a verifier doubted (`writing-and-verification.md`, section 8) | CC0 1.0 |
 | `meta.json` | Update date, pipeline version, counts per kind and district, prompt versions, models | CC0 1.0 |
 | `LICENSE-DATA.md` | Which file falls under which license | |
-| `ATTRIBUTION.md` | Every source used by a published fact: name, publisher, license, dataset URL, retrieval date (AC-PIPE-11) | |
+| `ATTRIBUTION.md` | Every source used by a published fact, and Wikimedia Commons when a photo is published: name, publisher, license, dataset URL, retrieval date (AC-PIPE-11) | |
 
 Rules:
 
-- One JSON object per line, UTF-8, keys sorted, lines sorted by ID (by `place_id` then `lang` for stories), final newline. Two exports of the same data are byte-identical (AC-PIPE-09).
+- One JSON object per line, UTF-8, keys sorted, lines sorted by ID (by `place_id` then `lang` for stories, by `place_id` for photos), final newline. Two exports of the same data are byte-identical (AC-PIPE-09).
 - The work files (`data/raw/`, `data/work/`) are not committed (`technical-specifications.md`, "Repository layout").
 
 ## 4. Licenses and attribution
@@ -189,6 +211,7 @@ Rules:
 | `merimee` | Licence Ouverte / Open Licence 2.0 | Attribution: source and date. Each record also carries a `Copyright` field ("© Monuments historiques, <year>"): the attribution names "Monuments historiques" |
 | `paris-plaques`, `paris-streets`, `paris-streets-former`, `paris-districts` | ODbL 1.0 | Attribution, and a derived database shared under ODbL |
 | `wikidata` | CC0 1.0 | None |
+| `wikimedia-commons` (photos) | The one of each file: CC BY, CC BY-SA, CC0 or public domain | For CC BY and CC BY-SA: the author, the license with its link, the link to the file, and the mention that the photo was reduced, next to it. A reduced copy of a CC BY-SA photo stays under the same license. The same credit is shown for the others, with the author when known |
 | Map layers (IGN) | Licence Ouverte 2.0 | Attribution on the map |
 
 Consequences (ADR-0009):
@@ -196,6 +219,7 @@ Consequences (ADR-0009):
 - `places.jsonl`, `facts.jsonl` and `districts.json` hold data derived from ODbL sources: they are published under ODbL 1.0.
 - Stories are produced works, published under CC0 1.0, like the code. Each place page still credits the sources of its facts.
 - Wikipedia text is never used as input: its CC BY-SA license would bind the stories (ADR-0006). Wikipedia articles may be linked from a fact's source.
+- A photo is shown next to the story, without being mixed with it: its license binds neither the story nor the data (ADR-0080).
 - The "About" page and `ATTRIBUTION.md` list every source. The map shows the IGN attribution.
 
 ## 5. Site data derived at build time
@@ -206,6 +230,7 @@ The site build reads `data/published/` and generates, as static files (`technica
 |---|---|
 | Place pages | One per place and language |
 | District pages | One per district and language |
+| `/photos/<place id>-<hash>.webp` | Copy of each photo, `hash` being the first 8 digits of `copy_sha256`: a photo that changes has a new URL |
 | `/data/districts.json` | ID, number, names, centroid, count of places, `counts` of places by kind (ADR-0075) |
 | `/data/tiles/<geohash>.json` | Places of one geohash cell of precision 6 (about 1.2 × 0.6 km), as `PlaceSummary` (ADR-0015) |
 | `sitemap.xml` | All indexable pages (AC-SITE-04) |
@@ -236,4 +261,5 @@ Checked by the pipeline tests on export, and again by the site's content validat
 - teaser and body lengths respect "Story";
 - every `fact_ids` entry of a story's sentences exists among the place's facts;
 - no excluded place ID appears in `places.jsonl`;
+- every photo belongs to a published monument, has an accepted license, an author unless its license requires no credit, and its file in `photos/`; every file of `photos/` has its record; no excluded photo appears in `photos.jsonl` (AC-SITE-52);
 - `src/i18n/fr.json` and `en.json` have exactly the same keys.

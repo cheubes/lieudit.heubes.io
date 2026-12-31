@@ -19,12 +19,16 @@ const CACHES = {
   assets: `${CACHE_PREFIX}assets`,
   tiles: `${CACHE_PREFIX}tiles`,
   map: `${CACHE_PREFIX}map`,
+  photos: `${CACHE_PREFIX}photos`,
 };
 const GEOPLATEFORME = 'https://data.geopf.fr';
 const MAP_CACHE_MAX_ENTRIES = 2000;
+const PHOTO_CACHE_MAX_ENTRIES = 300;
 const NETWORK_TIMEOUT_MS = 3000;
 /** The hashed CSS and JS that a page loads from its HTML. */
 const PAGE_ASSET = /\/_astro\/[\w.-]+\.(?:css|js|mjs)/g;
+/** The photo of a place page: its URL changes with it (ADR-0080). */
+const PAGE_PHOTO = /\/photos\/[\w-]+\.webp/;
 /** Hashed files named in a script, read as `scripts/build-sw.ts` reads them. */
 const ASSET_REFERENCE = /(?:_astro\/|\.\/)([\w.-]+\.(?:css|js|mjs))/g;
 /** Set on the root element of a page served from the cache, for the offline notice. */
@@ -65,8 +69,8 @@ self.addEventListener('activate', (event) => {
 });
 
 /**
- * Stores a page opened before the worker existed, with the hashed files its HTML loads: the
- * reader may land on any page, and only the shell pages are precached.
+ * Stores a page opened before the worker existed, with the hashed files and the photo its HTML
+ * loads: the reader may land on any page, and only the shell pages are precached.
  */
 async function storeOpenPage(url: URL): Promise<void> {
   if (url.origin !== self.location.origin) return;
@@ -86,6 +90,11 @@ async function storeOpenPage(url: URL): Promise<void> {
         if (asset.ok) await store(CACHES.assets, path, asset);
       }),
     );
+    const photo = PAGE_PHOTO.exec(html)?.[0];
+    if (photo && !(await caches.match(photo, MATCH))) {
+      const copy = await fetch(photo, { cache: 'force-cache' });
+      if (copy.ok) await store(CACHES.photos, photo, copy, PHOTO_CACHE_MAX_ENTRIES);
+    }
   } catch {
     // Offline at activation: the page is stored at its next online visit.
   }
@@ -143,6 +152,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(event));
   } else if (url.pathname.startsWith('/_astro/')) {
     event.respondWith(cacheFirst(event, CACHES.assets));
+  } else if (url.pathname.startsWith('/photos/')) {
+    event.respondWith(cacheFirst(event, CACHES.photos, PHOTO_CACHE_MAX_ENTRIES));
   } else if (url.pathname.startsWith('/data/tiles/')) {
     event.respondWith(
       isRefresh(request)

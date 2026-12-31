@@ -138,7 +138,8 @@
     "paris-streets": "Current street names",
     "paris-streets-former": "Former street names",
     "paris-districts": "Districts of Paris",
-    "wikidata": "Wikidata"
+    "wikidata": "Wikidata",
+    "wikimedia-commons": "Wikimedia Commons"
   },
   "place": {
     "back-to-map": "Back to the map",
@@ -148,6 +149,12 @@
     "sources-language": "Sources are quoted in French, as published.",
     "nearby-title": "Nearby",
     "report-error": "Report an error"
+  },
+  "photo": {
+    "alternative": "View of: {name}",
+    "credit": "Photo:",
+    "reduced": "(reduced)",
+    "public-domain": "public domain"
   },
   "history": {
     "title": "Then and now",

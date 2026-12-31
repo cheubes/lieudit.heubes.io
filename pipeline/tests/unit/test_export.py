@@ -179,6 +179,28 @@ def test_a_place_that_is_no_longer_eligible_leaves() -> None:
     assert "plaque-9001" in document("slugs.json")
 
 
+def test_the_photo_of_a_place_leaves_with_it() -> None:
+    """AC-PIPE-30"""
+    set_places(*plaques(2))
+    complete_run()
+    export()
+    directory = config.PUBLISHED_DIRECTORY
+    (directory / "photos").mkdir()
+    rows = [{"place_id": place_id, "retrieved_at": "2030-01-05T00:00:00Z"} for place_id in TWO]
+    lines = "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows)
+    (directory / "photos.jsonl").write_text(lines, encoding="utf-8")
+    for place_id in TWO:
+        (directory / "photos" / f"{place_id}.webp").write_bytes(b"photo")
+
+    set_places(*plaques(1))
+    assert export() == 0
+
+    assert published("photos.jsonl") == rows[:1]
+    assert [path.name for path in (directory / "photos").iterdir()] == ["plaque-9000.webp"]
+    attribution = (directory / "ATTRIBUTION.md").read_text(encoding="utf-8")
+    assert "propre à chaque photo | 2030-01-05 |" in attribution
+
+
 def test_an_excluded_place_leaves_whatever_its_district() -> None:
     """AC-PIPE-08"""
     set_places(*plaques(2))

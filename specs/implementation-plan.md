@@ -252,3 +252,19 @@ The button in the header of the installed site that refreshes the page and its d
 Delivers: AC-SITE-48, AC-SITE-49.
 
 Done when: the criteria are covered, and all checks pass.
+
+## [x] 27. Photos of the monuments: code
+
+The `lieudit photos` command, the photo and its credit on the place pages, its offline copy, and the mentions of the About and legal notice pages (ADR-0080), on synthetic data. `README.md` and the commands of `CLAUDE.md` follow.
+
+Delivers: AC-PIPE-26, AC-PIPE-27, AC-PIPE-28, AC-PIPE-29, AC-PIPE-30, AC-PIPE-31, AC-SITE-50, AC-SITE-51, AC-SITE-52, AC-LIVE-06.
+
+Done when: the criteria are covered, and all checks pass.
+
+## [ ] 28. Photos of the monuments: data
+
+The photos of the 5th district first, in a pull request of their own. Then those of the other districts, once the maintainer has judged the result on the site.
+
+Delivers: none.
+
+Done when: the maintainer has looked at the contact sheet of each district, the 20 districts are published, the total weight is compared with the estimate of ADR-0080, and AC-SITE-22 is checked again on a place page with a photo.

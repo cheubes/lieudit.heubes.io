@@ -22,6 +22,7 @@ Les noms des arrondissements viennent du jeu de données [Arrondissements de Par
 - Le code du site et les histoires sont dans le domaine public, sous [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr).
 - Les lieux et les faits sont publiés sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), parce qu'ils dérivent de bases de la Ville de Paris publiées sous cette licence.
 - Les fonds de carte de l'IGN sont sous Licence Ouverte 2.0.
+- Les photos des monuments viennent de [Wikimedia Commons](https://commons.wikimedia.org/). Chacune garde sa licence, écrite sous elle avec le nom de son auteur. Ce sont des copies réduites, ni recadrées ni retouchées.
 
 Le code est sur [GitHub](https://github.com/cheubes/lieudit.heubes.io), et les données publiées sont dans le dossier [data/published](https://github.com/cheubes/lieudit.heubes.io/tree/main/data/published).
 
@@ -49,7 +50,7 @@ Le site compte ses visites, sans cookie et sans rien enregistrer sur votre appar
 
 ## Signaler une erreur ou demander un retrait
 
-Chaque page de lieu a un lien "Signaler une erreur", qui ouvre un [formulaire sur GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new?template=story-error.yml) déjà rempli avec le lieu concerné. Un lieu peut être retiré à tout moment, pour toute raison : une erreur, la vie privée, la demande d'une personne concernée. Il disparaît du site à la publication suivante.
+Chaque page de lieu a un lien "Signaler une erreur", qui ouvre un [formulaire sur GitHub](https://github.com/cheubes/lieudit.heubes.io/issues/new?template=story-error.yml) déjà rempli avec le lieu concerné. Un lieu peut être retiré à tout moment, pour toute raison : une erreur, la vie privée, la demande d'une personne concernée. Une photo peut l'être aussi, sans le lieu. Le retrait prend effet à la publication suivante.
 
 ## Mentions légales
 

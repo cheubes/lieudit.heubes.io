@@ -21,6 +21,7 @@ from lieudit_pipeline.llm.run import current_stories
 from lieudit_pipeline.models import Fact, Language, Place, PlaceKind, Story, StoryStatus, Theme
 from lieudit_pipeline.review import Reviewed, read_reviewed
 from lieudit_pipeline.sources import ADAPTERS
+from lieudit_pipeline.sources.commons import SOURCE as COMMONS
 
 MAXIMUM_SLUG_CHARACTERS = 60
 
@@ -32,11 +33,14 @@ LICENSE_DATA = """\
 | Files | License |
 |---|---|
 | `places.jsonl`, `facts.jsonl`, `districts.json` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
-| `stories.jsonl`, `slugs.json`, `meta.json`, `exclusions.yml`, `corrections.yml`, `reviews/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `stories.jsonl`, `slugs.json`, `meta.json`, `exclusions.yml`, `corrections.yml`, `photos.jsonl`, `photo-exclusions.yml`, `reviews/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `photos/` | The license of each photo, with its author, in `photos.jsonl` |
 
 The places, the facts and the districts derive from datasets of the Ville de Paris published under
 the ODbL, so they are under the same license. Their sources, with their own licenses, are listed in
 `ATTRIBUTION.md`.
+
+The photos come from Wikimedia Commons. They are reduced copies, under the license of the original.
 """  # noqa: E501
 
 
@@ -129,11 +133,16 @@ def write_files(
     facts.sort(key=lambda row: fact_order(str(row["id"])))
     story_rows.sort(key=lambda row: (str(row["place_id"]), str(row["lang"])))
 
+    published_ids = {row["id"] for row in places}
     slugs = read_json(directory / "slugs.json")
     for place in places:
         slugs.setdefault(str(place["id"]), make_slug(str(place["name"]), str(place["id"])))
 
-    contents = {
+    photos = [
+        row for row in read_lines(directory / "photos.jsonl") if row["place_id"] in published_ids
+    ]
+
+    contents: dict[str, str | bytes] = {
         "places.jsonl": "".join(map(dump_row, places)),
         "facts.jsonl": "".join(map(dump_row, facts)),
         "stories.jsonl": "".join(map(dump_row, story_rows)),
@@ -141,15 +150,29 @@ def write_files(
         "districts.json": dump_document(describe_districts(connection, places)),
         "meta.json": dump_document(describe_publication(places, facts, story_rows)),
         "LICENSE-DATA.md": LICENSE_DATA,
-        "ATTRIBUTION.md": describe_attribution(facts),
+        "ATTRIBUTION.md": describe_attribution(facts, photos),
     }
+    if (directory / "photos.jsonl").exists():
+        contents["photos.jsonl"] = "".join(map(dump_row, photos))
     if not config.EXCLUSIONS_PATH.exists():
         contents[config.EXCLUSIONS_PATH.name] = "[]\n"
     # Everything is computed before the first file changes.
+    write_contents(contents)
+    remove_stale_photos(photos)
+
+
+def write_contents(contents: Mapping[str, str | bytes]) -> None:
     for name, content in contents.items():
-        partial = directory / f"{name}.partial"
-        partial.write_text(content, encoding="utf-8")
-        partial.replace(directory / name)
+        partial = config.PUBLISHED_DIRECTORY / f"{name}.partial"
+        partial.write_bytes(content.encode() if isinstance(content, str) else content)
+        partial.replace(config.PUBLISHED_DIRECTORY / name)
+
+
+def remove_stale_photos(photos: Iterable[Row]) -> None:
+    kept = {f"{photo['place_id']}.webp" for photo in photos}
+    for path in (config.PUBLISHED_DIRECTORY / "photos").glob("*.webp"):
+        if path.name not in kept:
+            path.unlink()
 
 
 def read_lines(path: Path) -> list[Row]:
@@ -264,8 +287,9 @@ def distinct(rows: Iterable[Row], *names: str) -> list[str]:
     return sorted({str(row[name]) for row in rows for name in names if row.get(name) is not None})
 
 
-def describe_attribution(facts: Sequence[Row]) -> str:
-    """Every source of a published fact, and the districts, with its last download."""
+def describe_attribution(facts: Sequence[Row], photos: Sequence[Row]) -> str:
+    """Every source of a published fact, of the photos, and of the districts, with its last
+    download."""
     dates: dict[str, str] = {}
     for fact in facts:
         source_id, date = str(fact["source_id"]), str(fact["retrieved_at"])[:10]
@@ -276,12 +300,13 @@ def describe_attribution(facts: Sequence[Row]) -> str:
         "| Source | Publisher | License | Retrieved on |",
         "|---|---|---|---|",
     ]
-    for source_id, adapter in ADAPTERS.items():
-        source = adapter.source
-        if source_id in dates:
+    if photos:
+        dates[COMMONS.id] = max(str(photo["retrieved_at"])[:10] for photo in photos)
+    for source in (*(adapter.source for adapter in ADAPTERS.values()), COMMONS):
+        if source.id in dates:
             lines.append(
                 f"| [{source.name_fr}]({source.dataset_url}) | {source.publisher} "
-                f"| {source.license} | {dates[source_id]} |"
+                f"| {source.license} | {dates[source.id]} |"
             )
     districts = ADAPTERS["paris-districts"].source
     lines += [

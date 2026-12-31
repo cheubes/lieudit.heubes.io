@@ -12,6 +12,7 @@ const ENGLISH_TEXTS: Record<string, string> = {
   'Licence Ouverte 2.0': 'Open Licence 2.0',
   'ODbL 1.0': 'ODbL 1.0',
   'CC0 1.0': 'CC0 1.0',
+  'propre à chaque photo': 'specific to each photo',
 };
 
 /**

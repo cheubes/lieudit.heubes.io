@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from importlib.metadata import version
 
 import duckdb
+import httpx2
 
 from lieudit_pipeline import config
 from lieudit_pipeline.build.normalize import Origin
@@ -35,6 +36,7 @@ from lieudit_pipeline.llm.run import (
     start_run,
 )
 from lieudit_pipeline.models import Language, PlaceKind
+from lieudit_pipeline.photos import PhotosError, publish_photos
 from lieudit_pipeline.review import (
     TEASER,
     ReviewError,
@@ -44,6 +46,7 @@ from lieudit_pipeline.review import (
     record_verdict,
 )
 from lieudit_pipeline.sources import ADAPTERS
+from lieudit_pipeline.sources.commons import CommonsError
 from lieudit_pipeline.stats import describe_stories
 
 COMMANDS = {
@@ -52,6 +55,7 @@ COMMANDS = {
     "write": "run one step of the writing of a district",
     "review": "list the stories that a verifier doubts, or record a verdict",
     "export": "publish a district",
+    "photos": "publish the photos of the monuments of a district",
     "stats": "report the state of the places and the stories",
     "eval": "compare prompt versions on the evaluation set",
 }
@@ -77,7 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--source", choices=ADAPTERS, metavar="ID", help=f"only this source: {', '.join(ADAPTERS)}"
     )
     write, review, evaluate = commands["write"], commands["review"], commands["eval"]
-    for command in (write, commands["export"]):
+    for command in (write, commands["export"], commands["photos"]):
         command.add_argument(
             "--district",
             required=True,
@@ -279,6 +283,16 @@ def run_export(district: str) -> int:
     return 0
 
 
+def run_photos(district: str) -> int:
+    with create_client() as client:
+        result = publish_photos(client, district)
+    print(f"{district}: {result.photos} photos published, {len(result.left_out)} left out")
+    for name, reason in result.left_out:
+        print(f"  {name}: {reason}")
+    print(f"To look at before publishing: {result.sheet}")
+    return 0
+
+
 def run_stats() -> int:
     with open_database(config.DATABASE_PATH) as connection:
         print(describe_stories(connection))
@@ -310,7 +324,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     try:
         return run_command(arguments)
-    except (ReviewError, ExportError, EvaluationError, DatabaseLockedError) as error:
+    except (
+        ReviewError,
+        ExportError,
+        EvaluationError,
+        DatabaseLockedError,
+        PhotosError,
+        CommonsError,
+        httpx2.HTTPError,
+    ) as error:
         print(f"lieudit {arguments.command}: {error}", file=sys.stderr)
         return 1
 
@@ -321,6 +343,8 @@ def run_command(arguments: argparse.Namespace) -> int:
         return run_fetch(arguments.source)
     if command == "build":
         return run_build()
+    if command == "photos":
+        return run_photos(arguments.district)
     if command == "eval":
         with evaluated_version(
             arguments.writer, arguments.verifier, arguments.memorial_verifier

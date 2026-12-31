@@ -218,6 +218,47 @@ test('AC-SITE-05: the English place page labels the facts in English and keeps t
   expect(report.searchParams.get('page')).toBe(`${SITE}/en${PLACE}`);
 });
 
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`photo, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, () => {
+    test.use({ javaScriptEnabled });
+
+    test('AC-SITE-50: a monument shows its photo with its credit, and the others have no frame', async ({
+      page,
+      baseURL,
+    }) => {
+      await page.goto(PLACE);
+      const figure = page.getByRole('main').getByRole('figure');
+      const photo = figure.getByRole('img', { name: 'Vue de : Hôtel de la Girafe' });
+      await expect(photo).toBeVisible();
+      await expect(photo).toHaveJSProperty('naturalWidth', 960);
+      expect(new URL((await photo.getAttribute('src')) ?? '', baseURL).origin).toBe(baseURL);
+      await expect(figure).toContainText(
+        'Photo : Ada Exemple, CC BY-SA 4.0, via Wikimedia Commons (réduite)',
+      );
+      await expect(figure.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(
+        'href',
+        'https://creativecommons.org/licenses/by-sa/4.0',
+      );
+      await expect(figure.getByRole('link', { name: 'Wikimedia Commons' })).toHaveAttribute(
+        'href',
+        'https://commons.wikimedia.org/wiki/File:H%C3%B4tel_de_la_Girafe.jpg',
+      );
+
+      await page.goto(`/en${PLACE}`);
+      await expect(figure.getByRole('img', { name: 'View of: Hôtel de la Girafe' })).toBeVisible();
+      await expect(figure).toContainText(
+        'Photo: Ada Exemple, CC BY-SA 4.0, via Wikimedia Commons (reduced)',
+      );
+
+      for (const path of ['/places/fontaine-du-heron-pa99000002/', '/places/zelie-martin-9001/']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(figure).toHaveCount(0);
+      }
+    });
+  });
+}
+
 test('AC-SITE-06: a district page lists every published place of the district, each linking to its page', async ({
   page,
 }) => {

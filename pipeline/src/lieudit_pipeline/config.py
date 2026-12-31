@@ -12,6 +12,8 @@ EVALUATION_DIRECTORY = REPOSITORY_ROOT / "data" / "eval"
 EVALUATION_WORK_DIRECTORY = REPOSITORY_ROOT / "data" / "work" / "eval"
 EXCLUSIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "exclusions.yml"
 CORRECTIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "corrections.yml"
+PHOTO_EXCLUSIONS_PATH = REPOSITORY_ROOT / "data" / "published" / "photo-exclusions.yml"
+PHOTO_SHEETS_DIRECTORY = REPOSITORY_ROOT / "data" / "work" / "photos"
 
 REPOSITORY_URL = "https://github.com/cheubes/lieudit.heubes.io"
 USER_AGENT = f"lieudit.heubes.io/{version('lieudit-pipeline')} (+{REPOSITORY_URL})"
@@ -23,6 +25,11 @@ DATABASE_LOCK_POLL_SECONDS = 1.0
 # Eligibility (ADR-0029) and attachment of the Wikidata streets (ADR-0028).
 MINIMUM_NARRATIVE_CHARACTERS = 200
 MAXIMUM_STREET_DISTANCE_METERS = 100.0
+
+# Photos of the monuments (ADR-0080): longest side of a copy, and of the smallest original.
+PHOTO_PIXELS = 960
+MINIMUM_PHOTO_PIXELS = 600
+PHOTO_QUALITY = 70
 
 # Stories (specs/writing-and-verification.md). The agent definitions hold the same models.
 WRITER_MODEL = "claude-sonnet-5-5"

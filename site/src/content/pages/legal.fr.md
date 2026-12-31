@@ -19,7 +19,7 @@ Mesure d'audience : GoatCounter, exploité par Martin Tournoij, Irlande ([goatc
 
 ## Propriété intellectuelle
 
-Le code du site et les histoires sont sous CC0 1.0. Les lieux et les faits sont sous ODbL 1.0. Les sources restent sous leurs propres licences, listées dans la page [À propos](/about/).
+Le code du site et les histoires sont sous CC0 1.0. Les lieux et les faits sont sous ODbL 1.0. Chaque photo est sous la licence écrite sous elle. Les sources restent sous leurs propres licences, listées dans la page [À propos](/about/).
 
 ## Données personnelles
 

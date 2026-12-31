@@ -47,5 +47,6 @@ The site counts its page views and a few events with [GoatCounter](https://www.g
 
 - Code and stories: [CC0 1.0 Universal](LICENSE).
 - Places, facts and districts in `data/published/`: ODbL 1.0, since they derive from datasets of the Ville de Paris under ODbL. See `data/published/LICENSE-DATA.md` and `data/published/ATTRIBUTION.md`.
+- Photos of the monuments: Wikimedia Commons, each under its own license, with its author, in `data/published/photos.jsonl`.
 - Map layers: IGN, under their own license, credited on the map.
 - Fonts: Fraunces and Public Sans, SIL Open Font License 1.1 (`site/public/fonts/`). Icons: Lucide, ISC License (`site/src/icons/LICENSE`).

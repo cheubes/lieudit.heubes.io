@@ -37,7 +37,7 @@ A text guide to the invisible heritage of Paris. Wherever the reader stands, or 
 - Audio, text-to-speech, guided walks and itineraries (ADR-0003).
 - Cities other than Paris. The data model and the URLs allow them later (`data-model.md`).
 - Proximity notifications and background location (ADR-0017).
-- Photos of places. Wikimedia Commons images, with their per-file licenses, are a later step.
+- Photos of streets and plaques, and any generated illustration. Only the monuments have a photo (FS-CONTENT-8, ADR-0080).
 - Filtering or browsing by theme. Themes are stored for a later filter (`data-model.md`).
 - User contributions, comments, ratings, accounts.
 - A back-office of our own, and any measurement that follows a reader across visits or sites (ADR-0073).
@@ -104,6 +104,13 @@ A memorial place is a plaque or a place whose facts tell of deaths, deportation,
 - follow a dedicated tone: restraint, the names and words of the inscription, no narrative effect, no hook in the teaser;
 - are checked against these rules by a second verifier, dedicated to them, before publication (ADR-0069); a person reads those it doubts.
 
+### FS-CONTENT-8: photos
+
+- The page of a monument shows one photo of it, when Wikimedia Commons has one under an accepted license (`data-model.md`, "Photo"). Other places, and monuments without a photo, show nothing in its stead (ADR-0080).
+- The photo comes with its author, its license and a link to its page on Commons. It is reduced, never cropped nor retouched.
+- A photo is not a fact: no story rests on it, and the agents never receive it.
+- The maintainer looks at the photos before they are published. A photo that is wrong, outdated, or shows people who can be recognized as its subject, is left out (`data/published/photo-exclusions.yml`), as is a photo whose removal is requested.
+
 ## 6. Pipeline
 
 The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technical-specifications.md`, "Pipeline").
@@ -135,6 +142,10 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 ### FS-PIPE-6: stats
 
 `lieudit stats` reports, per district and language: places, eligible places, verified, in review, rejected and unwritten stories, rejection rate of each stage and attempt, rate of doubts of each verifier, retries, the state of the current run, and the average interest of the runs reviewed with scores before ADR-0068.
+
+### FS-PIPE-8: photos
+
+`lieudit photos` finds the photos of the published monuments of a district, keeps those whose license is accepted, and writes their reduced copies and their credits into `data/published/`. It changes no place, fact or story. It also writes a contact sheet, which the maintainer looks at before publishing.
 
 ## 7. Site behaviors
 
@@ -174,7 +185,7 @@ On each place page, a small map centered on the place, with a control to switch 
 ### FS-SITE-6: offline and installation
 
 - The site can be installed on the home screen (web app manifest).
-- After a first visit, the home page and the interface work offline. Place pages and map data already visited are readable offline, also after a new version of the site. "Around me" works offline on the areas already loaded, with an offline notice. Map backgrounds not yet loaded stay blank.
+- After a first visit, the home page and the interface work offline. Place pages, with their photo, and map data already visited are readable offline, also after a new version of the site. "Around me" works offline on the areas already loaded, with an offline notice. Map backgrounds not yet loaded stay blank.
 - Installed on the home screen, the site has a button in its header that refreshes the page and its data, since there is no reload button of the browser there. It brings a new version of the site if there is one, and keeps the content readable offline (ADR-0079).
 
 ### FS-SITE-7: privacy
@@ -248,6 +259,12 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-PIPE-23** [test] Given a Wikidata resident of a place that is not a human, when `build` runs, then no fact about it is created, and the reason is recorded.
 - **AC-PIPE-24** [test] Given a place whose English story alone has the theme `war-and-resistance`, when `export` runs, then the place has the themes of its French story and this one; the other themes of the English story are left out.
 - **AC-PIPE-25** [test] Given the work database held by another `lieudit` command, when a command opens it, then it waits until the other one releases it; given a database still held after `DATABASE_LOCK_WAIT_SECONDS`, then the command fails with a one-line message.
+- **AC-PIPE-26** [test] Given a published monument whose Wikidata item has an image under an accepted license, when `photos` runs for its district, then `data/published/` holds its reduced copy, which fits in 960 × 960 px with the proportions of the original, and its record with its author, its license and its page on Commons; the places, facts and stories are unchanged.
+- **AC-PIPE-27** [test] Given an image whose license is not accepted, that requires a credit and names no author, that is neither a JPEG nor a PNG file, or that is under 600 px on its longest side, when `photos` runs, then the place has no photo, and the reason is printed.
+- **AC-PIPE-28** [test] Given a photo listed in `photo-exclusions.yml`, when `photos` runs, then its copy and its record leave `data/published/`.
+- **AC-PIPE-29** [test] Given photos unchanged on Commons, when `photos` runs again, then it downloads none of them and the published files are byte-identical; given a request that fails, then it exits with a non-zero status and the published files are unchanged.
+- **AC-PIPE-30** [test] Given a place with a photo that is no longer published, when `export` runs, then its photo and its record leave with it, and those of the other places are kept.
+- **AC-PIPE-31** [test] Given an author written in HTML by Commons, when `photos` runs, then the record holds its text only.
 
 ### Writing and verification
 
@@ -328,6 +345,9 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-47** [e2e] Given a map centered on the reader by "Around me", also once it is stopped, when they open a place, then no storage holds their position, and the map they come back to is centered on that place.
 - **AC-SITE-48** [e2e] Given the site installed on the home screen, then the header has a refresh button, which shows the places as they are online instead of the copies of the device, and keeps the center, the zoom and the filter of the map; in a browser tab, or offline, there is no such button.
 - **AC-SITE-49** [e2e] Given a refresh during which the data cannot be reached, then the places already loaded are still listed.
+- **AC-SITE-50** [e2e] Given a monument with a photo, then its page shows it with an alternative text, its author, its license and a link to its page on Commons, also without JavaScript, from the site's own origin; given a place without a photo, then its page has neither a photo nor an empty frame.
+- **AC-SITE-51** [e2e] Given a visit of a place page with a photo, even the first page visited, then offline the page reloads with its photo.
+- **AC-SITE-52** [test] Given a photo record without its file, a file without its record, a record of an unknown place, of an excluded photo or with a license out of the list, then the content validation fails the build.
 
 ### Live
 
@@ -336,6 +356,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-LIVE-03** [retired] Geocoding batch endpoint. Retired by ADR-0031.
 - **AC-LIVE-04** [retired] Writing and verifying two synthetic places through the API. Retired by ADR-0032.
 - **AC-LIVE-05** [live] The address search endpoint, called with the parameters of the site, answers the beginning of a known Paris address with that address first, its text and its coordinates in Paris, and allows requests from any origin.
+- **AC-LIVE-06** [live] Wikidata gives the image of a known monument of Paris, and Wikimedia Commons gives its address, size, author and license.
 
 ## 9. Open questions
 

@@ -1,10 +1,10 @@
-import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineCollection } from 'astro:content';
 import { glob, type Loader } from 'astro/loaders';
 import {
   districtSchema,
   metaSchema,
+  publishedDirectory,
   publishedPlaceSchema,
   sourceCreditSchema,
   readPublishedFiles,
@@ -12,16 +12,12 @@ import {
   type PublishedData,
 } from './content/published';
 
-const DEFAULT_DATA_DIRECTORY = '../data/published';
-
 let publishedData: Promise<PublishedData> | undefined;
 
 function loadPublishedData(root: URL): Promise<PublishedData> {
-  const directory = resolve(
-    fileURLToPath(root),
-    process.env.LIEUDIT_DATA_DIR ?? DEFAULT_DATA_DIRECTORY,
+  publishedData ??= readPublishedFiles(publishedDirectory(fileURLToPath(root))).then(
+    validatePublishedData,
   );
-  publishedData ??= readPublishedFiles(directory).then(validatePublishedData);
   return publishedData;
 }
 

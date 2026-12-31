@@ -232,3 +232,80 @@ describe('AC-SITE-30: French no-break spaces', () => {
     expect(plaque?.stories.en.teaser).toBe('Qui vécut ici ? Une horlogère !');
   });
 });
+
+describe('AC-SITE-52: validation of the photos', () => {
+  const withPhoto = (change: Row): PublishedFiles => {
+    const [photo] = parseRows(fixtures.photos);
+    return { ...fixtures, photos: `${JSON.stringify({ ...photo, ...change })}\n` };
+  };
+
+  test('joins each photo with its place', () => {
+    const { places } = validatePublishedData(fixtures);
+
+    expect(places.map((place) => place.photo?.author ?? null)).toEqual(['Ada Exemple', null, null, null]);
+  });
+
+  test('accepts data without any photo', () => {
+    const files = { ...fixtures, photos: '', photoExclusions: '', photoFiles: [] };
+
+    expect(problemsOf(files)).toEqual([]);
+  });
+
+  test('accepts the public domain without an author nor an address', () => {
+    const change = { license: 'Public domain', license_url: null, author: null };
+
+    expect(problemsOf(withPhoto(change))).toEqual([]);
+  });
+
+  test.each<{ rule: string; files: () => PublishedFiles; problems: (string | RegExp)[] }>([
+    {
+      rule: 'a record has no file',
+      files: () => ({ ...fixtures, photoFiles: [] }),
+      problems: ['photos.jsonl: mh-pa99000001: no file in photos/'],
+    },
+    {
+      rule: 'a file has no record',
+      files: () => ({ ...fixtures, photoFiles: [...fixtures.photoFiles, 'mh-pa99000002.webp'] }),
+      problems: ['photos/mh-pa99000002.webp: no record in photos.jsonl'],
+    },
+    {
+      rule: 'a record belongs to an unknown place',
+      files: () => ({ ...withPhoto({ place_id: 'mh-pa1' }), photoFiles: ['mh-pa1.webp'] }),
+      problems: ['photos.jsonl: mh-pa1: belongs to no published monument'],
+    },
+    {
+      rule: 'a record belongs to a plaque',
+      files: () => ({ ...withPhoto({ place_id: 'plaque-9001' }), photoFiles: ['plaque-9001.webp'] }),
+      problems: ['photos.jsonl: plaque-9001: belongs to no published monument'],
+    },
+    {
+      rule: 'a photo is excluded',
+      files: () => ({
+        ...fixtures,
+        photoExclusions: '- file: Hôtel_de_la_Girafe.jpg\n  reason: outdated\n  date: 2026-01-15\n',
+      }),
+      problems: ['photos.jsonl: mh-pa99000001: excluded in photo-exclusions.yml'],
+    },
+    {
+      rule: 'a license is out of the list',
+      files: () => withPhoto({ license: 'CC BY-NC 4.0' }),
+      problems: [/^photos\.jsonl line 1: license: /],
+    },
+    {
+      rule: 'an author is missing',
+      files: () => withPhoto({ author: null }),
+      problems: ['photos.jsonl line 1: No author for a license that requires a credit'],
+    },
+    {
+      rule: 'the address of a license is missing',
+      files: () => withPhoto({ license_url: null }),
+      problems: ['photos.jsonl line 1: No address for the license'],
+    },
+  ])('fails when $rule', ({ files, problems }) => {
+    expect(problemsOf(files())).toEqual(
+      problems.map((problem) =>
+        typeof problem === 'string' ? problem : expect.stringMatching(problem),
+      ),
+    );
+  });
+});
