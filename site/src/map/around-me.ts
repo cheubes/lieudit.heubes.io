@@ -24,6 +24,9 @@ const HEADING_STEP_IN_DEGREES = 5;
  * reader to cancel.
  */
 const POSITION_TIMEOUT_IN_MS = 15_000;
+/** Before asking again for the tiles that failed: once soon, then regularly (ADR-0077). */
+const FIRST_RETRY_IN_MS = 2_000;
+const NEXT_RETRIES_IN_MS = 10_000;
 /** From this width, the panel is beside the map, not over it (style-guide.md, breakpoints). */
 const SIDE_PANEL_QUERY = '(min-width: 1024px)';
 
@@ -106,6 +109,11 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   let truncated = false;
   /** A tile around the origin could not be fetched. */
   let unloaded = false;
+  /** Updates of the list in a row with a tile that could not be fetched. */
+  let failures = 0;
+  let retryTimer: number | undefined;
+  /** The panel says that the list may be incomplete. */
+  let warned = false;
   /** The filter by kind hides every place within the radius. */
   let masked = false;
   let kinds: ReadonlySet<PlaceKind> = new Set(PLACE_KINDS);
@@ -137,6 +145,9 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
 
   const clearList = () => {
     request += 1;
+    window.clearTimeout(retryTimer);
+    failures = 0;
+    warned = false;
     shown = null;
     truncated = false;
     unloaded = false;
@@ -160,6 +171,9 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     }
   };
 
+  /** A first failure is tried again before the reader is told, unless the device is offline. */
+  const isLasting = () => failures > 1 || !navigator.onLine;
+
   const render = (
     nearby: Nearby<PlaceSummary>[],
     more: boolean,
@@ -170,6 +184,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     truncated = more;
     unloaded = incomplete;
     masked = hidden;
+    warned = incomplete && isLasting();
     const pausedNote = paused ? translate(language, 'around-me.paused') : null;
     const items = nearby.map((entry) => {
       let card = cards.get(entry.place.id);
@@ -187,7 +202,8 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
 
     const [first] = nearby;
     if (first) {
-      showMessage(pausedNote ?? '');
+      const partialNote = warned ? translate(language, 'around-me.partial') : null;
+      showMessage([partialNote, pausedNote].filter(Boolean).join(' '), warned);
       // Announced only when the count or the nearest place changes, not at each step.
       const key = `${nearby.length} ${more} ${first.place.id}`;
       if (key !== announced) {
@@ -229,9 +245,18 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
 
   const updateList = async (origin: Coordinates) => {
     listOrigin = origin;
+    window.clearTimeout(retryTimer);
     const current = (request += 1);
     const { places, complete } = await loadTiles(tilesAround(origin));
     if (current !== request) return;
+    failures = complete ? 0 : failures + 1;
+    // Offline, the return of the network starts it again.
+    if (!complete && !paused && navigator.onLine) {
+      retryTimer = window.setTimeout(
+        () => void updateList(origin),
+        failures === 1 ? FIRST_RETRY_IN_MS : NEXT_RETRIES_IN_MS,
+      );
+    }
     // One more than shown, to know whether the list leaves places out.
     const found = nearestWithin(
       origin,
@@ -247,6 +272,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       changed(nearby, shown) ||
       more !== truncated ||
       !complete !== unloaded ||
+      (!complete && isLasting()) !== warned ||
       hidden !== masked
     ) {
       render(nearby, more, !complete, hidden);
@@ -303,12 +329,17 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     paused = true;
     // A list still being computed would hide the message.
     request += 1;
+    window.clearTimeout(retryTimer);
     for (const entry of shown) {
       const card = cards.get(entry.place.id);
       if (card) updateNearby(card, language, entry, null);
     }
     northNote.hidden = false;
-    showMessage(translate(language, 'around-me.paused'));
+    const partialNote = warned && shown.length > 0 ? translate(language, 'around-me.partial') : null;
+    showMessage(
+      [partialNote, translate(language, 'around-me.paused')].filter(Boolean).join(' '),
+      partialNote !== null,
+    );
   };
 
   const onPosition = ({ coords }: GeolocationPosition) => {
@@ -389,6 +420,9 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && watchId !== null) pause();
+  });
+  window.addEventListener('online', () => {
+    if (listOrigin && unloaded && !paused) void updateList(listOrigin);
   });
   window.addEventListener('pagehide', () => {
     if (watchId !== null) pause();

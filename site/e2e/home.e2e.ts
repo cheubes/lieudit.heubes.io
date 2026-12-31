@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { COVERAGE_VARIANTS } from '../playwright.config';
-import { encodeGeohash } from '../src/lib/geohash';
+import { encodeGeohash, geohashNeighbors } from '../src/lib/geohash';
 import { TILE_PRECISION } from '../src/lib/map-data';
 import { GEOPLATEFORME, mockGeoplateforme } from './geoplateforme';
 
@@ -291,6 +291,69 @@ test.describe('around me, when the tiles around the position cannot be fetched',
     await expect(page.getByText("Les lieux de cette zone n'ont pas pu être chargés.")).toBeVisible();
     await expect(page.getByText('Aucun lieu à moins de 500 m', { exact: false })).toHaveCount(0);
     await expect(aroundMeList(page)).toHaveCount(0);
+  });
+});
+
+test.describe('around me, when one tile around the position fails', () => {
+  test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+  const PARTIAL = /^La liste est peut-être incomplète/;
+  const [NEIGHBOR = ''] = geohashNeighbors(
+    encodeGeohash(POSITION.latitude, POSITION.longitude, TILE_PRECISION),
+  );
+  const NEIGHBOR_PLACE = {
+    id: 'street-99001',
+    slug: 'rue-voisine-99001',
+    kind: 'street',
+    name: 'Rue voisine',
+    lat: POSITION.latitude,
+    lon: POSITION.longitude,
+    teaser_fr: 'Une rue fictive.',
+    teaser_en: 'A fictional street.',
+    themes: [],
+  };
+
+  /** Serves the tile of the neighbor cell while `fails` is false for its nth request. */
+  async function serveNeighbor(page: Page, fails: (request: number) => boolean): Promise<void> {
+    let requests = 0;
+    await page.route(`**/data/tiles/${NEIGHBOR}.json`, (route) => {
+      requests += 1;
+      return fails(requests) ? route.abort() : route.fulfill({ json: [NEIGHBOR_PLACE] });
+    });
+  }
+
+  test('AC-SITE-44: a tile that fails once is asked again, without a message', async ({ page }) => {
+    await mockGeoplateforme(page);
+    await serveNeighbor(page, (request) => request === 1);
+    // Without the map, which asks for the tiles too.
+    await page.route(/\/_astro\/map\.[\w-]+\.js$/, () => undefined);
+    await page.goto('/');
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(aroundMeList(page)).toHaveCount(3);
+    await expect(page.locator('[data-panel-message]')).toBeHidden();
+
+    await expect(aroundMeList(page)).toHaveCount(4);
+    await expect(aroundMeList(page).first().getByRole('heading')).toHaveText('Rue voisine');
+    await expect(page.locator('[data-panel-message]')).toBeHidden();
+  });
+
+  test('AC-SITE-44: while a tile keeps failing, the panel says that the list may be incomplete', async ({
+    page,
+  }) => {
+    let down = true;
+    await mockGeoplateforme(page);
+    await serveNeighbor(page, () => down);
+    await openHome(page);
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(page.getByText(PARTIAL)).toBeVisible();
+    await expect(aroundMeList(page)).toHaveCount(3);
+
+    down = false;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(aroundMeList(page)).toHaveCount(4);
+    await expect(page.locator('[data-panel-message]')).toBeHidden();
   });
 });
 
