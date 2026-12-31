@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
+from statistics import median
 from typing import cast
 
 import duckdb
@@ -137,7 +138,7 @@ def write_files(
         "facts.jsonl": "".join(map(dump_row, facts)),
         "stories.jsonl": "".join(map(dump_row, story_rows)),
         "slugs.json": dump_document(slugs),
-        "districts.json": dump_document(describe_districts(connection)),
+        "districts.json": dump_document(describe_districts(connection, places)),
         "meta.json": dump_document(describe_publication(places, facts, story_rows)),
         "LICENSE-DATA.md": LICENSE_DATA,
         "ATTRIBUTION.md": describe_attribution(facts),
@@ -210,11 +211,20 @@ def make_slug(name: str, place_id: str) -> str:
 # Documents
 
 
-def describe_districts(connection: duckdb.DuckDBPyConnection) -> list[Row]:
+def describe_districts(connection: duckdb.DuckDBPyConnection, places: Sequence[Row]) -> list[Row]:
+    """The center of a district is the median position of its published places: the woods of
+    Boulogne and Vincennes pull the centroid of the polygon away from them (ADR-0074)."""
     rows = connection.execute(
         "SELECT record_id, fields->'geometry' FROM records WHERE source_id = 'paris-districts'"
     ).fetchall()
     centroids = Spatial().centroids({number: json.loads(geometry) for number, geometry in rows})
+    positions: dict[str, list[tuple[float, float]]] = {}
+    for place in places:
+        position = cast(float, place["lon"]), cast(float, place["lat"])
+        positions.setdefault(str(place["district"]), []).append(position)
+    for district, points in positions.items():
+        longitudes, latitudes = zip(*points, strict=True)
+        centroids[str(int(district.removeprefix("paris-")))] = median(longitudes), median(latitudes)
     return [
         {
             "id": f"paris-{number:02d}",
@@ -276,8 +286,8 @@ def describe_attribution(facts: Sequence[Row]) -> str:
     districts = ADAPTERS["paris-districts"].source
     lines += [
         "",
-        f"The names and the centers of the districts come from "
-        f"[{districts.name_fr}]({districts.dataset_url}), {districts.publisher}, "
+        f"The names of the districts, and the centers of those without a published place, come "
+        f"from [{districts.name_fr}]({districts.dataset_url}), {districts.publisher}, "
         f"{districts.license}.",
     ]
     return "\n".join(lines) + "\n"

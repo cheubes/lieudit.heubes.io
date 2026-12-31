@@ -139,7 +139,7 @@ Closed list. Assigned to a place by the writer among these values only.
 | `number` | integer | 1 to 20 |
 | `name_fr`, `name_en` | string | "1er arrondissement", "1st arrondissement" |
 | `geometry` | polygon | From `paris-districts`. Pipeline only |
-| `centroid` | `[lon, lat]` | For the district markers of the map |
+| `centroid` | `[lon, lat]` | Center of the district on the map: its marker, and the view of a click on it or of a link to the district. Median longitude and median latitude of its published places, or the centroid of `geometry` when it has none (ADR-0074). Computed again at each export |
 
 ## 2. Identifiers and slugs
 
