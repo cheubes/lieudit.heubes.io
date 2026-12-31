@@ -185,7 +185,7 @@ site/
         icons/*.svg, LICENSE
         styles/tokens.css, global.css, prose.css
         layouts/BaseLayout.astro
-        components/           # Header, OfflineNotice, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, KindFilter, ThemeBadge, AiNote, NearbyList
+        components/           # Header, OfflineNotice, RefreshButton, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, KindFilter, ThemeBadge, AiNote, NearbyList
         views/                # HomePage, PlacePage, DistrictPage, AboutPage, LegalPage, OfflinePage
             paths.ts          # static paths and props of the place and district pages
         pages/
@@ -209,6 +209,7 @@ site/
             external-links.ts # external links and their screen reader note
             web-manifest.ts   # web app manifest of a language
             map-view.ts       # view of the map to come back to (ADR-0078)
+            refresh.ts        # refresh of the page and its data (ADR-0079)
             analytics.ts      # audience measurement: page views, events, opt-out (ADR-0073)
             slugs.ts
         map/
@@ -425,7 +426,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 - **Tiles** (ADR-0015): `map/tiles.ts` computes the geohash cells of precision 6 covering the visible area (`lib/geohash.ts`), fetches the missing ones, keeps them in memory for the visit, and rebuilds the `places` source. Empty cells have no file: a 404 counts as an empty cell. A cell that cannot be fetched, offline for instance, does not: it is left out and asked again at the next load.
 - **Filter by kind** (ADR-0075): `map/kind-filter.ts` holds the kinds shown, kept with the view of the map only (ADR-0078). The `places` layer is filtered by MapLibre, and the `districts` source is rebuilt from the `counts` of `/data/districts.json`. A copy of this file without `counts`, served by the worker of an earlier build, keeps its total counts. The filter works before the map is ready, for the lists.
 - **Expanded map** (ADR-0076): `map/expand.ts` adds the button under the zoom buttons, as a MapLibre control, and sets `data-expanded` on the home page block, which CSS then fixes over the window. The Fullscreen API is not used. The rest of the page is `inert` meanwhile. MapLibre follows the size of its container, and keeps its center and zoom.
-- **View to come back to** (ADR-0078): on `pagehide`, the home page keeps the view of the map in `sessionStorage` (`lib/map-view.ts`). It reads it when the navigation is of type `back_forward`, or when the URL has the `#map` fragment, set by the place pages and removed at once, and never on a reload. When the browser restores the page from its back/forward cache, nothing is read: the page is as it was. The last positions stay in the closure of "Around me" until the page is left, to tell whether the center is the reader's.
+- **View to come back to** (ADR-0078): on `pagehide`, the home page keeps the view of the map in `sessionStorage` (`lib/map-view.ts`). It reads it when the navigation is of type `back_forward`, or when the URL has the `#map` fragment, set by the place pages and removed at once, or after the refresh button (ADR-0079), and never on a reload of the browser. When the browser restores the page from its back/forward cache, nothing is read: the page is as it was. The last positions stay in the closure of "Around me" until the page is left, to tell whether the center is the reader's.
 - **Cards**: a click or a tap on a place marker opens a popup with `PlaceCard` content. Keyboard access to places goes through the "Around me" list, not the map (FS-SITE-8).
 - **Attribution**: IGN attribution always visible, in the language of the page.
 - **Readiness and failure**: the markers are added as soon as the style is loaded, without waiting for the tiles, so that a tile that never answers does not hold them back. The map failure of `pages/home-page.md` is shown when the style cannot be reached, when the browser cannot draw the map, or when tiles of the base map fail before any has loaded; it is hidden again as soon as one loads.
@@ -469,8 +470,11 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 | Hashed assets (`/_astro/*`) | Cache first |
 | HTML pages | Network first with a 3 s timeout, then cache, then the offline page of the language |
 | `/data/tiles/*` | Stale while revalidate. A 404, a cell left without places, deletes the stored copy |
+| `/data/*` with the `x-lieudit-refresh` header, after the refresh button (ADR-0079) | Network first with a 3 s timeout, then the stored copy |
 | Géoplateforme map tiles, styles, glyphs, sprites | Cache first, in a separate cache trimmed to its 2,000 oldest entries on each write |
 | Géoplateforme geocoding and autocompletion | Never cached, never handled: network only |
+
+The refresh button (`RefreshButton`, `lib/refresh.ts`, ADR-0079) is shown when the display mode is `standalone` and the device is online. It asks for a new version of the worker and waits for its activation, 5 s at most, then reloads the page, which asks for its data with `cache: 'reload'` and the `x-lieudit-refresh` header. No cache is emptied.
 
 Only successful responses are cached. Entries are keyed by URL, pages without their query string, and matched without regard to `Vary`. Writes happen after the response is given to the page.
 

@@ -175,6 +175,7 @@ On each place page, a small map centered on the place, with a control to switch 
 
 - The site can be installed on the home screen (web app manifest).
 - After a first visit, the home page and the interface work offline. Place pages and map data already visited are readable offline, also after a new version of the site. "Around me" works offline on the areas already loaded, with an offline notice. Map backgrounds not yet loaded stay blank.
+- Installed on the home screen, the site has a button in its header that refreshes the page and its data, since there is no reload button of the browser there. It brings a new version of the site if there is one, and keeps the content readable offline (ADR-0079).
 
 ### FS-SITE-7: privacy
 
@@ -325,6 +326,8 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-45** [e2e] Given a map moved, zoomed, filtered and expanded, when the reader opens a place then comes back, with the browser or with the "Back to the map" button after a second place, then the map has the same center, zoom, filter and size; after a reload or from the logo, it starts again on Paris.
 - **AC-SITE-46** [e2e] Given a reader who lands on a place page, then its "Back to the map" button opens the map centered on the place, and its link does so without JavaScript.
 - **AC-SITE-47** [e2e] Given a map centered on the reader by "Around me", also once it is stopped, when they open a place, then no storage holds their position, and the map they come back to is centered on that place.
+- **AC-SITE-48** [e2e] Given the site installed on the home screen, then the header has a refresh button, which shows the places as they are online instead of the copies of the device, and keeps the center, the zoom and the filter of the map; in a browser tab, or offline, there is no such button.
+- **AC-SITE-49** [e2e] Given a refresh during which the data cannot be reached, then the places already loaded are still listed.
 
 ### Live
 

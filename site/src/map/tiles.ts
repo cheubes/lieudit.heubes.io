@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { geohashesCovering } from '../lib/geohash';
 import { parsePlaceSummaries, TILE_PRECISION, type PlaceSummary } from '../lib/map-data';
+import { dataRequest } from '../lib/refresh';
 import { PLACES_MIN_ZOOM } from './camera';
 
 const tiles = new Map<string, Promise<PlaceSummary[]>>();
@@ -8,7 +9,7 @@ const places = new Map<string, PlaceSummary>();
 const listeners = new Set<(places: PlaceSummary[]) => void>();
 
 async function fetchTile(cell: string): Promise<PlaceSummary[]> {
-  const response = await fetch(`/data/tiles/${cell}.json`);
+  const response = await fetch(`/data/tiles/${cell}.json`, dataRequest);
   // Empty cells have no file (technical-specifications.md, "Map").
   if (response.status === 404) return [];
   if (!response.ok) throw new Error(`Tile ${cell}: HTTP ${response.status}`);

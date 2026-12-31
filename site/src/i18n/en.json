@@ -5,6 +5,10 @@
     "external-link": "(opens in a new tab)",
     "share-image-alt": "Lieu-dit, the hidden stories of the places of Paris"
   },
+  "refresh": {
+    "start": "Refresh",
+    "busy": "Refreshing…"
+  },
   "language-selector": {
     "label": "Language",
     "fr": "Français",

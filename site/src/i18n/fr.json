@@ -5,6 +5,10 @@
     "external-link": "(s'ouvre dans un nouvel onglet)",
     "share-image-alt": "Lieu-dit, les histoires cachées des lieux de Paris"
   },
+  "refresh": {
+    "start": "Actualiser",
+    "busy": "Actualisation …"
+  },
   "language-selector": {
     "label": "Langue",
     "fr": "Français",
