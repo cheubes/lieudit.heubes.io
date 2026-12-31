@@ -28,6 +28,7 @@
     "found": "{places} à moins de 500 m. Le plus proche : {name}.",
     "found-more": "Plus de {places} à moins de 500 m. Le plus proche : {name}.",
     "empty": "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer.",
+    "empty-filtered": "Aucun lieu des types choisis à moins de 500 m. Le filtre de la carte en masque d'autres.",
     "not-loaded": "Les lieux de cette zone n'ont pas pu être chargés.",
     "unavailable": "Votre position n'est pas disponible. Cherchez une adresse à la place.",
     "outside": "Lieu-dit ne couvre que Paris pour l'instant.",
@@ -55,6 +56,12 @@
     "unavailable": "La recherche d'adresse ne répond pas pour l'instant."
   },
   "map": {
+    "filter": {
+      "label": "Types de lieux affichés",
+      "monument": "Monuments",
+      "plaque": "Plaques",
+      "street": "Rues"
+    },
     "label": "Carte de Paris",
     "description": "Les lieux de la carte sont aussi dans la liste \"Autour de moi\" et dans la liste des arrondissements, sous la carte.",
     "failure": "La carte ne peut pas s'afficher. La liste des arrondissements reste disponible.",

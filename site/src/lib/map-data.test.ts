@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { encodeGeohash } from './geohash';
-import { groupByTile, TILE_MAXIMUM_BYTES, TILE_PRECISION } from './map-data';
+import {
+  countShown,
+  groupByTile,
+  parseDistrictSummaries,
+  TILE_MAXIMUM_BYTES,
+  TILE_PRECISION,
+} from './map-data';
 
 const LATIN_QUARTER = { lat: 48.8462, lon: 2.3441 };
 const MARAIS = { lat: 48.8592, lon: 2.3622 };
@@ -46,5 +52,30 @@ describe('AC-SITE-39: size limit of the tiles', () => {
     const split = [...places(half, LATIN_QUARTER), ...places(count - half, MARAIS, 'street')];
 
     expect(groupByTile(split).size).toBe(2);
+  });
+});
+
+describe('counts of a district by kind (ADR-0075)', () => {
+  const district = {
+    id: 'paris-05',
+    number: 5,
+    name_fr: '5e arrondissement',
+    name_en: '5th arrondissement',
+    centroid: [2.351, 48.844],
+    count: 6,
+  };
+
+  test('only the kinds shown are counted', () => {
+    const [parsed] = parseDistrictSummaries([
+      { ...district, counts: { monument: 1, plaque: 2, street: 3 } },
+    ]);
+
+    expect(parsed && countShown(parsed, new Set(['monument', 'plaque']))).toBe(3);
+  });
+
+  test('a copy of an earlier build, without these counts, keeps its total', () => {
+    const [parsed] = parseDistrictSummaries([district]);
+
+    expect(parsed && countShown(parsed, new Set(['monument']))).toBe(6);
   });
 });

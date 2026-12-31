@@ -1,6 +1,6 @@
 import { getCollection, getEntry } from 'astro:content';
 import { analyticsEndpoint } from '../lib/analytics';
-import { groupByTile, type DistrictSummary, type PlaceSummary } from '../lib/map-data';
+import { countByKind, groupByTile, type DistrictSummary, type PlaceSummary } from '../lib/map-data';
 import { nearestPlaces, type Neighbor } from '../lib/nearby';
 import { sitemapLastModified, sitemapPaths } from '../lib/sitemap';
 import type { Language } from '../i18n';
@@ -35,13 +35,13 @@ export async function getCoveredDistricts(): Promise<District[]> {
   return (await getDistricts()).filter((district) => covered.has(district.id));
 }
 
-/** Every district, with its count of published places, by number. */
+/** Every district, with its counts of published places, by number. */
 export async function getDistrictSummaries(): Promise<DistrictSummary[]> {
   const places = await getPlaces();
-  return (await getDistricts()).map((district) => ({
-    ...district,
-    count: places.filter((place) => place.district === district.id).length,
-  }));
+  return (await getDistricts()).map((district) => {
+    const own = places.filter((place) => place.district === district.id);
+    return { ...district, count: own.length, counts: countByKind(own) };
+  });
 }
 
 /** The places of each non-empty geohash cell (ADR-0015). */

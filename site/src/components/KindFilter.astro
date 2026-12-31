@@ -1,0 +1,81 @@
+---
+import { translate, type Language } from '../i18n';
+import { PLACE_KINDS } from '../lib/map-data';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+---
+
+<div class="filter" role="group" aria-label={translate(language, 'map.filter.label')} data-kind-filter>
+  {
+    PLACE_KINDS.map((kind) => (
+      <button type="button" class={`kind-${kind}`} data-kind={kind} aria-pressed="true">
+        <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
+          {kind === 'monument' && <rect x="2" y="2" width="10" height="10" />}
+          {kind === 'plaque' && <circle cx="7" cy="7" r="5.5" />}
+          {kind === 'street' && <path d="M7 1 13 7 7 13 1 7Z" />}
+        </svg>
+        {translate(language, `map.filter.${kind}`)}
+      </button>
+    ))
+  }
+</div>
+
+<style>
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  button {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2);
+    border: 1px solid var(--color-text-muted);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button[aria-pressed='false'] {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  button[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  svg {
+    fill: var(--kind-color);
+    stroke: var(--kind-color);
+    stroke-width: 1.5;
+  }
+
+  button[aria-pressed='false'] svg {
+    fill: none;
+  }
+
+  .kind-monument {
+    --kind-color: var(--color-kind-monument);
+  }
+
+  .kind-plaque {
+    --kind-color: var(--color-kind-plaque);
+  }
+
+  .kind-street {
+    --kind-color: var(--color-kind-street);
+  }
+</style>

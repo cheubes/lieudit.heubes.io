@@ -34,6 +34,8 @@ export interface DistrictSummary {
   name_en: string;
   centroid: [number, number];
   count: number;
+  /** Missing from a copy that the service worker of an earlier build serves (ADR-0075). */
+  counts?: Record<PlaceKind, number>;
 }
 
 interface SummarizedPlace extends Coordinates {
@@ -117,6 +119,28 @@ export function parsePlaceSummaries(value: unknown): PlaceSummary[] {
   });
 }
 
+export function countByKind(places: readonly { kind: PlaceKind }[]): Record<PlaceKind, number> {
+  const counts = { monument: 0, plaque: 0, street: 0 };
+  for (const place of places) counts[place.kind] += 1;
+  return counts;
+}
+
+/** The count of places of the kinds shown, or of all of them without the counts by kind. */
+export function countShown(
+  { count, counts }: Pick<DistrictSummary, 'count' | 'counts'>,
+  kinds: ReadonlySet<PlaceKind>,
+): number {
+  if (!counts) return count;
+  return PLACE_KINDS.reduce((sum, kind) => sum + (kinds.has(kind) ? counts[kind] : 0), 0);
+}
+
+function parseCounts(value: unknown): Record<PlaceKind, number> | undefined {
+  if (!isRecord(value)) return undefined;
+  const { monument, plaque, street } = value;
+  if (!isNumber(monument) || !isNumber(plaque) || !isNumber(street)) return undefined;
+  return { monument, plaque, street };
+}
+
 /** The districts of `/data/districts.json`; anything malformed is left out. */
 export function parseDistrictSummaries(value: unknown): DistrictSummary[] {
   if (!Array.isArray(value)) return [];
@@ -135,6 +159,9 @@ export function parseDistrictSummaries(value: unknown): DistrictSummary[] {
     }
     const [lon, lat]: unknown[] = centroid;
     if (centroid.length !== 2 || !isNumber(lon) || !isNumber(lat)) return [];
-    return [{ id, number, name_fr, name_en, centroid: [lon, lat], count }];
+    const counts = parseCounts(item.counts);
+    return [
+      { id, number, name_fr, name_en, centroid: [lon, lat], count, ...(counts && { counts }) },
+    ];
   });
 }

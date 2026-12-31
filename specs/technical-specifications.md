@@ -185,7 +185,7 @@ site/
         icons/*.svg, LICENSE
         styles/tokens.css, global.css, prose.css
         layouts/BaseLayout.astro
-        components/           # Header, OfflineNotice, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, ThemeBadge, AiNote, NearbyList
+        components/           # Header, OfflineNotice, Footer, LanguageSelector, Icon, Breadcrumb, PlaceCard, FactList, KindBadge, KindFilter, ThemeBadge, AiNote, NearbyList
         views/                # HomePage, PlacePage, DistrictPage, AboutPage, LegalPage, OfflinePage
             paths.ts          # static paths and props of the place and district pages
         pages/
@@ -216,6 +216,7 @@ site/
             markers.ts        # district and place markers
             cards.ts          # copies of PlaceCard filled by the scripts
             tiles.ts          # tile loading for the visible area
+            kind-filter.ts    # kinds of places shown (ADR-0075)
             around-me.ts      # geolocation, list, follow mode
             search.ts         # address suggestions
             history.ts        # historical layers control
@@ -420,6 +421,7 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 - **Base map**: Plan IGN vector tiles of the Géoplateforme, in the `gris` style (`https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/gris.json`, ADR-0025), its glyphs and sprites from the same host. The style is loaded as is, then a few paint properties are overridden from the tokens (`style-guide.md`, "Map").
 - **Markers**: MapLibre layers fed by GeoJSON sources, not DOM markers, so that thousands of points stay fluid. Below zoom 15, the `districts` source (one circle per district with its count). From zoom 15, the `places` source, filled from the tiles of the visible area.
 - **Tiles** (ADR-0015): `map/tiles.ts` computes the geohash cells of precision 6 covering the visible area (`lib/geohash.ts`), fetches the missing ones, keeps them in memory for the visit, and rebuilds the `places` source. Empty cells have no file: a 404 counts as an empty cell. A cell that cannot be fetched, offline for instance, does not: it is left out and asked again at the next load.
+- **Filter by kind** (ADR-0075): `map/kind-filter.ts` holds the kinds shown, in memory only. The `places` layer is filtered by MapLibre, and the `districts` source is rebuilt from the `counts` of `/data/districts.json`. A copy of this file without `counts`, served by the worker of an earlier build, keeps its total counts. The filter works before the map is ready, for the lists.
 - **Cards**: a click or a tap on a place marker opens a popup with `PlaceCard` content. Keyboard access to places goes through the "Around me" list, not the map (FS-SITE-8).
 - **Attribution**: IGN attribution always visible, in the language of the page.
 - **Readiness and failure**: the markers are added as soon as the style is loaded, without waiting for the tiles, so that a tile that never answers does not hold them back. The map failure of `pages/home-page.md` is shown when the style cannot be reached, when the browser cannot draw the map, or when tiles of the base map fail before any has loaded; it is hidden again as soon as one loads.
@@ -428,10 +430,10 @@ Path segments are in English in both languages. URLs end with a slash. The offli
 
 - `navigator.geolocation.watchPosition` with `enableHighAccuracy: true` and `timeout: 15000`, started only by the button (ADR-0017). `clearWatch` on stop, on `visibilitychange` to hidden and on `pagehide`. The last two keep the list drawn, with its arrows relative to north (ADR-0057).
 - While the position is awaited, the button keeps the focus and cancels (ADR-0050). A timeout before the first position counts as an unavailable position; after it, a timeout leaves the list as it is.
-- On each position: load the cell of the position and its 8 neighbors, compute distances and initial bearings (`lib/geo.ts`, haversine), keep places within 500 m, sort, keep 20. The list re-renders only when its content or a distance changes by 10 m or more.
+- On each position: load the cell of the position and its 8 neighbors, compute distances and initial bearings (`lib/geo.ts`, haversine), keep the places of the kinds shown (ADR-0075) within 500 m, sort, keep 20. The list re-renders only when its content or a distance changes by 10 m or more.
 - Direction: an arrow rotated by the bearing, with the cardinal direction in text ("nord-est", "north-east"). When the device gives a heading (`DeviceOrientationEvent`, after permission on iOS), the arrow is relative to it; otherwise it is relative to north, and says so. From one direction to the next, the arrow turns the short way, through north when it is shorter (`lib/geo.ts`).
 - Outside the Paris bounding box: message and Paris view (FS-SITE-3).
-- The position lives in a module variable only. It is never written to storage, to the URL, or to a request (AC-SITE-16).
+- The position lives in a module variable only. The point the list was computed from stays there as long as the list, so that the filter by kind can compute it again after the position is no longer followed. It is never written to storage, to the URL, or to a request (AC-SITE-16).
 
 ### Address search
 

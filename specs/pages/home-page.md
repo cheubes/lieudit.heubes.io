@@ -14,7 +14,7 @@ Answer "what is there to know around here?" in a few seconds, on a phone in the 
    - English: "Lieu-dit" / "The hidden stories of the places of Paris, told from public sources."
    - While some districts have no published place, a line under it names those covered (FS-SITE-10): "Arrondissements couverts pour l'instant : 5e." / "Districts covered so far: 5th."
 3. "Around me" button (primary action) and the address search field.
-4. Map of Paris (`technical-specifications.md`, "Map"), at least 60% of the viewport height on mobile.
+4. Map of Paris (`technical-specifications.md`, "Map"), at least 60% of the viewport height on mobile, with the filter by kind of place over it (`style-guide.md`, "Kind filter").
 5. "Around me" panel: bottom sheet on mobile, side panel from 1024 px (`style-guide.md`).
 6. Under the map: the list of the 20 districts, each with its count of places, or "Bientôt" / "Coming soon" when it has none, linking to its district page. It is the path to every place without JavaScript and for search engines.
 
@@ -23,6 +23,7 @@ Answer "what is there to know around here?" in a few seconds, on a phone in the 
 - Initial view: all of Paris. District markers with their counts up to zoom 14, for the districts that have published places. A click or tap on a district marker zooms to the district.
 - From zoom 15: place markers of the visible area, loaded by tiles (AC-SITE-07).
 - A click or tap on a place marker opens its card in a popup. A second marker replaces it. `Esc` or a click on the map closes it.
+- Filter by kind (ADR-0075): the three kinds are shown at first. Turning one off hides its markers, removes its places from the counts of the districts and from the list of the panel, and closes the card of a place it hides. A district without any place of the kinds shown has no marker. The list of districts under the map keeps its total counts. The last kind shown cannot be turned off. Nothing is remembered: a reload shows every kind.
 - A `#district=<district id>` fragment in the URL, as set by the district pages, starts the map on that district.
 - A `#place=<lat>,<lon>` fragment, as set by the place pages without JavaScript, starts the map at zoom 16 on that point, when it is in Paris.
 
@@ -36,6 +37,7 @@ Behavior of FS-SITE-3 and "Around me" in `technical-specifications.md`.
 | Waiting for the position | Button "Localisation …" / "Locating…" with the `x` icon. It keeps the focus, and activating it cancels the request and returns to Idle (ADR-0050). No position after 15 s: as "Refused or unavailable" |
 | Active, places found | List of up to 20 places within 500 m, nearest first; the map follows the position until the reader pans it, then a "Recentrer" / "Recenter" button appears |
 | Active, nothing within 500 m | "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer." / "No place within 500 m. Move the map to explore." While some districts are not covered, followed by the line that names those covered |
+| Active, every place within 500 m hidden by the filter | "Aucun lieu des types choisis à moins de 500 m. Le filtre de la carte en masque d'autres." / "No place of the chosen kinds within 500 m. The map filter hides others." |
 | Page hidden while active | The position is no longer followed (ADR-0017), and the list stays (ADR-0057): "Votre position n'est plus suivie. Appuyez sur "Autour de moi" pour la suivre à nouveau." / "Your position is no longer followed. Press "Around me" to follow it again." The arrows are relative to north, with the note that says so, and the button is back to Idle (AC-SITE-33) |
 | Refused or unavailable | "Votre position n'est pas disponible. Cherchez une adresse à la place." / "Your position is not available. Search for an address instead." Focus moves to the search field (AC-SITE-09) |
 | Outside Paris | "Lieu-dit ne couvre que Paris pour l'instant." / "Lieu-dit only covers Paris for now." Map on Paris (AC-SITE-10) |

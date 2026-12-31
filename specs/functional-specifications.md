@@ -160,6 +160,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 ### FS-SITE-4: map
 
 - Map of Paris. At district level, one marker per district with its number of places. Closer, one marker per place, whose shape and color tell its kind (`style-guide.md`).
+- A filter by kind of place, over the map: monuments, plaques and streets, all shown at first. It applies to the place markers, to the counts of the districts, and to the lists of "Around me" and of the address search. At least one kind stays shown. The choice lasts until the page is left: it is never stored (ADR-0075).
 - A tap or click on a marker opens a card: name, kind, teaser, link to the place page.
 - Address search: suggestions as the reader types, limited to Paris. Choosing one centers the map and lists the nearest places as in FS-SITE-3.
 
@@ -313,6 +314,8 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-38** [e2e] On the English About page, the sources table gives the English names of the sources with their French titles, and the publishers and licenses in English; on a phone, the table can be reached and scrolled with the keyboard.
 - **AC-SITE-39** [test] Given the places of a tile whose file would exceed 60 kB, then the build fails and names the tile.
 - **AC-SITE-40** [e2e] On a phone with a touch screen, one finger over the map of a place page scrolls the page, leaves the map where it was and shows the two-finger message; on the home page, a tap on a place marker opens its card.
+- **AC-SITE-41** [e2e] On the home page, given a kind turned off in the filter, then the map shows neither its places nor its share of the district counts, a district left without any place has no marker, the open card of a hidden place closes, the last kind shown cannot be turned off, and every kind is shown again after reload.
+- **AC-SITE-42** [e2e] Given a kind turned off in the filter, then the lists of "Around me" and of the address search hold the nearest places of the other kinds, up to 20, also after the position is no longer followed; when the filter hides every place within 500 m, a message says so.
 
 ### Live
 

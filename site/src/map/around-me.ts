@@ -8,7 +8,7 @@ import {
 } from '../i18n';
 import { countAroundMe } from '../lib/analytics';
 import { isInParis, nearestWithin, type Coordinates, type Nearby } from '../lib/geo';
-import { tilesAround, type PlaceSummary } from '../lib/map-data';
+import { PLACE_KINDS, tilesAround, type PlaceKind, type PlaceSummary } from '../lib/map-data';
 import { placeCard, updateNearby } from './cards';
 import { CLOSE_ZOOM, moveTo, prefersReducedMotion, showParis } from './camera';
 import type { Markers } from './markers';
@@ -47,6 +47,8 @@ export interface AroundMe {
   attachMap(map: MapLibreMap, markers: Markers): void;
   /** The list around an address, without following any position. */
   showAround(point: Coordinates, address: string): void;
+  /** Keeps only the places of these kinds in the list (ADR-0075). */
+  setKinds(kinds: ReadonlySet<PlaceKind>): void;
 }
 
 type ButtonState = 'idle' | 'locating' | 'active';
@@ -102,6 +104,13 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   let truncated = false;
   /** A tile around the origin could not be fetched. */
   let unloaded = false;
+  /** The filter by kind hides every place within the radius. */
+  let masked = false;
+  let kinds: ReadonlySet<PlaceKind> = new Set(PLACE_KINDS);
+  /** The point the list is computed from, kept as long as the list. */
+  let listOrigin: Coordinates | null = null;
+  /** The list stays, but the position is no longer followed. */
+  let paused = false;
   let announced = '';
   const cards = new Map<string, HTMLElement>();
 
@@ -129,6 +138,9 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     shown = null;
     truncated = false;
     unloaded = false;
+    masked = false;
+    listOrigin = null;
+    paused = false;
     announced = '';
     cards.clear();
     list.replaceChildren();
@@ -146,10 +158,17 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     }
   };
 
-  const render = (nearby: Nearby<PlaceSummary>[], more: boolean, incomplete: boolean) => {
+  const render = (
+    nearby: Nearby<PlaceSummary>[],
+    more: boolean,
+    incomplete: boolean,
+    hidden: boolean,
+  ) => {
     shown = nearby;
     truncated = more;
     unloaded = incomplete;
+    masked = hidden;
+    const pausedNote = paused ? translate(language, 'around-me.paused') : null;
     const items = nearby.map((entry) => {
       let card = cards.get(entry.place.id);
       if (card) updateNearby(card, language, entry, heading);
@@ -166,7 +185,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
 
     const [first] = nearby;
     if (first) {
-      showMessage('');
+      showMessage(pausedNote ?? '');
       // Announced only when the count or the nearest place changes, not at each step.
       const key = `${nearby.length} ${more} ${first.place.id}`;
       if (key !== announced) {
@@ -185,7 +204,12 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       announced = '';
       summary.textContent = '';
       showMessage(
-        [translate(language, 'around-me.empty'), elements.coverage].filter(Boolean).join(' '),
+        (hidden
+          ? [translate(language, 'around-me.empty-filtered'), pausedNote]
+          : [translate(language, 'around-me.empty'), elements.coverage, pausedNote]
+        )
+          .filter(Boolean)
+          .join(' '),
       );
     }
   };
@@ -202,15 +226,28 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     });
 
   const updateList = async (origin: Coordinates) => {
+    listOrigin = origin;
     const current = (request += 1);
     const { places, complete } = await loadTiles(tilesAround(origin));
     if (current !== request) return;
     // One more than shown, to know whether the list leaves places out.
-    const found = nearestWithin(origin, places, RADIUS_IN_METERS, MAXIMUM_PLACES + 1);
+    const found = nearestWithin(
+      origin,
+      places.filter((place) => kinds.has(place.kind)),
+      RADIUS_IN_METERS,
+      MAXIMUM_PLACES + 1,
+    );
     const nearby = found.slice(0, MAXIMUM_PLACES);
     const more = found.length > MAXIMUM_PLACES;
-    if (changed(nearby, shown) || more !== truncated || !complete !== unloaded) {
-      render(nearby, more, !complete);
+    const hidden =
+      found.length === 0 && nearestWithin(origin, places, RADIUS_IN_METERS, 1).length > 0;
+    if (
+      changed(nearby, shown) ||
+      more !== truncated ||
+      !complete !== unloaded ||
+      hidden !== masked
+    ) {
+      render(nearby, more, !complete, hidden);
     }
   };
 
@@ -261,6 +298,7 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       return;
     }
     stopWatching();
+    paused = true;
     // A list still being computed would hide the message.
     request += 1;
     for (const entry of shown) {
@@ -371,6 +409,10 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       northNote.hidden = false;
       center(point, CLOSE_ZOOM);
       void updateList(point);
+    },
+    setKinds(shownKinds) {
+      kinds = shownKinds;
+      if (listOrigin) void updateList(listOrigin);
     },
   };
 }

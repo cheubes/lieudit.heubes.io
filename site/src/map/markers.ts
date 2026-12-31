@@ -6,7 +6,13 @@ import {
 } from 'maplibre-gl';
 import type { Language } from '../i18n';
 import { circleRing, type Coordinates } from '../lib/geo';
-import { PLACE_KINDS, type DistrictSummary, type PlaceKind, type PlaceSummary } from '../lib/map-data';
+import {
+  countShown,
+  PLACE_KINDS,
+  type DistrictSummary,
+  type PlaceKind,
+  type PlaceSummary,
+} from '../lib/map-data';
 import { placeCard } from './cards';
 import { moveTo, PLACES_MIN_ZOOM } from './camera';
 import { LABEL_FONT } from './map';
@@ -68,6 +74,8 @@ function placeIcon(selectedId: string | null): ExpressionSpecification {
 
 export interface Markers {
   setPlaces(places: readonly PlaceSummary[]): void;
+  /** Hides the places of the other kinds, and leaves them out of the counts of the districts. */
+  setKinds(kinds: ReadonlySet<PlaceKind>): void;
   /** The reader's position, with the radius of its accuracy; `null` hides it. */
   setPosition(position: Coordinates | null, accuracy?: number): void;
 }
@@ -86,19 +94,20 @@ export function addMarkers(
     });
   }
 
-  map.addSource('districts', {
-    type: 'geojson',
-    data: {
-      type: 'FeatureCollection',
-      features: districts
-        .filter((district) => district.count > 0)
-        .map((district) => ({
-          type: 'Feature',
-          geometry: { type: 'Point', coordinates: district.centroid },
-          properties: { id: district.id, count: district.count },
-        })),
-    },
+  const districtFeatures = (
+    kinds: ReadonlySet<PlaceKind>,
+  ): Parameters<GeoJSONSource['setData']>[0] => ({
+    type: 'FeatureCollection',
+    features: districts
+      .map((district) => ({ district, count: countShown(district, kinds) }))
+      .filter(({ count }) => count > 0)
+      .map(({ district, count }) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: district.centroid },
+        properties: { id: district.id, count },
+      })),
   });
+  map.addSource('districts', { type: 'geojson', data: districtFeatures(new Set(PLACE_KINDS)) });
   map.addLayer({
     id: 'district-circles',
     type: 'circle',
@@ -167,7 +176,11 @@ export function addMarkers(
 
   const select = (id: string | null) =>
     map.setLayoutProperty(PLACE_LAYER, 'icon-image', placeIcon(id));
-  popup.on('close', () => select(null));
+  let opened: PlaceSummary | null = null;
+  popup.on('close', () => {
+    opened = null;
+    select(null);
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && popup.isOpen()) popup.remove();
   });
@@ -185,6 +198,8 @@ export function addMarkers(
         .setLngLat([place.lon, place.lat])
         .setDOMContent(placeCard(place, language))
         .addTo(map);
+      // After `addTo`, which closes the card already open.
+      opened = place;
     } else {
       popup.remove();
       if (district) {
@@ -209,6 +224,11 @@ export function addMarkers(
           properties: { id: place.id, kind: place.kind },
         })),
       });
+    },
+    setKinds(kinds) {
+      map.setFilter(PLACE_LAYER, ['in', ['get', 'kind'], ['literal', [...kinds]]]);
+      map.getSource<GeoJSONSource>('districts')?.setData(districtFeatures(kinds));
+      if (opened && !kinds.has(opened.kind)) popup.remove();
     },
     setPosition(position, accuracy = 0) {
       map.getSource<GeoJSONSource>('position')?.setData({
