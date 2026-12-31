@@ -210,3 +210,106 @@ test('AC-SITE-35: a tile of places that answers 404 leaves the cache', async ({ 
   });
   expect(stored).toBe(false);
 });
+
+test.describe('refresh button', () => {
+  const refreshButton = (page: Page) => page.getByRole('button', { name: 'Actualiser' });
+  const firstPlace = (page: Page) => aroundMeList(page).first().getByRole('heading');
+
+  /** Makes the page believe that it runs from the home screen. */
+  async function install(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+      const matchMedia = window.matchMedia.bind(window);
+      window.matchMedia = (query) =>
+        matchMedia(query === '(display-mode: standalone)' ? 'all' : query);
+    });
+  }
+
+  /** Lists the places, then renames them in the copies of the device. */
+  async function storeOldPlaces(page: Page): Promise<void> {
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(firstPlace(page)).toHaveText('Hôtel de la Girafe');
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const cache = await caches.open('lieudit-tiles');
+          let renamed = 0;
+          for (const request of await cache.keys()) {
+            const text = (await (await cache.match(request))?.text()) ?? '';
+            if (!text.includes('Hôtel de la Girafe')) continue;
+            await cache.put(request, new Response(text.replaceAll('Hôtel de la Girafe', 'Ancien nom')));
+            renamed += 1;
+          }
+          return renamed;
+        }),
+      )
+      .toBe(1);
+  }
+
+  test('AC-SITE-48: it shows the places as they are online and keeps the map', async ({ page }) => {
+    await mockGeoplateforme(page);
+    await openControlled(page, '/');
+    await expect(refreshButton(page)).toBeHidden();
+    await install(page);
+    await page.reload();
+    await expect(refreshButton(page)).toBeVisible();
+    await storeOldPlaces(page);
+    await page.getByRole('button', { name: 'Arrêter' }).click();
+    await page.getByRole('button', { name: 'Rues' }).click();
+    const map = page.locator('[data-map][data-ready]');
+    await map.evaluate((element) => {
+      const { maplibre } = element as HTMLElement & {
+        maplibre: { jumpTo(options: { center: [number, number]; zoom: number }): void };
+      };
+      maplibre.jumpTo({ center: [2.37, 48.86], zoom: 13.5 });
+    });
+
+    const reloaded = page.waitForEvent('load');
+    await refreshButton(page).click();
+    await reloaded;
+
+    await expect(map).toBeAttached();
+    const view = await map.evaluate((element) => {
+      const { maplibre } = element as HTMLElement & {
+        maplibre: { getCenter(): { lng: number; lat: number }; getZoom(): number };
+      };
+      return [maplibre.getCenter().lng, maplibre.getCenter().lat, maplibre.getZoom()];
+    });
+    expect(view[0]).toBeCloseTo(2.37, 5);
+    expect(view[1]).toBeCloseTo(48.86, 5);
+    expect(view[2]).toBeCloseTo(13.5, 5);
+    await expect(page.getByRole('button', { name: 'Rues' })).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(firstPlace(page)).toHaveText('Hôtel de la Girafe');
+  });
+
+  test('a reload of the browser still lists the copies of the device first', async ({ page }) => {
+    await mockGeoplateforme(page);
+    await openControlled(page, '/');
+    await storeOldPlaces(page);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(firstPlace(page)).toHaveText('Ancien nom');
+  });
+
+  test('AC-SITE-48, AC-SITE-49: offline, the button is hidden, and a refresh cut by the network keeps the places', async ({
+    page,
+    context,
+  }) => {
+    await mockGeoplateforme(page);
+    await install(page);
+    await openControlled(page, '/');
+    await expect(refreshButton(page)).toBeVisible();
+    await storeOldPlaces(page);
+
+    await context.setOffline(true);
+    await expect(refreshButton(page)).toBeHidden();
+    // What the button leaves just before the reload, when the network is lost at that moment.
+    await page.evaluate(() => sessionStorage.setItem('lieudit:refresh', '1'));
+    await page.reload();
+
+    await page.getByRole('button', { name: 'Autour de moi' }).click();
+    await expect(firstPlace(page)).toHaveText('Ancien nom');
+    expect(await page.evaluate(() => sessionStorage.getItem('lieudit:refresh'))).toBeNull();
+  });
+});

@@ -80,7 +80,7 @@ Scale (`--font-size-*`): `xs` 0.8125rem, `sm` 0.875rem, `base` 1.0625rem, `lg` 1
 
 ### Header
 
-Logo "Lieu-dit" in Fraunces 700 on the left (link to the home page of the language), language selector on the right (`FR` / `EN`, the current one marked with `aria-current`). Offline notice under the header when offline: `--color-warning` text with the `wifi-off` icon, "Hors ligne : contenus déjà consultés uniquement" / "Offline: only content you already opened".
+Logo "Lieu-dit" in Fraunces 700 on the left (link to the home page of the language), language selector on the right (`FR` / `EN`, the current one marked with `aria-current`). When the site is installed and online, a refresh button before the selector (ADR-0079): `refresh-cw` icon in `--color-text`, 44 × 44 px, without border, "Actualiser" / "Refresh" for screen readers and as a tooltip. While it works, the icon turns, except with reduced motion, in `--color-text-muted`, and the name is "Actualisation …" / "Refreshing…". Offline notice under the header when offline: `--color-warning` text with the `wifi-off` icon, "Hors ligne : contenus déjà consultés uniquement" / "Offline: only content you already opened".
 
 ### Footer
 
@@ -149,7 +149,7 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 
 ## Iconography
 
-Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`, `maximize`, `minimize`, `arrow-left`. Default size 20 px, stroke 2, `currentColor`.
+Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`, `maximize`, `minimize`, `arrow-left`, `refresh-cw`. Default size 20 px, stroke 2, `currentColor`.
 
 ## Focus
 

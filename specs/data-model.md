@@ -220,6 +220,7 @@ In the addresses, the facts and the French stories, the site writes a no-break s
 - `localStorage`, key `lieudit:not-counted`: `"1"`, set only when the reader stops the counting of their visits on this browser, removed when they allow it again (FS-SITE-9, ADR-0073). A key apart from `lieudit:settings`, which is written whole when the layer changes.
 - `sessionStorage`, key `lieudit:map-view`: `{ "lat", "lon", "zoom", "kinds", "expanded" }`, the view of the home page map when the page was last left, until the tab is closed. `kinds` lists the kinds shown. Its center is never within 100 m of a position of the reader: the place opened stands for it, or the view is forgotten when no place was opened (ADR-0078). A malformed value is ignored.
 - Service worker caches (`technical-specifications.md`, "Service worker"): pages, assets, tiles, map tiles.
+- `sessionStorage`, key `lieudit:refresh`: `"1"`, set by the refresh button just before it reloads the page, and removed as soon as the page is loaded again (ADR-0079).
 - The position is never stored, in any storage (AC-SITE-16).
 - Unavailable storage: the site works without remembering the layer nor the view of the map.
 

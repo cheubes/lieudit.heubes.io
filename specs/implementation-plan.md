@@ -244,3 +244,11 @@ The "Back to the map" button of the place pages, and the view of the map kept in
 Delivers: AC-SITE-45, AC-SITE-46, AC-SITE-47.
 
 Done when: the criteria are covered, and all checks pass.
+
+## [x] 26. Refresh button of the installed site
+
+The button in the header of the installed site that refreshes the page and its data (ADR-0079).
+
+Delivers: AC-SITE-48, AC-SITE-49.
+
+Done when: the criteria are covered, and all checks pass.

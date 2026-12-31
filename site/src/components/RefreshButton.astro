@@ -1,0 +1,84 @@
+---
+import { translate, type Language } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props {
+  language: Language;
+}
+
+const { language } = Astro.props;
+---
+
+<button
+  type="button"
+  aria-label={translate(language, 'refresh.start')}
+  title={translate(language, 'refresh.start')}
+  data-refresh
+  data-busy-label={translate(language, 'refresh.busy')}
+  hidden
+>
+  <Icon name="refresh-cw" />
+</button>
+
+<script>
+  import { refresh } from '../lib/refresh';
+
+  const button = document.querySelector<HTMLButtonElement>('[data-refresh]');
+  if (button) {
+    // A browser tab has its own reload button (ADR-0079).
+    const installed = window.matchMedia('(display-mode: standalone)');
+    const update = () => (button.hidden = !installed.matches || !navigator.onLine);
+    installed.addEventListener('change', update);
+    addEventListener('online', update);
+    addEventListener('offline', update);
+    update();
+
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      button.setAttribute('aria-disabled', 'true');
+      button.setAttribute('aria-label', button.dataset.busyLabel ?? '');
+      void refresh();
+    });
+  }
+</script>
+
+<style>
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  button[hidden] {
+    display: none;
+  }
+
+  button[aria-disabled='true'] {
+    color: var(--color-text-muted);
+    cursor: default;
+  }
+
+  button[aria-disabled='true'] :global(svg) {
+    animation: turn 1s linear infinite;
+  }
+
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button[aria-disabled='true'] :global(svg) {
+      animation: none;
+    }
+  }
+</style>

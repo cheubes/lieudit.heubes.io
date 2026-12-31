@@ -29,6 +29,8 @@ const PAGE_ASSET = /\/_astro\/[\w.-]+\.(?:css|js|mjs)/g;
 const ASSET_REFERENCE = /(?:_astro\/|\.\/)([\w.-]+\.(?:css|js|mjs))/g;
 /** Set on the root element of a page served from the cache, for the offline notice. */
 const FROM_CACHE_ATTRIBUTE = 'data-from-cache';
+/** On the data asked by a page that the refresh button loaded (`lib/refresh.ts`, ADR-0079). */
+const REFRESH_HEADER = 'x-lieudit-refresh';
 /** Entries are keyed by URL only: a `Vary: Origin` must not hide them from module scripts and fonts. */
 const MATCH = { ignoreVary: true };
 
@@ -142,9 +144,15 @@ self.addEventListener('fetch', (event) => {
   } else if (url.pathname.startsWith('/_astro/')) {
     event.respondWith(cacheFirst(event, CACHES.assets));
   } else if (url.pathname.startsWith('/data/tiles/')) {
-    event.respondWith(staleWhileRevalidate(event, CACHES.tiles));
+    event.respondWith(
+      isRefresh(request)
+        ? refreshed(event, CACHES.tiles)
+        : staleWhileRevalidate(event, CACHES.tiles),
+    );
   } else if (__PRECACHE__.includes(url.pathname)) {
-    event.respondWith(cacheFirst(event, CACHES.shell));
+    event.respondWith(
+      isRefresh(request) ? refreshed(event, CACHES.shell) : cacheFirst(event, CACHES.shell),
+    );
   }
 });
 
@@ -171,13 +179,31 @@ async function cacheFirst(
   );
 }
 
-async function staleWhileRevalidate(event: FetchEvent, cacheName: string): Promise<Response> {
+const isRefresh = (request: Request) => request.headers.has(REFRESH_HEADER);
+
+function revalidate(event: FetchEvent, cacheName: string): Promise<Response> {
   const network = fetchAndStore(event, cacheName).then(async (response) => {
     // A cell left without places has no file any more: its stored copy must not outlive it.
     if (response.status === 404) await (await caches.open(cacheName)).delete(event.request);
     return response;
   });
   event.waitUntil(network.catch(() => undefined));
+  return network;
+}
+
+const networkTimeout = () =>
+  new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), NETWORK_TIMEOUT_MS));
+
+/** The network if it answers within the timeout, else the stored copy, else the network. */
+async function refreshed(event: FetchEvent, cacheName: string): Promise<Response> {
+  const network = revalidate(event, cacheName);
+  const first = await Promise.race([network.catch(() => null), networkTimeout()]);
+  if (first instanceof Response && (first.ok || first.status === 404)) return first;
+  return (await caches.match(event.request, MATCH)) ?? network;
+}
+
+async function staleWhileRevalidate(event: FetchEvent, cacheName: string): Promise<Response> {
+  const network = revalidate(event, cacheName);
   return (await caches.match(event.request, MATCH)) ?? network;
 }
 
@@ -190,11 +216,8 @@ async function networkFirst(event: FetchEvent): Promise<Response> {
   const network = fetchAndStore(event, CACHES.pages, { key: pageKey(url) });
   event.waitUntil(network.catch(() => undefined));
 
-  const timeout = new Promise<'timeout'>((resolve) =>
-    setTimeout(() => resolve('timeout'), NETWORK_TIMEOUT_MS),
-  );
   try {
-    const first = await Promise.race([network, timeout]);
+    const first = await Promise.race([network, networkTimeout()]);
     if (first !== 'timeout') return first;
   } catch {
     return (await cachedPage(url)) ?? (await offlinePage(url));
