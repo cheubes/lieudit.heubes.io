@@ -142,13 +142,14 @@ On the "About" page only: a switch (`role="switch"`, `aria-checked`) with its la
 - Place markers: shape and color of the kind, white 1.5 px stroke, 18 px, 22 px when selected.
 - Reader's position: `--color-focus` dot with a pale halo of the accuracy radius.
 - Popups: place card on `--color-surface`, `--radius-lg`, soft shadow.
+- Expand button of the home page map (ADR-0076): under the zoom buttons, in their style, 44 × 44 px, `maximize` icon, "Agrandir la carte" / "Expand the map" for screen readers and as a tooltip; `minimize` icon, "Réduire la carte" / "Reduce the map" when expanded. The "Around me" button then floats at the bottom of the map, centered, above the attribution, and hides while the panel is open.
 - Zoom buttons (MapLibre navigation control): 44 × 44 px, with the focus outline of the site instead of MapLibre's glow.
 - Historical layers: displayed at full opacity, attribution in the language of the page.
 - Gesture message of the place page map (ADR-0056): MapLibre's overlay on `--color-scrim`, the message in a card on `--color-surface`, `--color-text`, Public Sans 600 `base`, `--radius-md`.
 
 ## Iconography
 
-Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`. Default size 20 px, stroke 2, `currentColor`.
+Lucide icons, copied into `src/icons/`: `landmark`, `message-square-quote`, `signpost`, `locate`, `locate-fixed`, `navigation-2`, `search`, `x`, `chevron-up`, `chevron-down`, `external-link`, `sparkles`, `flag` (report an error), `wifi-off`, `info`, `languages`, `layers`, `maximize`, `minimize`. Default size 20 px, stroke 2, `currentColor`.
 
 ## Focus
 

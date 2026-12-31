@@ -105,6 +105,18 @@ const coverage =
           <a href="#districts">{translate(language, 'map.failure-link')}</a>
         </div>
       </div>
+      <div class="maplibregl-ctrl maplibregl-ctrl-group" data-expand-control hidden>
+        <button
+          type="button"
+          class="expand"
+          aria-label={translate(language, 'map.expand')}
+          title={translate(language, 'map.expand')}
+          data-expand
+        >
+          <span class="icon-expand"><Icon name="maximize" /></span>
+          <span class="icon-collapse"><Icon name="minimize" /></span>
+        </button>
+      </div>
       <div class="scrim" data-sheet-scrim></div>
     </div>
 
@@ -165,6 +177,7 @@ const coverage =
   import { createAroundMe } from '../map/around-me';
   import { isInParis } from '../lib/geo';
   import { CLOSE_ZOOM } from '../map/camera';
+  import { createExpansion } from '../map/expand';
   import { createKindFilter } from '../map/kind-filter';
   import type { Markers } from '../map/markers';
   import { createSearch } from '../map/search';
@@ -188,6 +201,14 @@ const coverage =
   const language: Language = LANGUAGES.find((each) => each === document.documentElement.lang) ?? 'fr';
   const home = element('.home', HTMLElement);
   const search = element('#search-input', HTMLInputElement);
+  const expansion = createExpansion(
+    {
+      block: home,
+      control: element('[data-expand-control]', HTMLElement),
+      button: element('[data-expand]', HTMLButtonElement),
+    },
+    language,
+  );
   const aroundMe = createAroundMe(
     {
       button: element('[data-around-me]', HTMLButtonElement),
@@ -200,6 +221,7 @@ const coverage =
       recenter: element('[data-recenter]', HTMLButtonElement),
       close: element('[data-panel-close]', HTMLButtonElement),
       search,
+      revealSearch: () => expansion.collapse(),
       coverage: home.dataset.coverage ?? null,
     },
     language,
@@ -227,6 +249,7 @@ const coverage =
 
   const container = element('[data-map]', HTMLElement);
   const failure = element('[data-map-failure]', HTMLElement);
+  failure.querySelector('a')?.addEventListener('click', () => expansion.collapse());
   const districts = await loadDistricts();
   const districtId = /^#district=([a-z0-9-]+)$/.exec(window.location.hash)?.[1];
   const district = districts.find((each) => each.id === districtId);
@@ -252,6 +275,7 @@ const coverage =
     markers = added;
     onPlacesLoaded((places) => added.setPlaces(places));
     aroundMe.attachMap(map, added);
+    expansion.attachMap(map);
     loadVisibleTiles(map);
     // The end-to-end tests read the markers drawn on the map through it.
     Object.defineProperty(container, 'maplibre', { value: map });
@@ -690,6 +714,63 @@ const coverage =
     }
   }
 
+  .expand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text);
+  }
+
+  .expand span {
+    display: inline-flex;
+  }
+
+  .home:not([data-expanded]) .icon-collapse,
+  .home[data-expanded] .icon-expand {
+    display: none;
+  }
+
+  .home[data-expanded] {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    grid-template-areas: 'map';
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    background: var(--color-bg);
+  }
+
+  .home[data-expanded] .introduction,
+  .home[data-expanded] .search,
+  .home[data-expanded]:has(.panel:not([hidden])) .controls {
+    display: none;
+  }
+
+  .home[data-expanded] .map-area,
+  .home[data-expanded]:has(.panel:not([hidden])) .map-area {
+    min-height: 0;
+  }
+
+  /* Above the attribution of the map. */
+  .home[data-expanded] .controls {
+    z-index: 1;
+    grid-area: map;
+    align-self: end;
+    justify-self: center;
+    margin-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+    padding: 0;
+  }
+
+  @media (min-width: 1024px) {
+    .home[data-expanded]:has(.panel:not([hidden])) {
+      grid-template-areas: 'panel map';
+      grid-template-columns: 380px minmax(0, 1fr);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .panel {
       transition: none;
@@ -698,6 +779,10 @@ const coverage =
 </style>
 
 <style is:global>
+  html:has(.home[data-expanded]) {
+    overflow: hidden;
+  }
+
   /* Over the kind filter, under the bottom sheet. */
   .place-popup {
     z-index: 1;

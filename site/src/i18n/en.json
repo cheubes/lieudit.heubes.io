@@ -69,6 +69,8 @@
     "attribution": "Base map: IGN, Géoplateforme",
     "zoom-in": "Zoom in",
     "zoom-out": "Zoom out",
+    "expand": "Expand the map",
+    "collapse": "Reduce the map",
     "close": "Close",
     "gestures-windows": "Use Ctrl and the scroll wheel to zoom the map",
     "gestures-mac": "Use ⌘ and the scroll wheel to zoom the map",

@@ -449,6 +449,92 @@ test.describe('filter by kind', () => {
   });
 });
 
+for (const { device, tag } of [
+  { device: 'a desktop', tag: [] },
+  { device: 'a phone', tag: '@mobile' },
+]) {
+  test.describe(`expanded map, on ${device}`, { tag }, () => {
+    const expand = (page: Page) => page.getByRole('button', { name: 'Agrandir la carte' });
+    const reduce = (page: Page) => page.getByRole('button', { name: 'Réduire la carte' });
+
+    test.describe('with a position in Paris', () => {
+      test.use({ geolocation: POSITION, permissions: ['geolocation'] });
+
+      test('AC-SITE-43: the map takes the whole window, then comes back where it was', async ({
+        page,
+      }) => {
+        await mockGeoplateforme(page);
+        const map = await openHome(page);
+        await map.evaluate((element: WithMap) =>
+          element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+        );
+        const before = await centerOf(map);
+
+        await expand(page).click();
+        const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+        await expect.poll(() => map.boundingBox()).toEqual({ x: 0, y: 0, width, height });
+        await expect(page.getByRole('combobox')).toHaveCount(0);
+        await page.locator('header .logo').evaluate((link: HTMLElement) => link.focus());
+        await expect(reduce(page)).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(expand(page)).toBeVisible();
+        await expect(page.getByRole('combobox')).toBeVisible();
+        const after = await centerOf(map);
+        expect(after.lat).toBeCloseTo(before.lat, 5);
+        expect(after.lon).toBeCloseTo(before.lon, 5);
+        expect(after.zoom).toBe(before.zoom);
+      });
+
+      test('AC-SITE-43: the filter and "Around me" work, and Escape closes the card first', async ({
+        page,
+      }) => {
+        await mockGeoplateforme(page);
+        const map = await openHome(page);
+        await expand(page).click();
+
+        await page.getByRole('button', { name: 'Rues' }).click();
+        await page.getByRole('button', { name: 'Autour de moi' }).click();
+        await expect(aroundMeList(page).getByRole('heading')).toHaveText([
+          'Hôtel de la Girafe',
+          'Zélie Martin',
+        ]);
+        await expect(aroundMeList(page).first()).toBeInViewport({ ratio: 1 });
+        await page.getByRole('button', { name: 'Fermer' }).click();
+        await expect(page.getByRole('button', { name: 'Autour de moi' })).toBeFocused();
+
+        await map.evaluate((element: WithMap) =>
+          element.maplibre.jumpTo({ center: [2.3445, 48.8462], zoom: 17 }),
+        );
+        await expect.poll(() => renderedIds(map, ['places'])).toHaveLength(2);
+        const point = await map.evaluate((element: WithMap) =>
+          element.maplibre.project([2.34412, 48.84621]),
+        );
+        await page.mouse.click(point.x, point.y);
+        await expect(page.locator('.place-popup')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.place-popup')).toHaveCount(0);
+        await expect(reduce(page)).toBeVisible();
+        await reduce(page).click();
+        await expect(expand(page)).toBeVisible();
+      });
+    });
+
+    test('AC-SITE-43: a refused position reduces the map and leads to the address search', async ({
+      page,
+    }) => {
+      await mockGeoplateforme(page);
+      await openHome(page);
+      await expand(page).click();
+
+      await page.getByRole('button', { name: 'Autour de moi' }).click();
+
+      await expect(expand(page)).toBeAttached();
+      await expect(page.getByRole('combobox', { name: 'Chercher une adresse' })).toBeFocused();
+    });
+  });
+}
+
 /** The relative luminance of a computed `rgb()` color (WCAG 2.2). */
 function luminance(color: string): number {
   const [red = 0, green = 0, blue = 0] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {

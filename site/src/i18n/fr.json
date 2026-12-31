@@ -69,6 +69,8 @@
     "attribution": "Fond de carte : IGN, Géoplateforme",
     "zoom-in": "Zoom avant",
     "zoom-out": "Zoom arrière",
+    "expand": "Agrandir la carte",
+    "collapse": "Réduire la carte",
     "close": "Fermer",
     "gestures-windows": "Utilisez Ctrl et la molette pour zoomer sur la carte",
     "gestures-mac": "Utilisez ⌘ et la molette pour zoomer sur la carte",
