@@ -236,3 +236,11 @@ The tiles that fail are asked again, and the "Around me" panel says when its lis
 Delivers: AC-SITE-44.
 
 Done when: the criterion is covered, and all checks pass.
+
+## [x] 25. Return to the map
+
+The "Back to the map" button of the place pages, and the view of the map kept in the tab for this button and for the back button of the browser (ADR-0078).
+
+Delivers: AC-SITE-45, AC-SITE-46, AC-SITE-47.
+
+Done when: the criteria are covered, and all checks pass.

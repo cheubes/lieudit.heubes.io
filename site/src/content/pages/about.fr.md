@@ -29,6 +29,7 @@ Le code est sur [GitHub](https://github.com/cheubes/lieudit.heubes.io), et les d
 
 - Pas de cookie, pas de publicité, pas de compte, aucun suivi.
 - Votre position, quand vous utilisez "Autour de moi", reste sur votre appareil : ses coordonnées ne sont jamais envoyées ni enregistrées. Pour afficher ce qui vous entoure, le site demande toutefois à GitHub, qui l'héberge, les lieux du carré d'environ 800 m sur 600 m où vous vous trouvez et des huit carrés voisins, et la carte, centrée sur vous, demande ses fonds à l'IGN. Ces demandes laissent deviner la zone où vous êtes.
+- Quand vous quittez la carte, son centre, son zoom et ses réglages sont gardés sur votre appareil, jusqu'à la fermeture de l'onglet, pour la retrouver au retour. Si la carte est centrée sur vous, c'est le lieu ouvert qui est gardé, jamais votre position.
 - Les fonds de carte et la recherche d'adresse viennent de la Géoplateforme de l'IGN (`data.geopf.fr`), qui reçoit la zone de carte affichée et le texte tapé dans la recherche.
 
 <!-- measurement -->

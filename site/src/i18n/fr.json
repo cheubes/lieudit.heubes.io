@@ -137,6 +137,7 @@
     "wikidata": "Wikidata"
   },
   "place": {
+    "back-to-map": "Retour à la carte",
     "ai-note": "Texte rédigé automatiquement à partir des faits ci-dessous, puis vérifié phrase par phrase.",
     "ai-note-link": "Comment ?",
     "sources-title": "Sources",

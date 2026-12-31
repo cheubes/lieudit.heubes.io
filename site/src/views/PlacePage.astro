@@ -72,7 +72,13 @@ const structuredData = {
   structuredData={structuredData}
 >
   <article class="page">
-    <Breadcrumb language={language} district={{ id: district.id, name: districtName }} />
+    <div class="navigation">
+      <Breadcrumb language={language} district={{ id: district.id, name: districtName }} />
+      <a class="back" href={homeMapPath} data-back-to-map>
+        <Icon name="arrow-left" />
+        {translate(language, 'place.back-to-map')}
+      </a>
+    </div>
     <header>
       <KindBadge language={language} kind={place.kind} />
       <h1>{place.name}</h1>
@@ -162,8 +168,13 @@ const structuredData = {
 
 <script>
   import { countReportError } from '../lib/analytics';
+  import { MAP_VIEW_HASH, readMapView } from '../lib/map-view';
 
   document.querySelector('[data-report]')?.addEventListener('click', countReportError);
+
+  // Without a view to come back to, the link opens the map on the place.
+  const back = document.querySelector<HTMLAnchorElement>('[data-back-to-map]');
+  if (back && readMapView()) back.hash = MAP_VIEW_HASH;
 
   const section = document.querySelector<HTMLElement>('[data-history]');
   if (section) {
@@ -190,6 +201,29 @@ const structuredData = {
     max-width: var(--width-text-page);
     margin-inline: auto;
     padding: var(--space-4) var(--space-4) var(--space-7);
+  }
+
+  .navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .back {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    text-decoration: none;
   }
 
   header {

@@ -149,6 +149,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 - Header: logo (home), language selector. Footer: About, licenses, data update date.
 - Place pages link to their district page and to their five nearest places. District pages link to all their places. The home page links to the 20 district pages, so every place page is reachable without JavaScript.
+- A place page has a "Back to the map" button. It brings back the map as the reader left it, with its center, its zoom, its filter and its size, also after several place pages; the back button of the browser does the same. A reader who did not come from the map gets the map on the place (ADR-0078).
 
 ### FS-SITE-3: around me
 
@@ -161,7 +162,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 ### FS-SITE-4: map
 
 - Map of Paris. At district level, one marker per district with its number of places. Closer, one marker per place, whose shape and color tell its kind (`style-guide.md`).
-- A filter by kind of place, over the map: monuments, plaques and streets, all shown at first. It applies to the place markers, to the counts of the districts, and to the lists of "Around me" and of the address search. At least one kind stays shown. The choice lasts until the page is left: it is never stored (ADR-0075).
+- A filter by kind of place, over the map: monuments, plaques and streets, all shown at first. It applies to the place markers, to the counts of the districts, and to the lists of "Around me" and of the address search. At least one kind stays shown. The choice is kept for a return to the map only (ADR-0075, ADR-0078).
 - A button expands the map of the home page to the whole window, and reduces it again. "Around me", its list and the filter stay usable there (ADR-0076).
 - A tap or click on a marker opens a card: name, kind, teaser, link to the place page.
 - Address search: suggestions as the reader types, limited to Paris. Choosing one centers the map and lists the nearest places as in FS-SITE-3.
@@ -179,6 +180,7 @@ On each place page, a small map centered on the place, with a control to switch 
 
 - No cookie, no advertising, no third-party script. The audience measurement of FS-SITE-9 is sent by the site's own code.
 - The position is used in the browser only: never sent, never stored, never measured (ADR-0017). The places and the map tiles of its area are requested from the site's host and from the IGN Géoplateforme, which can tell the area, not the coordinates; the "About" page says so.
+- The view of the map is kept in the tab, on the device, to come back to it. When it is centered on the reader, the place opened is kept instead of the position (ADR-0078). The "About" page says so.
 - The external requests are to the IGN Géoplateforme (map tiles, and the text typed in the address search), and, once FS-SITE-9 is enabled, to the audience measurement service. The "About" page says so.
 
 ### FS-SITE-8: accessibility
@@ -320,6 +322,9 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-42** [e2e] Given a kind turned off in the filter, then the lists of "Around me" and of the address search hold the nearest places of the other kinds, up to 20, also after the position is no longer followed; when the filter hides every place within 500 m, a message says so.
 - **AC-SITE-43** [e2e] On the home page, on a phone and on a desktop, the button of the map expands it to the whole window and `Esc` or the same button reduces it, with the same center and zoom; while it is expanded, the kind filter and "Around me" work, and the rest of the page cannot take the focus; given a refused position, the map is reduced and the address search gets the focus.
 - **AC-SITE-44** [e2e] Given a tile around the position that fails once, then "Around me" adds its places to the list without any action of the reader; given a tile that keeps failing, then the list shows the places of the others with a message saying that it may be incomplete, and the message leaves once the tile loads.
+- **AC-SITE-45** [e2e] Given a map moved, zoomed, filtered and expanded, when the reader opens a place then comes back, with the browser or with the "Back to the map" button after a second place, then the map has the same center, zoom, filter and size; after a reload or from the logo, it starts again on Paris.
+- **AC-SITE-46** [e2e] Given a reader who lands on a place page, then its "Back to the map" button opens the map centered on the place, and its link does so without JavaScript.
+- **AC-SITE-47** [e2e] Given a map centered on the reader by "Around me", also once it is stopped, when they open a place, then no storage holds their position, and the map they come back to is centered on that place.
 
 ### Live
 

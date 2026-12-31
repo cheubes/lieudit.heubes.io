@@ -9,7 +9,7 @@ Tell the story of one place, show exactly what it rests on, and lead to the next
 ## Content and structure
 
 1. Shared header and footer.
-2. Breadcrumb: "Paris" (home) › district (district page).
+2. Breadcrumb: "Paris" (home) › district (district page). On the same line when there is room, under it otherwise, "Retour à la carte" / "Back to the map" (ADR-0078): to the view the reader left (`/#map`), or, without one or without JavaScript, to the map on the place (`/#place=<lat>,<lon>`).
 3. Kind badge, then the place name (`h1`), then the address.
 4. Teaser, in Fraunces (`style-guide.md`).
 5. Story body.

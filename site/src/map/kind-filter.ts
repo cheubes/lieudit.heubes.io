@@ -6,9 +6,10 @@ import { PLACE_KINDS, type PlaceKind } from '../lib/map-data';
  */
 export function createKindFilter(
   group: HTMLElement,
+  initial: ReadonlySet<PlaceKind>,
   onChange: (kinds: ReadonlySet<PlaceKind>) => void,
 ): void {
-  const shown = new Set<PlaceKind>(PLACE_KINDS);
+  const shown = new Set(initial);
   const buttons = PLACE_KINDS.flatMap((kind) => {
     const button = group.querySelector(`[data-kind="${kind}"]`);
     return button instanceof HTMLButtonElement ? [{ kind, button }] : [];
@@ -21,6 +22,7 @@ export function createKindFilter(
     }
   };
 
+  update();
   for (const { kind, button } of buttons) {
     button.addEventListener('click', () => {
       if (!shown.has(kind)) shown.add(kind);
