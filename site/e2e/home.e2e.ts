@@ -228,7 +228,7 @@ test.describe('a list opened before the map has loaded', () => {
         return Math.abs(center.lat - lat) + Math.abs(center.lon - lon);
       })
       .toBeLessThan(0.0001);
-    expect((await centerOf(map)).zoom).toBe(16);
+    await expect.poll(async () => (await centerOf(map)).zoom).toBe(16);
     await expect
       .poll(() => renderedIds(map, ['places']))
       .toEqual(['mh-pa99000001:', 'plaque-9001:', 'street-90001:']);
