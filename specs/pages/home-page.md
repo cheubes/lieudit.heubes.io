@@ -37,7 +37,7 @@ Behavior of FS-SITE-3 and "Around me" in `technical-specifications.md`.
 |---|---|
 | Idle | Button "Autour de moi" / "Around me" |
 | Waiting for the position | Button "Localisation …" / "Locating…" with the `x` icon. It keeps the focus, and activating it cancels the request and returns to Idle (ADR-0050). No position after 15 s: as "Refused or unavailable" |
-| Active, places found | List of up to 20 places within 500 m, nearest first; the map follows the position until the reader pans it, then a "Recentrer" / "Recenter" button appears |
+| Active, places found | List of up to 20 places within 500 m, nearest first; the map zooms to show them (ADR-0081) and follows the position until the reader pans it, then a "Recentrer" / "Recenter" button appears |
 | Active, places found, but a tile around the position could not be loaded, after a second try or offline (ADR-0077) | The list, with "La liste est peut-être incomplète : une partie de la zone n'a pas pu être chargée." / "The list may be incomplete: part of the area could not be loaded." The message leaves once the tile loads |
 | Active, nothing within 500 m | "Aucun lieu à moins de 500 m. Déplacez la carte pour explorer." / "No place within 500 m. Move the map to explore." While some districts are not covered, followed by the line that names those covered |
 | Active, every place within 500 m hidden by the filter | "Aucun lieu des types choisis à moins de 500 m. Le filtre de la carte en masque d'autres." / "No place of the chosen kinds within 500 m. The map filter hides others." |
@@ -50,7 +50,7 @@ The close button of the panel stops "Around me", as the button does, or closes t
 
 ## Address search
 
-As in "Address search" (`technical-specifications.md`). Choosing a suggestion fills the same panel as "Around me", titled "Autour de {address}" / "Around {address}", without following any position. When the search cannot be reached (offline, error of the service): "La recherche d'adresse ne répond pas pour l'instant." / "The address search is not responding right now."
+As in "Address search" (`technical-specifications.md`). Choosing a suggestion fills the same panel as "Around me", titled "Autour de {address}" / "Around {address}", without following any position, and the map zooms in the same way. When the search cannot be reached (offline, error of the service): "La recherche d'adresse ne répond pas pour l'instant." / "The address search is not responding right now."
 
 ## States
 

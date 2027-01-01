@@ -268,3 +268,11 @@ The photos of the 5th district first, in a pull request of their own. Then those
 Delivers: none.
 
 Done when: the maintainer has looked at the contact sheet of each district, the 20 districts are published, the total weight is compared with the estimate of ADR-0080, and AC-SITE-22 is checked again on a place page with a photo.
+
+## [x] 29. Zoom of the "Around me" list
+
+The map zooms to show the places listed around the reader or an address (ADR-0081).
+
+Delivers: AC-SITE-53.
+
+Done when: the criterion is covered, and all checks pass.

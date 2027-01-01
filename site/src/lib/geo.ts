@@ -82,6 +82,32 @@ export function nearestWithin<T extends Coordinates & { id: string }>(
   return found.slice(0, limit);
 }
 
+/** The vertical position of a latitude on a web Mercator map, from 0 to 1. */
+const mercatorY = (lat: number) =>
+  0.5 - Math.log(Math.tan(Math.PI / 4 + toRadians(lat) / 2)) / (2 * Math.PI);
+
+/** The side of the whole world at zoom 0, in pixels, as MapLibre counts zooms. */
+const WORLD_SIZE_IN_PIXELS = 512;
+
+/**
+ * The closest zoom at which a map centered on `center` shows every point, in a frame that extends
+ * `halfWidth` and `halfHeight` pixels on each side of the center. Infinite without any other point.
+ */
+export function zoomToShow(
+  center: Coordinates,
+  points: readonly Coordinates[],
+  halfWidth: number,
+  halfHeight: number,
+): number {
+  const pixelsAtZoom0 = points.map((point) => ({
+    x: (Math.abs(point.lon - center.lon) / 360) * WORLD_SIZE_IN_PIXELS,
+    y: Math.abs(mercatorY(point.lat) - mercatorY(center.lat)) * WORLD_SIZE_IN_PIXELS,
+  }));
+  return Math.min(
+    ...pixelsAtZoom0.map(({ x, y }) => Math.log2(Math.min(halfWidth / x, halfHeight / y))),
+  );
+}
+
 /** A ring of `steps` points around `center`, as [lon, lat] pairs, closed. */
 export function circleRing(center: Coordinates, radius: number, steps = 48): [number, number][] {
   const latitudeRadius = toDegrees(radius / EARTH_RADIUS_IN_METERS);

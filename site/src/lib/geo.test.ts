@@ -7,6 +7,7 @@ import {
   isInParis,
   nearestTurn,
   nearestWithin,
+  zoomToShow,
 } from './geo';
 import { encodeGeohash, geohashBounds } from './geohash';
 import { tilesAround, TILE_PRECISION } from './map-data';
@@ -104,5 +105,27 @@ describe('AC-SITE-11: distance, direction and nearest places', () => {
     for (const [lon, lat] of ring) {
       expect(distanceInMeters(PANTHEON, { lat, lon })).toBeCloseTo(50, 0);
     }
+  });
+});
+
+describe('AC-SITE-53: the zoom that shows every place of a list', () => {
+  /** Half the size in pixels of 0.001 degree of longitude at zoom 16. */
+  const HALF_WIDTH = (0.001 / 360) * 512 * 2 ** 16;
+  const east = (degrees: number) => ({ lat: PANTHEON.lat, lon: PANTHEON.lon + degrees });
+
+  test('puts the farthest place on the edge of the frame, on either side', () => {
+    expect(zoomToShow(PANTHEON, [east(0.001)], HALF_WIDTH, 1000)).toBeCloseTo(16, 6);
+    expect(zoomToShow(PANTHEON, [east(0.0002), east(-0.002)], HALF_WIDTH, 1000)).toBeCloseTo(15, 6);
+  });
+
+  test('takes the height into account, where a degree of latitude is longer', () => {
+    const north = { lat: PANTHEON.lat + 0.001, lon: PANTHEON.lon };
+    const stretch = 1 / Math.cos((PANTHEON.lat * Math.PI) / 180);
+    expect(zoomToShow(PANTHEON, [north], 1000, HALF_WIDTH)).toBeCloseTo(16 - Math.log2(stretch), 3);
+  });
+
+  test('has no limit when every place is on the center', () => {
+    expect(zoomToShow(PANTHEON, [PANTHEON], 100, 100)).toBe(Infinity);
+    expect(zoomToShow(PANTHEON, [], 100, 100)).toBe(Infinity);
   });
 });
