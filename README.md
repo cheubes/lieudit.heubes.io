@@ -6,7 +6,7 @@ A "lieu-dit" is a named place, and also, read as two words, "what the place says
 
 ## Project status
 
-In development. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a verified district, and the 6,441 places of the 20 districts are verified and published. The site loads and validates the published data, builds the place, district, About and legal notice pages with their SEO tags and sitemap, its home page has the map of Paris, "Around me" and the address search, its place pages have their historical maps, and it installs as a PWA that reads offline what was already visited. The site is live on [lieudit.heubes.io](https://lieudit.heubes.io/). Its audience is measured in aggregate, without cookie (step 17 of the [implementation plan](specs/implementation-plan.md)).
+In development. The specifications in `specs/` are approved, and the pipeline goes from the sources to the publication of a verified district, and the 6,441 places of the 20 districts are verified and published. The site loads and validates the published data, builds the place, district, About and legal notice pages with their SEO tags and sitemap, its home page has the map of Paris, "Around me" and the address search, its place pages have their historical maps, and a photo for 612 of the 707 monuments, and it installs as a PWA that reads offline what was already visited. The site is live on [lieudit.heubes.io](https://lieudit.heubes.io/). Its audience is measured in aggregate, without cookie (step 17 of the [implementation plan](specs/implementation-plan.md)).
 
 ## How it works
 

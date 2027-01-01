@@ -261,7 +261,7 @@ Delivers: AC-PIPE-26, AC-PIPE-27, AC-PIPE-28, AC-PIPE-29, AC-PIPE-30, AC-PIPE-31
 
 Done when: the criteria are covered, and all checks pass.
 
-## [ ] 28. Photos of the monuments: data
+## [x] 28. Photos of the monuments: data
 
 The photos of the 5th district first, in a pull request of their own. Then those of the other districts, once the maintainer has judged the result on the site.
 
