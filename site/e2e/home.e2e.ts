@@ -180,6 +180,118 @@ test.describe('around me, with a position in Paris', () => {
   });
 });
 
+for (const { device, tag } of [
+  { device: 'a desktop', tag: [] },
+  { device: 'a phone', tag: ['@mobile'] },
+]) {
+  test.describe(`zoom of the list, on ${device}`, { tag }, () => {
+    /** About 250 m from the places of the 5th district. */
+    const READER = { latitude: 48.8441, longitude: 2.3429 };
+    test.use({ geolocation: READER, permissions: ['geolocation'] });
+
+    /** The places of the fixtures around the reader, as [lon, lat]. */
+    const GIRAFE: [number, number] = [2.34412, 48.84621];
+    const ZELIE: [number, number] = [2.3449, 48.8466];
+    const RUE: [number, number] = [2.3452, 48.8459];
+
+    const zoomOf = async (map: Locator) => (await centerOf(map)).zoom;
+
+    /** Waits for the end of a move: two readings of the zoom in a row are the same. */
+    async function settledZoom(map: Locator): Promise<number> {
+      let last = Number.NaN;
+      await expect
+        .poll(
+          async () => {
+            const zoom = await zoomOf(map);
+            const settled = zoom === last;
+            last = zoom;
+            return settled;
+          },
+          { intervals: [400] },
+        )
+        .toBe(true);
+      return last;
+    }
+
+    /** Whether the points are on the part of the map that the panel does not cover. */
+    async function expectInSight(page: Page, map: Locator, points: [number, number][]) {
+      const box = await map.boundingBox();
+      const panel = await page.locator('[data-panel]').boundingBox();
+      if (!box || !panel) throw new Error('The map and the panel must be visible');
+      const bottom = panel.x <= box.x && panel.width >= box.width ? panel.y : box.y + box.height;
+      for (const point of points) {
+        const { x, y } = await map.evaluate(
+          (element: WithMap, at) => element.maplibre.project(at),
+          point,
+        );
+        expect(x).toBeGreaterThan(0);
+        expect(x).toBeLessThan(box.width);
+        expect(y).toBeGreaterThan(0);
+        expect(box.y + y).toBeLessThan(bottom);
+      }
+    }
+
+    test('AC-SITE-53: the map shows every place of the list, and follows the filter until the reader zooms', async ({
+      page,
+    }) => {
+      await mockGeoplateforme(page);
+      const map = await openHome(page);
+      await page.getByRole('button', { name: 'Autour de moi' }).click();
+      await expect(aroundMeList(page)).toHaveCount(3);
+
+      const zoom = await settledZoom(map);
+      expect(zoom).toBeGreaterThanOrEqual(15);
+      expect(zoom).toBeLessThan(17);
+      await expectInSight(page, map, [GIRAFE, ZELIE, RUE]);
+      const { lat, lon } = await centerOf(map);
+      expect(lat).toBeCloseTo(READER.latitude, 5);
+      expect(lon).toBeCloseTo(READER.longitude, 5);
+
+      // Only the nearest place is left: the map comes closer.
+      await page.getByRole('button', { name: 'Plaques' }).click();
+      await page.getByRole('button', { name: 'Rues' }).click();
+      await expect(aroundMeList(page)).toHaveCount(1);
+      const closer = await settledZoom(map);
+      expect(closer).toBeGreaterThan(zoom);
+      await expectInSight(page, map, [GIRAFE]);
+
+      await page.getByRole('button', { name: 'Zoom avant' }).click();
+      await expect.poll(() => zoomOf(map)).toBeGreaterThan(closer + 0.5);
+      const chosen = await settledZoom(map);
+      await page.getByRole('button', { name: 'Rues' }).click();
+      await expect(aroundMeList(page)).toHaveCount(2);
+      expect(await settledZoom(map)).toBe(chosen);
+    });
+
+    test('AC-SITE-53: a walk keeps the zoom, and "Recentrer" chooses it again', async ({
+      page,
+      context,
+    }) => {
+      await mockGeoplateforme(page);
+      const map = await openHome(page);
+      await page.getByRole('button', { name: 'Autour de moi' }).click();
+      await expect(aroundMeList(page)).toHaveCount(3);
+      const zoom = await settledZoom(map);
+
+      await context.setGeolocation(POSITION);
+      await expect.poll(async () => (await centerOf(map)).lat).toBeCloseTo(POSITION.latitude, 5);
+      expect(await settledZoom(map)).toBe(zoom);
+
+      const box = await map.boundingBox();
+      const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+      const y = (box?.y ?? 0) + 150;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 60, y + 40, { steps: 5 });
+      await page.mouse.up();
+      await page.getByRole('button', { name: 'Recentrer' }).click();
+      await expect.poll(async () => (await centerOf(map)).lat).toBeCloseTo(POSITION.latitude, 5);
+      expect(await settledZoom(map)).toBeGreaterThan(zoom);
+      await expectInSight(page, map, [GIRAFE, ZELIE, RUE]);
+    });
+  });
+}
+
 test.describe('around me, before the map has loaded', () => {
   test.use({ geolocation: POSITION, permissions: ['geolocation'] });
 
@@ -228,7 +340,8 @@ test.describe('a list opened before the map has loaded', () => {
         return Math.abs(center.lat - lat) + Math.abs(center.lon - lon);
       })
       .toBeLessThan(0.0001);
-    await expect.poll(async () => (await centerOf(map)).zoom).toBe(16);
+    // The places are near enough for the closest zoom of a list (ADR-0081).
+    await expect.poll(async () => (await centerOf(map)).zoom).toBe(17);
     await expect
       .poll(() => renderedIds(map, ['places']))
       .toEqual(['mh-pa99000001:', 'plaque-9001:', 'street-90001:']);

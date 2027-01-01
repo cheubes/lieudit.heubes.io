@@ -10,7 +10,7 @@ import { countAroundMe } from '../lib/analytics';
 import { distanceInMeters, isInParis, nearestWithin, type Coordinates, type Nearby } from '../lib/geo';
 import { PLACE_KINDS, tilesAround, type PlaceKind, type PlaceSummary } from '../lib/map-data';
 import { placeCard, updateNearby } from './cards';
-import { CLOSE_ZOOM, moveTo, prefersReducedMotion, showParis } from './camera';
+import { CLOSE_ZOOM, listZoom, moveTo, prefersReducedMotion, showParis } from './camera';
 import type { Markers } from './markers';
 import { loadTiles } from './tiles';
 
@@ -129,6 +129,10 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   let listOrigin: Coordinates | null = null;
   /** The list stays, but the position is no longer followed. */
   let paused = false;
+  /** The zoom chosen for the list, `null` once the reader has moved or zoomed the map (ADR-0081). */
+  let chosenZoom: number | null = null;
+  /** The zoom has to be chosen again with the next list. */
+  let framePending = false;
   let announced = '';
   const cards = new Map<string, HTMLElement>();
 
@@ -139,10 +143,25 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
   };
 
   /** The bottom sheet covers the bottom of the map: the map centers above it. */
-  const center = (point: Coordinates, zoom?: number) => {
-    if (!map) return;
-    const covered = !panel.hidden && !window.matchMedia(SIDE_PANEL_QUERY).matches;
-    moveTo(map, point, zoom, covered ? panel.offsetHeight : 0);
+  const coveredHeight = () =>
+    !panel.hidden && !window.matchMedia(SIDE_PANEL_QUERY).matches ? panel.offsetHeight : 0;
+
+  const center = (point: Coordinates) => {
+    if (map) moveTo(map, point, chosenZoom ?? undefined, coveredHeight());
+  };
+
+  /** Shows the places listed around their origin. An empty list leaves the map as it is. */
+  const frameList = () => {
+    if (!map || !listOrigin || !shown || shown.length === 0) return;
+    const places = shown.map(({ place }) => place);
+    chosenZoom = listZoom(map, listOrigin, places, coveredHeight());
+    center(listOrigin);
+  };
+
+  /** Centers the map at once, then shows the whole list when it is known. */
+  const startFraming = () => {
+    chosenZoom = CLOSE_ZOOM;
+    framePending = true;
   };
 
   const showMessage = (text: string, warning = false) => {
@@ -162,6 +181,8 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     masked = false;
     listOrigin = null;
     paused = false;
+    chosenZoom = null;
+    framePending = false;
     announced = '';
     cards.clear();
     list.replaceChildren();
@@ -285,6 +306,11 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     ) {
       render(nearby, more, !complete, hidden);
     }
+    if (framePending) {
+      frameList();
+      // Places still missing may be farther: the zoom is chosen again once they are there.
+      framePending = !complete && navigator.onLine;
+    }
   };
 
   const onOrientation = (event: Event) => {
@@ -374,7 +400,8 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     markers?.setPosition(next, accuracy);
     if (following) {
       lastCentered = next;
-      center(next, first ? CLOSE_ZOOM : undefined);
+      if (first) startFraming();
+      center(next);
     }
     void updateList(next);
   };
@@ -431,7 +458,9 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
     recenter.hidden = true;
     if (position) {
       lastCentered = position;
+      startFraming();
       center(position);
+      void updateList(position);
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -453,7 +482,16 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
         lastCentered = position;
         markers.setPosition(position, accuracy);
       }
-      if (listOrigin) center(listOrigin, CLOSE_ZOOM);
+      if (listOrigin) {
+        center(listOrigin);
+        frameList();
+      }
+      map.on('movestart', (event) => {
+        // Only the moves of the reader have an event of the browser behind them.
+        if (!event.originalEvent) return;
+        chosenZoom = null;
+        framePending = false;
+      });
       map.on('dragstart', () => {
         if (!following) return;
         following = false;
@@ -466,7 +504,8 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       showMessage('');
       openPanel(interpolate(translate(language, 'around-me.title-address'), { address }));
       northNote.hidden = false;
-      center(point, CLOSE_ZOOM);
+      startFraming();
+      center(point);
       void updateList(point);
     },
     isNearReader: (point) =>
@@ -475,6 +514,8 @@ export function createAroundMe(elements: AroundMeElements, language: Language): 
       ),
     setKinds(shownKinds) {
       kinds = shownKinds;
+      // A map that the reader has moved stays where they put it.
+      if (chosenZoom !== null) framePending = true;
       if (listOrigin) void updateList(listOrigin);
     },
   };

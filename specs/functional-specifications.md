@@ -166,6 +166,7 @@ The pipeline is a command-line tool, `lieudit`, run by the maintainer (`technica
 
 - Started only by the reader, with the "Around me" button. The browser then asks for the position.
 - While active, the position is followed (foreground only) and the list shows the nearest places, up to 20, within 500 m, sorted by distance, each with its distance and a direction arrow. The map follows the reader until they move it by hand.
+- The map zooms to show the places of the list around the reader, or around the address searched, as far as the place markers stay drawn. It keeps that zoom while the reader walks (ADR-0081).
 - It stops when the reader stops it, leaves the page or hides the tab. When the tab is hidden, the last list stays, and says that the position is no longer followed (ADR-0057).
 - Position refused or unavailable: a message, and the address search instead. Position outside Paris: a message saying the guide covers Paris only.
 - When part of the places around the reader cannot be loaded, the site tries again by itself, and says that the list may be incomplete as long as it fails (ADR-0077).
@@ -348,6 +349,7 @@ Each criterion has a stable ID and a tag stating how it is verified:
 - **AC-SITE-50** [e2e] Given a monument with a photo, then its page shows it with an alternative text, its author, its license and a link to its page on Commons, also without JavaScript, from the site's own origin; given a place without a photo, then its page has neither a photo nor an empty frame.
 - **AC-SITE-51** [e2e] Given a visit of a place page with a photo, even the first page visited, then offline the page reloads with its photo.
 - **AC-SITE-52** [test] Given a photo record without its file, a file without its record, a record of an unknown place, of an excluded photo or with a license out of the list, then the content validation fails the build.
+- **AC-SITE-53** [e2e] On a phone and on a desktop, given places around a mocked position, when the reader starts "Around me" or picks an address, then the map stays centered on that point, between zoom 15 and 17, and shows every place of the list that this range allows, outside the panel; a change of the filter chooses the zoom again, unless the reader has moved or zoomed the map; a new position keeps the zoom, and "Recenter" chooses it again.
 
 ### Live
 
